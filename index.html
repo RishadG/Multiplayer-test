@@ -94,9 +94,14 @@ label{display:block;font-weight:600;margin:0 0 6px}
 @media (max-width:560px){.chip .lbl,#net{display:none}#roomCode{font-size:16px}#copyBtn{padding:0 8px}#timer{font-size:22px}#sub{font-size:12px}#stats{padding:4px 10px}#list{top:62px;font-size:13px}}
 #roomCode,#sub,#net{white-space:nowrap}
 #hint{right:12px;bottom:12px;color:var(--muted);font-size:13px}
-#stick{position:fixed;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:rgba(241,240,230,.08);border:2px solid rgba(241,240,230,.25);display:grid;place-items:center;touch-action:none}
-#knob{width:60px;height:60px;border-radius:50%;background:var(--red);pointer-events:none}
-.overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(18,22,16,.8);padding:16px}
+#touch{position:fixed;inset:0;z-index:1;touch-action:none}
+.hud{z-index:2}
+#stick{position:fixed;left:0;top:0;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(241,240,230,.1);border:2px solid rgba(241,240,230,.35);display:grid;place-items:center;pointer-events:none;z-index:2}
+#knob{width:56px;height:56px;border-radius:50%;background:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.right{display:flex;gap:8px;align-items:flex-start}
+#fsBtn{width:44px;height:40px;padding:0;display:grid;place-items:center;background:rgba(28,36,25,.82);pointer-events:auto}
+.ind{position:fixed;left:0;top:0;width:0;height:0;margin:-10px 0 0 -8px;border-left:18px solid #ff3b30;border-top:11px solid transparent;border-bottom:11px solid transparent;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+.overlay{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:rgba(18,22,16,.8);padding:16px}
 .overlay h2{margin:0 0 4px;font-size:36px;line-height:1.05;color:var(--red)}
 .overlay p{color:var(--muted);margin:0 0 14px}
 #overStats{display:flex;gap:10px;margin:0 0 14px}
@@ -113,13 +118,15 @@ label{display:block;font-weight:600;margin:0 0 6px}
 <div id="top" class="hud" hidden>
   <div class="pill chip"><span class="lbl">Room</span><b id="roomCode"></b><button id="copyBtn">Copy link</button></div>
   <div id="stats" class="pill"><div id="timer" class="big">00:00</div><div id="sub">Waiting to start</div></div>
-  <div id="net" class="pill" role="status"></div>
+  <div class="right"><div id="net" class="pill" role="status"></div><button id="fsBtn" aria-label="Toggle full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 </div>
 <ul id="list" class="hud pill" hidden></ul>
 <div id="hp" class="hud" hidden><div id="hpFill"></div><div id="hpText">100</div></div>
 <div id="banner" class="hud pill" hidden><div id="bannerTitle" class="big"></div><p id="bannerText"></p><button id="startBtn" class="primary" hidden>Start the night</button></div>
 <div id="hint" class="hud" hidden>WASD or arrow keys to move · gun fires automatically</div>
+<div id="touch" hidden></div>
 <div id="stick" hidden><div id="knob"></div></div>
+<div id="inds"></div>
 <div id="over" class="overlay" hidden>
   <div class="card">
     <h2 class="big">Overrun</h2>
@@ -149,11 +156,14 @@ const SEND_MS = 50;                    // host snapshot rate (20 per second)
 const SPEED = 5.2, P_R = 0.45, MAX_HP = 100, RESPAWN_S = 10, INVULN_S = 2.5;
 const GUN = { range: 10.5, cooldown: 0.26, speed: 28, dmg: 1 };
 const MAX_ZOMBIES = 120, WAVE_S = 30, MAX_BULLETS = 200;
-const ZTYPES = [
-  { hp: 3,  speed: 2.1, dmg: 8,  r: 0.45, scale: 1.0, skin: '#7f9d5a', shirt: '#4f5d6b' }, // walker
-  { hp: 2,  speed: 3.6, dmg: 6,  r: 0.4,  scale: 0.85, skin: '#9db56a', shirt: '#7c3b38' }, // runner (wave 2+)
-  { hp: 14, speed: 1.5, dmg: 20, r: 0.75, scale: 1.6, skin: '#5d7a45', shirt: '#3b3226' }, // brute (wave 4+)
+const ZTYPES = [   // pale skin and non-green clothes so they stand out against the grass
+  { hp: 3,  speed: 2.1, dmg: 8,  r: 0.45, scale: 1.0,  skin: '#c3d49a', shirt: null },      // walker: shirt varies
+  { hp: 2,  speed: 3.6, dmg: 6,  r: 0.4,  scale: 0.9,  skin: '#e6d8a8', shirt: '#c2452d' }, // runner (wave 2+)
+  { hp: 14, speed: 1.5, dmg: 20, r: 0.75, scale: 1.6,  skin: '#9aae6c', shirt: '#3e3128' }, // brute (wave 4+)
 ];
+const SHIRTS = ['#6a4c93', '#3d5a80', '#a24d72', '#7b5e45', '#52557a', '#2f6f73'];
+const PANTS = '#25283a';
+const VIS = 1.2;   // characters are drawn a bit larger than their collision size so they read on phones
 const COLORS = ['#e5383b', '#3a86ff', '#ffbe0b', '#8338ec', '#06d6a0', '#ff70a6'];
 const PHASES = ['lobby', 'play', 'over'];
 // Add TURN servers here later if players can't connect directly. Empty = PeerJS defaults.
@@ -247,9 +257,24 @@ const nameEl = $('name'), codeEl = $('code'), statusEl = $('status');
 try { nameEl.value = localStorage.getItem('da-name') || ''; } catch {}
 if (/^\d{6}$/.test(q.get('code') || '')) codeEl.value = q.get('code');
 codeEl.addEventListener('input', () => { codeEl.value = codeEl.value.replace(/\D/g, '').slice(0, 6); });
-codeEl.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
-$('hostBtn').onclick = () => host();
-$('joinBtn').onclick = () => join();
+codeEl.addEventListener('keydown', e => { if (e.key === 'Enter') { enterFS(); join(); } });
+const docEl = document.documentElement;
+const canFS = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+const isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let leftFS = false;   // once the player leaves full screen themselves, stop pushing them back in
+function enterFS() {    // browsers only allow this straight from a tap or click
+  if (!canFS || isFS()) return;
+  try { const r = (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl, { navigationUI: 'hide' }); r?.catch?.(() => {}); } catch {}
+}
+document.addEventListener('fullscreenchange', () => { if (!isFS()) leftFS = true; });
+document.addEventListener('webkitfullscreenchange', () => { if (!isFS()) leftFS = true; });
+$('fsBtn').hidden = !canFS;
+$('fsBtn').onclick = () => {
+  if (isFS()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch {} }
+  else { leftFS = false; enterFS(); }
+};
+$('hostBtn').onclick = () => { enterFS(); host(); };
+$('joinBtn').onclick = () => { enterFS(); join(); };
 const backToLobby = () => { const u = new URL(location.href); u.searchParams.delete('code'); location.href = u.href; };
 $('backBtn').onclick = backToLobby;
 $('leaveBtn').onclick = () => { try { peer?.destroy(); } catch {} backToLobby(); };
@@ -504,8 +529,8 @@ function sendRoster() {
   const msg = JSON.stringify({ t: 'r', p: [...players.values()].map(p => [p.slot, p.id, p.name, p.kills, p.deaths]) });
   for (const c of conns.values()) if (c.open) { try { c.send(msg); } catch {} }
 }
-$('startBtn').onclick = () => { if (role === 'host') startRound(); };
-$('againBtn').onclick = () => { if (role === 'host') startRound(); };
+$('startBtn').onclick = () => { if (!leftFS) enterFS(); if (role === 'host') startRound(); };
+$('againBtn').onclick = () => { if (!leftFS) enterFS(); if (role === 'host') startRound(); };
 
 let wake = null;
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
@@ -624,17 +649,28 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
-const stick = { active: false, x: 0, z: 0, id: null }, stickEl = $('stick'), knob = $('knob');
+// Floating joystick: put a finger down anywhere and drag. The base follows if you drag past its edge.
+const STICK_R = 56;
+const stick = { active: false, x: 0, z: 0, id: null, cx: 0, cy: 0 }, stickEl = $('stick'), knob = $('knob'), touchEl = $('touch');
+function placeStick() { stickEl.style.transform = `translate(${stick.cx}px,${stick.cy}px)`; }
 function moveStick(e) {
-  const r = stickEl.getBoundingClientRect(), R = r.width / 2;
-  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
-  const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; }
-  knob.style.transform = `translate(${dx}px,${dy}px)`; stick.x = dx / R; stick.z = dy / R;
+  let dx = e.clientX - stick.cx, dy = e.clientY - stick.cy;
+  const l = Math.hypot(dx, dy);
+  if (l > STICK_R) { stick.cx += dx * (1 - STICK_R / l); stick.cy += dy * (1 - STICK_R / l); placeStick(); dx *= STICK_R / l; dy *= STICK_R / l; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  const live = l > 6;   // small dead zone so a resting thumb doesn't drift
+  stick.x = live ? dx / STICK_R : 0; stick.z = live ? dy / STICK_R : 0;
 }
-stickEl.addEventListener('pointerdown', e => { stick.active = true; stick.id = e.pointerId; stickEl.setPointerCapture(e.pointerId); moveStick(e); });
-stickEl.addEventListener('pointermove', e => { if (stick.active && e.pointerId === stick.id) moveStick(e); });
-const endStick = e => { if (e.pointerId !== stick.id) return; stick.active = false; stick.x = stick.z = 0; knob.style.transform = ''; };
-stickEl.addEventListener('pointerup', endStick); stickEl.addEventListener('pointercancel', endStick);
+touchEl.addEventListener('pointerdown', e => {
+  if (stick.active) return;
+  if (!leftFS) enterFS();
+  stick.active = true; stick.id = e.pointerId; touchEl.setPointerCapture(e.pointerId);
+  stick.cx = e.clientX; stick.cy = e.clientY; placeStick(); knob.style.transform = '';
+  stickEl.hidden = false; $('hint').hidden = true;
+});
+touchEl.addEventListener('pointermove', e => { if (stick.active && e.pointerId === stick.id) moveStick(e); });
+const endStick = e => { if (e.pointerId !== stick.id) return; stick.active = false; stick.id = null; stick.x = stick.z = 0; stickEl.hidden = true; };
+touchEl.addEventListener('pointerup', endStick); touchEl.addEventListener('pointercancel', endStick);
 function readInput() {
   let x = 0, z = 0;
   if (keys.has('a') || keys.has('arrowleft')) x -= 1;
@@ -652,13 +688,21 @@ const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternio
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const lambert = c => new THREE.MeshLambertMaterial({ color: c });
 function compose(x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) { return M.compose(V3.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S3.set(sx, sy, sz)); }
-function instanced(geo, mat, n, shadow = true) { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m; }
+function instanced(geo, mat, n, shadow = true, moving = false) {
+  const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = shadow; m.receiveShadow = true;
+  // Three.js caches one bounding sphere for all instances. For things that move (zombies, bullets),
+  // that cached sphere goes stale and the whole batch gets culled off-screen, so skip culling for them.
+  if (moving) m.frustumCulled = false;
+  scene.add(m); return m;
+}
 
 function startGame() {
   $('lobby').hidden = true;
   for (const id of ['top', 'list', 'hp']) $(id).hidden = false;
   const touch = matchMedia('(pointer:coarse)').matches;
-  $('stick').hidden = !touch; $('hint').hidden = touch;
+  $('touch').hidden = false; $('hint').hidden = false;
+  $('hint').textContent = touch ? 'Touch and drag anywhere to move' : 'WASD, arrow keys or drag to move · gun fires automatically';
+  initInds();
   $('roomCode').textContent = roomCode.replace(/(\d{3})(\d{3})/, '$1 $2');
   initScene();
   requestAnimationFrame(frame);
@@ -785,23 +829,27 @@ function makePlayer(p) {
   const gun = add(new THREE.BoxGeometry(0.11, 0.13, 0.62), dark, 0, 0.98, 0.46);
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffe066' }));
   flash.position.set(0, 0.98, 0.84); flash.visible = false; body.add(flash);
-  root.add(body);
-  const tag = makeSprite(256, 96); tag.s.scale.set(2.6, 0.975, 1); tag.s.position.y = 2.15; root.add(tag.s);
+  body.scale.setScalar(VIS); root.add(body);
+  const tag = makeSprite(256, 96); tag.s.scale.set(2.6, 0.975, 1); tag.s.position.y = 2.5; root.add(tag.s);
   root.position.set(p.x, 0, p.z); scene.add(root);
   return { root, body, legL, legR, gun, flash, tag, tagKey: '', rx: p.x, rz: p.z, walk: 0 };
 }
 
 // ---------- zombies: instanced so 120 zombies cost a handful of draw calls ----------
-let zParts, zState = new Map();
+let zParts, zEyes, zBlob, zState = new Map();
+const MH = new THREE.Matrix4();
 function initZombieMeshes() {
   const n = MAX_ZOMBIES;
   zParts = {
-    leg: instanced(new THREE.BoxGeometry(0.18, 0.55, 0.2).translate(0, -0.27, 0), lambert('#ffffff'), n * 2),
-    torso: instanced(new THREE.BoxGeometry(0.55, 0.62, 0.32), lambert('#ffffff'), n),
-    head: instanced(new THREE.BoxGeometry(0.4, 0.4, 0.4), lambert('#ffffff'), n),
-    arm: instanced(new THREE.BoxGeometry(0.13, 0.13, 0.58).translate(0, 0, 0.27), lambert('#ffffff'), n * 2),
+    leg: instanced(new THREE.BoxGeometry(0.19, 0.55, 0.21).translate(0, -0.27, 0), lambert('#ffffff'), n * 2, true, true),
+    torso: instanced(new THREE.BoxGeometry(0.56, 0.62, 0.33), lambert('#ffffff'), n, true, true),
+    head: instanced(new THREE.BoxGeometry(0.42, 0.42, 0.42), lambert('#ffffff'), n, true, true),
+    arm: instanced(new THREE.BoxGeometry(0.14, 0.14, 0.6).translate(0, 0, 0.28), lambert('#ffffff'), n * 2, true, true),
   };
   for (const m of Object.values(zParts)) { m.count = 0; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3); }
+  zEyes = instanced(new THREE.BoxGeometry(0.1, 0.07, 0.04), new THREE.MeshBasicMaterial({ color: '#ff2a1f' }), n * 2, false, true);
+  zBlob = instanced(new THREE.CircleGeometry(0.62, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.38, depthWrite: false }), n, false, true);
+  zEyes.count = zBlob.count = 0;
 }
 function renderZombies(list, dt, now) {
   const k = 1 - Math.exp(-dt * 12), seen = new Set();
@@ -819,23 +867,30 @@ function renderZombies(list, dt, now) {
     const moved = Math.hypot(st.rx - ox, st.rz - oz);
     st.ph += moved * 3.2 / T.scale + dt * 0.8;
     const rise = Math.min(1, (now - st.born) / 450), y = -1.6 * T.scale * (1 - rise);
-    const base = M2.copy(compose(st.rx, y, st.rz, 0, st.rry, 0, T.scale));
+    const vs = T.scale * VIS, shirt = T.shirt || SHIRTS[z.id % SHIRTS.length];
+    const base = M2.copy(compose(st.rx, y, st.rz, 0, st.rry, 0, vs));
     const sw = Math.sin(st.ph) * 0.6, bob = Math.abs(Math.cos(st.ph)) * 0.05;
     const put = (mesh, idx, x, yy, zz, rx, ry, rz, color) => {
       mesh.setMatrixAt(idx, M.multiplyMatrices(base, compose(x, yy, zz, rx, ry, rz, 1)));
       mesh.setColorAt(idx, C.set(color).lerp(WHITE, st.flash * 0.8));
     };
-    put(zParts.leg, i * 2, -0.13, 0.55, 0, sw, 0, 0, '#3a3a2e');
-    put(zParts.leg, i * 2 + 1, 0.13, 0.55, 0, -sw, 0, 0, '#3a3a2e');
-    put(zParts.torso, i, 0, 0.86 + bob, 0.02, 0.18, 0, Math.sin(st.ph * 0.5) * 0.06, T.shirt);
-    put(zParts.head, i, 0, 1.38 + bob, 0.1, 0.1, Math.sin(st.ph * 0.7) * 0.25, 0.15, T.skin);
+    const yaw = Math.sin(st.ph * 0.7) * 0.25;
+    put(zParts.leg, i * 2, -0.13, 0.55, 0, sw, 0, 0, PANTS);
+    put(zParts.leg, i * 2 + 1, 0.13, 0.55, 0, -sw, 0, 0, PANTS);
+    put(zParts.torso, i, 0, 0.86 + bob, 0.02, 0.18, 0, Math.sin(st.ph * 0.5) * 0.06, shirt);
+    put(zParts.head, i, 0, 1.38 + bob, 0.1, 0.1, yaw, 0.15, T.skin);
+    MH.multiplyMatrices(base, compose(0, 1.38 + bob, 0.1, 0.1, yaw, 0.15, 1));        // glowing eyes ride on the head
+    zEyes.setMatrixAt(i * 2, M.multiplyMatrices(MH, compose(-0.1, 0.05, 0.215, 0, 0, 0, 1)));
+    zEyes.setMatrixAt(i * 2 + 1, M.multiplyMatrices(MH, compose(0.1, 0.05, 0.215, 0, 0, 0, 1)));
+    zBlob.setMatrixAt(i, compose(st.rx, 0.03, st.rz, 0, 0, 0, vs * rise));          // dark ground mark under each zombie
     put(zParts.arm, i * 2, -0.36, 1.04 + bob, 0.08, -0.15 + sw * 0.25, 0, 0, T.skin);
     put(zParts.arm, i * 2 + 1, 0.36, 1.04 + bob, 0.08, -0.15 - sw * 0.25, 0, 0, T.skin);
     i++;
   }
   for (const [id, st] of zState) if (!seen.has(id)) { burst(st.rx, st.rz, ZTYPES[st.type]); zState.delete(id); }  // gone = killed
-  zParts.leg.count = zParts.arm.count = i * 2; zParts.torso.count = zParts.head.count = i;
+  zParts.leg.count = zParts.arm.count = zEyes.count = i * 2; zParts.torso.count = zParts.head.count = zBlob.count = i;
   for (const m of Object.values(zParts)) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+  zEyes.instanceMatrix.needsUpdate = zBlob.instanceMatrix.needsUpdate = true;
 }
 
 // ---------- bullets and hit effects ----------
@@ -843,9 +898,9 @@ let bulletM, fxM;
 const FX = 260, fx = Array.from({ length: FX }, () => ({ life: 0 }));
 let fxNext = 0;
 function initBulletsAndFx() {
-  bulletM = instanced(new THREE.BoxGeometry(0.09, 0.09, 0.55), new THREE.MeshBasicMaterial({ color: '#ffe066' }), MAX_BULLETS, false);
+  bulletM = instanced(new THREE.BoxGeometry(0.12, 0.12, 0.7), new THREE.MeshBasicMaterial({ color: '#ffe066' }), MAX_BULLETS, false, true);
   bulletM.count = 0;
-  fxM = instanced(new THREE.BoxGeometry(0.16, 0.16, 0.16), lambert('#ffffff'), FX, false);
+  fxM = instanced(new THREE.BoxGeometry(0.16, 0.16, 0.16), lambert('#ffffff'), FX, false, true);
   fxM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FX * 3), 3);
   for (let i = 0; i < FX; i++) fxM.setMatrixAt(i, ZERO);
 }
@@ -874,6 +929,30 @@ function renderBullets(list, now) {
     bulletM.setMatrixAt(i++, compose(b.x + Math.sin(b.ang) * e, 0.98, b.z + Math.cos(b.ang) * e, 0, b.ang, 0, 1));
   }
   bulletM.count = i; bulletM.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- arrows at the screen edge pointing at the nearest off-screen zombies ----------
+const IND_N = 8, inds = [];
+function initInds() {
+  for (let i = 0; i < IND_N; i++) { const d = document.createElement('div'); d.className = 'ind'; d.hidden = true; $('inds').append(d); inds.push(d); }
+}
+function renderInds(list, cx, cz) {
+  const W = innerWidth, H = innerHeight, cand = [];
+  for (const z of list) {
+    const st = zState.get(z.id); if (!st) continue;
+    V3.set(st.rx, 1, st.rz).project(camera);
+    if (V3.z < 1 && Math.abs(V3.x) <= 0.98 && Math.abs(V3.y) <= 0.98) continue;   // already on screen
+    cand.push([(st.rx - cx) ** 2 + (st.rz - cz) ** 2, V3.z > 1 ? -V3.x : V3.x, V3.z > 1 ? -V3.y : V3.y]);
+  }
+  cand.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < IND_N; i++) {
+    const d = inds[i], c = cand[i];
+    if (!c) { d.hidden = true; continue; }
+    const m = Math.max(Math.abs(c[1]), Math.abs(c[2])) || 1, nx = c[1] / m * 0.9, ny = c[2] / m * 0.86;
+    d.hidden = false;
+    d.style.transform = `translate(${(nx * 0.5 + 0.5) * W}px,${(-ny * 0.5 + 0.5) * H}px) rotate(${Math.atan2(-ny, nx)}rad)`;
+    d.style.opacity = Math.max(0.6, 1 - Math.sqrt(c[0]) / 40).toFixed(2);
+  }
 }
 
 // ---------- frame ----------
@@ -909,7 +988,7 @@ function frame(now) {
     const firing = role === 'host' ? p.fireT > 0 : p.firing;
     m.flash.visible = p.alive && firing && Math.random() > 0.3;
     m.gun.position.z = firing ? 0.4 : 0.46;
-    m.body.rotation.x = p.alive ? 0 : -Math.PI / 2; m.body.position.y = p.alive ? 0 : 0.2;
+    m.body.rotation.x = p.alive ? 0 : -Math.PI / 2; m.body.position.y = p.alive ? 0 : 0.25;
     const inv = role === 'host' ? p.inv > 0 : p.inv;
     m.body.visible = !(p.alive && inv && Math.floor(now / 90) % 2);
     const resp = role === 'host' ? Math.max(0, p.respawnAt - G.t) : p.resp;
@@ -926,10 +1005,11 @@ function frame(now) {
   if (pm) {
     const ck = 1 - Math.exp(-dt * 5);
     camTarget.x += (pm.rx - camTarget.x) * ck; camTarget.z += (pm.rz - camTarget.z) * ck;
-    const zoom = camera.aspect < 1 ? 1.5 : 1;
+    const zoom = camera.aspect < 1 ? 1.45 : camera.aspect > 1.6 ? 0.82 : 1;
     camera.position.set(camTarget.x, 17 * zoom, camTarget.z + 13 * zoom); camera.lookAt(camTarget.x, 0, camTarget.z);
     sun.position.set(camTarget.x + 12, 26, camTarget.z + 8); sun.target.position.set(camTarget.x, 0, camTarget.z);
   }
+  renderInds(V.phase === 'play' ? V.zombies : [], camTarget.x, camTarget.z);
   renderer.render(scene, camera);
   hud(now, V);
   requestAnimationFrame(frame);
