@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pocket arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1f24;--panel:#123139;--line:#2f6b72;--ink:#eaf6f2;--muted:#9fbcb6;--accent:#ff6b4a;--lime:#c8f560}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+button,input{font:inherit;color:inherit}
+button{height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--line);font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);color:#1d0b05}
+input{height:48px;width:100%;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:16px;-webkit-user-select:text;user-select:text}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.card{background:var(--panel);border-radius:20px;padding:28px;width:min(420px,92vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#lobby{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px}
+#lobby svg{display:block;width:100%;height:auto;margin:-4px 0 18px;border-radius:14px}
+h1{font-size:40px;line-height:1.05;font-weight:800;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 20px}
+label{display:block;font-weight:600;margin:0 0 6px}
+#hostBtn{width:100%;margin-top:14px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);margin:20px 0 14px;font-size:14px}
+.or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
+.row{display:flex;gap:10px}
+#code{font-size:22px;letter-spacing:.3em;text-align:center;font-weight:600}
+#status{min-height:24px;margin:14px 0 0;color:var(--muted)}
+#status.bad{color:#ff9b85}
+</style>
+<div id="lobby">
+  <div class="card">
+    <svg viewBox="0 0 360 150" aria-hidden="true">
+      <rect width="360" height="150" fill="#173f47"/>
+      <g stroke="#2f6b72" stroke-width="1">
+        <path d="M30 0V150M60 0V150M90 0V150M120 0V150M150 0V150M180 0V150M210 0V150M240 0V150M270 0V150M300 0V150M330 0V150M0 30H360M0 60H360M0 90H360M0 120H360"/>
+      </g>
+      <rect x="4" y="4" width="352" height="142" rx="6" fill="none" stroke="#ff6b4a" stroke-width="6"/>
+      <g stroke="#0b1f24" stroke-width="3">
+        <circle cx="80" cy="52" r="14" fill="#ff6b4a"/><circle cx="150" cy="98" r="14" fill="#c8f560"/>
+        <circle cx="205" cy="45" r="14" fill="#4ad7ff"/><circle cx="260" cy="104" r="14" fill="#ffd23f"/>
+        <circle cx="300" cy="58" r="14" fill="#c58bff"/><circle cx="105" cy="112" r="14" fill="#ff8fc7"/>
+      </g>
+    </svg>
+    <h1>Pocket arena</h1>
+    <p class="sub">One device hosts and runs the game. Up to 5 friends join with a 6-digit code.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="12" placeholder="Player" autocomplete="off">
+    <button id="hostBtn" class="primary">Host a game</button>
+    <div class="or">or join one</div>
+    <div class="row">
+      <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="off" aria-label="6-digit room code">
+      <button id="joinBtn">Join</button>
+    </div>
+    <p id="status" role="status"></p>
+  </div>
+</div>
+
+<style>
+#hud{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;pointer-events:none}
+#hud>*{pointer-events:auto}
+.chip{display:flex;align-items:center;gap:10px;background:rgba(18,49,57,.9);border-radius:14px;padding:6px 6px 6px 14px}
+.chip .lbl{color:var(--muted);font-size:14px}
+#roomCode{font-size:22px;letter-spacing:.08em}
+#copyBtn{height:36px;padding:0 12px;font-size:14px}
+#net{background:rgba(18,49,57,.9);border-radius:14px;padding:8px 14px;font-size:14px;color:var(--muted)}
+#list{position:fixed;top:68px;left:12px;margin:0;padding:8px 14px;list-style:none;background:rgba(18,49,57,.75);border-radius:14px;font-size:14px;pointer-events:none}
+#list li{display:flex;align-items:center;gap:8px;line-height:1.9}
+#list i{width:12px;height:12px;border-radius:50%;flex:none}
+#hint{position:fixed;right:14px;bottom:12px;color:var(--muted);font-size:13px;pointer-events:none}
+#stick{position:fixed;left:28px;bottom:28px;width:140px;height:140px;border-radius:50%;background:rgba(234,246,242,.08);border:2px solid rgba(234,246,242,.25);display:grid;place-items:center;touch-action:none}
+#knob{width:60px;height:60px;border-radius:50%;background:var(--accent);pointer-events:none}
+#notice{position:fixed;inset:0;display:grid;place-items:center;background:rgba(11,31,36,.82)}
+#notice h2{margin:0 0 8px;font-size:28px;line-height:1.1}
+#notice p{color:var(--muted);margin:0 0 18px}
+</style>
+<div id="hud" hidden>
+  <div class="chip"><span class="lbl">Room</span><b id="roomCode"></b><button id="copyBtn">Copy link</button></div>
+  <div id="net" role="status"></div>
+</div>
+<ul id="list" hidden></ul>
+<div id="hint" hidden>WASD or arrow keys to move</div>
+<div id="stick" hidden><div id="knob"></div></div>
+<div id="notice" hidden>
+  <div class="card"><h2 id="noticeTitle"></h2><p id="noticeText"></p><button id="backBtn" class="primary">Back to lobby</button></div>
+</div>
+
+<!-- PeerJS: WebRTC wrapper. Its free cloud server only does the handshake; game data goes device-to-device. -->
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------------- Config ----------------
+const MAX_PLAYERS = 6;
+const ID_PREFIX = 'pocket-arena-v1-'; // keeps our room codes apart from other apps on the shared PeerJS server
+const ARENA = 14;                     // half-width of the square arena (world units)
+const SPEED = 6;                      // units per second
+const TICK_MS = 1000 / 30;            // host simulation rate
+const SEND_MS = 50;                   // host snapshot rate (20 per second)
+const COLORS = ['#ff6b4a', '#c8f560', '#4ad7ff', '#ffd23f', '#c58bff', '#ff8fc7'];
+// For production, add your own TURN server here (e.g. Cloudflare Realtime TURN credentials).
+// Left empty, PeerJS uses its default public STUN/TURN servers.
+const ICE_SERVERS = [];
+
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+
+// Optional: point at your own PeerServer with ?peerHost=..&peerPort=..&peerPath=..&secure=0
+function peerOptions() {
+  const o = { debug: 1 };
+  if (q.get('peerHost')) {
+    o.host = q.get('peerHost');
+    o.port = +(q.get('peerPort') || 443);
+    o.path = q.get('peerPath') || '/';
+    o.secure = q.get('secure') !== '0';
+  }
+  if (ICE_SERVERS.length) o.config = { iceServers: ICE_SERVERS };
+  return o;
+}
+
+// ---------------- State ----------------
+let role = null;              // 'host' | 'client' | 'ended'
+let peer = null, hostConn = null;
+let myId = null, roomCode = null, hostId = null;
+const conns = new Map();      // host only: peerId -> DataConnection
+const players = new Map();    // id -> {id, name, c, x, z, ry, ix, iz}
+const input = { x: 0, z: 0 };
+const keys = new Set();
+let me = null;                // client: locally predicted copy of my player
+let pingMs = null, joinTimer = null, started = false;
+
+const clampA = v => Math.max(-ARENA + 0.5, Math.min(ARENA - 0.5, v));
+const r2 = v => Math.round(v * 100) / 100;
+function clampVec(x, z) { const l = Math.hypot(x, z); return l > 1 ? [x / l, z / l] : [x, z]; }
+function step(p, ix, iz, dt) {   // the one movement rule, shared by host simulation and client prediction
+  p.x = clampA(p.x + ix * SPEED * dt);
+  p.z = clampA(p.z + iz * SPEED * dt);
+  if (ix || iz) p.ry = Math.atan2(ix, iz);
+}
+
+// ---------------- Lobby ----------------
+const nameEl = $('name'), codeEl = $('code'), statusEl = $('status');
+try { nameEl.value = localStorage.getItem('pa-name') || ''; } catch {}
+if (/^\d{6}$/.test(q.get('code') || '')) codeEl.value = q.get('code');
+codeEl.addEventListener('input', () => { codeEl.value = codeEl.value.replace(/\D/g, '').slice(0, 6); });
+codeEl.addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+$('hostBtn').onclick = () => host();
+$('joinBtn').onclick = () => join();
+$('backBtn').onclick = () => { const u = new URL(location.href); u.searchParams.delete('code'); location.href = u.href; };
+
+function myName() {
+  const n = (nameEl.value.trim() || 'Player').slice(0, 12);
+  try { localStorage.setItem('pa-name', n); } catch {}
+  return n;
+}
+function setStatus(t, bad) { statusEl.textContent = t; statusEl.className = bad ? 'bad' : ''; }
+function busy(b) { $('hostBtn').disabled = $('joinBtn').disabled = b; }
+function errText(e) {
+  if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) return "Can't reach the matchmaking server. Check your internet connection.";
+  if (e.type === 'browser-incompatible') return "This browser doesn't support WebRTC.";
+  return e.message || String(e);
+}
+
+// ---------------- Host ----------------
+function host(attempt = 0) {
+  busy(true); setStatus('Opening a room…');
+  roomCode = String(Math.floor(100000 + Math.random() * 900000));
+  peer = new Peer(ID_PREFIX + roomCode, peerOptions());
+  peer.on('open', id => {
+    role = 'host'; myId = hostId = id;
+    players.set(myId, { id: myId, name: myName(), c: 0, x: 0, z: 0, ry: 0, ix: 0, iz: 0 });
+    peer.on('connection', onGuest);
+    setInterval(hostTick, TICK_MS);
+    setInterval(broadcast, SEND_MS);
+    keepAwake();
+    startGame();
+  });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id' && attempt < 5) { peer.destroy(); host(attempt + 1); return; } // code taken: pick another
+    if (!role) { busy(false); setStatus(errText(e), true); }
+    else console.warn('peer error', e.type, e);
+  });
+  // Losing the signaling server doesn't drop players already connected, but new joins need it.
+  peer.on('disconnected', () => { if (role === 'host' && !peer.destroyed) setTimeout(() => peer.reconnect(), 1000); });
+}
+
+function onGuest(conn) {
+  conn.on('open', () => {
+    if (players.size >= MAX_PLAYERS) { // repeat the notice: the channel is unreliable and the first message can be lost
+      for (const ms of [0, 150, 300, 450]) setTimeout(() => { if (conn.open) try { conn.send({ t: 'full' }); } catch {} }, ms);
+      setTimeout(() => conn.close(), 1200);
+      return;
+    }
+    const used = new Set([...players.values()].map(p => p.c));
+    let c = 0; while (used.has(c)) c++;
+    const name = String(conn.metadata?.name || 'Player').slice(0, 12);
+    players.set(conn.peer, { id: conn.peer, name, c, x: clampA((Math.random() * 2 - 1) * 5), z: clampA((Math.random() * 2 - 1) * 5), ry: 0, ix: 0, iz: 0 });
+    conns.set(conn.peer, conn);
+    renderList();
+  });
+  conn.on('data', d => {
+    const p = players.get(conn.peer);
+    if (!p || !d) return;
+    // The host only ever accepts a direction from guests, so a modified client can't teleport.
+    if (d.t === 'i') [p.ix, p.iz] = clampVec(+d.x || 0, +d.z || 0);
+    else if (d.t === 'ping') conn.send({ t: 'pong', c: d.c });
+  });
+  const drop = () => {
+    if (!conns.has(conn.peer)) return;
+    conns.delete(conn.peer); players.delete(conn.peer); renderList();
+  };
+  conn.on('close', drop);
+  conn.on('error', drop);
+}
+
+let lastTick = performance.now();
+function hostTick() {
+  const now = performance.now(), dt = Math.min(0.1, (now - lastTick) / 1000);
+  lastTick = now;
+  for (const p of players.values()) if (p.id !== myId) step(p, p.ix, p.iz, dt); // host's own player moves in the render loop
+}
+function broadcast() {
+  const s = { t: 's', p: [...players.values()].map(p => [p.id, p.name, p.c, r2(p.x), r2(p.z), r2(p.ry)]) };
+  for (const c of conns.values()) if (c.open) { try { c.send(s); } catch {} }
+}
+
+let wake = null;
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && role === 'host') keepAwake(); });
+addEventListener('pagehide', () => { try { peer?.destroy(); } catch {} }); // tells guests straight away when the host closes the tab
+
+// ---------------- Client ----------------
+let joinFailed = false;
+function failJoin(msg) {
+  if (started || joinFailed) return; // keep the first, most specific reason
+  joinFailed = true;
+  clearTimeout(joinTimer); busy(false); setStatus(msg, true);
+  try { peer?.destroy(); } catch {}
+  peer = null;
+}
+
+function join() {
+  const code = codeEl.value;
+  if (!/^\d{6}$/.test(code)) { setStatus('Enter the 6-digit code from the host.', true); return; }
+  busy(true); setStatus('Connecting…'); joinFailed = false;
+  joinTimer = setTimeout(() => failJoin("Couldn't reach that game. Check the code or the host's connection."), 15000);
+  peer = new Peer(peerOptions());
+  peer.on('open', id => {
+    myId = id; roomCode = code; hostId = ID_PREFIX + code;
+    hostConn = peer.connect(hostId, { reliable: false, metadata: { name: myName() } });
+    hostConn.on('open', () => {
+      setStatus('Joining…');
+      setInterval(() => { if (role === 'client' && hostConn.open) hostConn.send({ t: 'i', x: r2(input.x), z: r2(input.z) }); }, 66);
+      setInterval(() => { if (role === 'client' && hostConn.open) hostConn.send({ t: 'ping', c: performance.now() }); }, 1000);
+    });
+    hostConn.on('data', onHostData);
+    hostConn.on('error', e => { if (!started) failJoin(e.type === 'peer-unavailable' ? `No game found with code ${code}.` : errText(e)); });
+    hostConn.on('close', () => {
+      if (!started) failJoin('The host closed the connection.');
+      else if (role === 'client') endGame('The host left', 'The host device runs the game, so when it leaves or loses connection, the match ends.');
+    });
+  });
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') failJoin(`No game found with code ${code}.`);
+    else if (!started) failJoin(errText(e));
+    else console.warn('peer error', e.type, e);
+  });
+}
+
+function onHostData(d) {
+  if (!d) return;
+  if (d.t === 'full') { failJoin('That room already has 6 players.'); return; }
+  if (d.t === 'pong') { pingMs = Math.round(performance.now() - d.c); return; }
+  if (d.t !== 's') return;
+  let changed = false;
+  const seen = new Set();
+  for (const [id, name, c, x, z, ry] of d.p) {
+    seen.add(id);
+    let p = players.get(id);
+    if (!p) { p = { id }; players.set(id, p); changed = true; if (id === myId) me = { x, z, ry }; }
+    if (p.name !== name) changed = true;
+    Object.assign(p, { name, c, x, z, ry });
+  }
+  for (const id of [...players.keys()]) if (!seen.has(id)) { players.delete(id); changed = true; }
+  if (!started) {
+    if (!me) return;
+    started = true; role = 'client'; clearTimeout(joinTimer); startGame();
+  }
+  // Reconcile my predicted position with the host's answer.
+  const auth = players.get(myId);
+  if (auth && me) {
+    const err = Math.hypot(auth.x - me.x, auth.z - me.z);
+    const moving = input.x || input.z;
+    if (err > 2.5) { me.x = auth.x; me.z = auth.z; }
+    else if (!moving || err > 1.2) { me.x += (auth.x - me.x) * 0.25; me.z += (auth.z - me.z) * 0.25; }
+  }
+  if (changed) renderList();
+}
+
+function endGame(title, text) {
+  role = 'ended';
+  $('noticeTitle').textContent = title; $('noticeText').textContent = text;
+  $('notice').hidden = false;
+}
+
+// ---------------- Input ----------------
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  keys.add(k);
+  if (k.startsWith('arrow')) e.preventDefault();
+});
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+
+const stick = { active: false, x: 0, z: 0, id: null };
+const stickEl = $('stick'), knob = $('knob');
+function moveStick(e) {
+  const r = stickEl.getBoundingClientRect(), R = r.width / 2;
+  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+  const l = Math.hypot(dx, dy);
+  if (l > R) { dx *= R / l; dy *= R / l; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`;
+  stick.x = dx / R; stick.z = dy / R;
+}
+stickEl.addEventListener('pointerdown', e => { stick.active = true; stick.id = e.pointerId; stickEl.setPointerCapture(e.pointerId); moveStick(e); });
+stickEl.addEventListener('pointermove', e => { if (stick.active && e.pointerId === stick.id) moveStick(e); });
+const endStick = e => { if (e.pointerId !== stick.id) return; stick.active = false; stick.x = stick.z = 0; knob.style.transform = ''; };
+stickEl.addEventListener('pointerup', endStick);
+stickEl.addEventListener('pointercancel', endStick);
+
+function readInput() {
+  let x = 0, z = 0;
+  if (keys.has('a') || keys.has('arrowleft')) x -= 1;
+  if (keys.has('d') || keys.has('arrowright')) x += 1;
+  if (keys.has('w') || keys.has('arrowup')) z -= 1;
+  if (keys.has('s') || keys.has('arrowdown')) z += 1;
+  if (stick.active) { x = stick.x; z = stick.z; }
+  [input.x, input.z] = clampVec(x, z);
+}
+
+// ---------------- HUD ----------------
+function renderList() {
+  const ul = $('list');
+  ul.textContent = '';
+  for (const p of players.values()) {
+    const li = document.createElement('li'), dot = document.createElement('i');
+    dot.style.background = COLORS[p.c] || '#fff';
+    li.append(dot, document.createTextNode(p.name + (p.id === myId ? ' (you)' : '') + (p.id === hostId ? ' · host' : '')));
+    ul.append(li);
+  }
+}
+let netT = 0;
+function updateNet(now) {
+  if (now - netT < 400) return;
+  netT = now;
+  $('net').textContent = role === 'host'
+    ? `Hosting · ${players.size}/${MAX_PLAYERS} players`
+    : `Ping ${pingMs ?? '–'} ms · ${players.size}/${MAX_PLAYERS} players`;
+}
+$('copyBtn').onclick = async () => {
+  const u = new URL(location.href); u.searchParams.set('code', roomCode);
+  const b = $('copyBtn');
+  try { await navigator.clipboard.writeText(u.href); b.textContent = 'Copied'; }
+  catch { b.textContent = 'Copy failed'; }
+  setTimeout(() => { b.textContent = 'Copy link'; }, 1500);
+};
+
+// ---------------- 3D scene ----------------
+let renderer, scene, camera;
+const meshes = new Map(); // id -> {g, mat, label, name, c}
+
+function startGame() {
+  $('lobby').hidden = true;
+  $('hud').hidden = $('list').hidden = false;
+  const touch = matchMedia('(pointer:coarse)').matches;
+  $('stick').hidden = !touch; $('hint').hidden = touch;
+  $('roomCode').textContent = roomCode.replace(/(\d{3})(\d{3})/, '$1 $2');
+  initScene(); renderList();
+  requestAnimationFrame(frame);
+}
+
+function initScene() {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.body.prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color('#0b1f24');
+  scene.fog = new THREE.Fog('#0b1f24', 32, 60);
+  camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+  camera.position.set(0, 16, 14); camera.lookAt(0, 0, 0);
+  scene.add(new THREE.HemisphereLight('#cfeee6', '#0b1f24', 1.4));
+  const sun = new THREE.DirectionalLight('#fff4e0', 2.2);
+  sun.position.set(8, 20, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18 });
+  scene.add(sun);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(ARENA * 2, ARENA * 2), new THREE.MeshStandardMaterial({ color: '#173f47', roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const grid = new THREE.GridHelper(ARENA * 2, ARENA, '#2f6b72', '#24575e');
+  grid.position.y = 0.01; scene.add(grid);
+  const wallMat = new THREE.MeshStandardMaterial({ color: '#ff6b4a', roughness: 0.6 });
+  for (const [x, z, w, d] of [[0, -ARENA - 0.25, ARENA * 2 + 1, 0.5], [0, ARENA + 0.25, ARENA * 2 + 1, 0.5], [-ARENA - 0.25, 0, 0.5, ARENA * 2], [ARENA + 0.25, 0, 0.5, ARENA * 2]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.6, d), wallMat);
+    m.position.set(x, 0.3, z); m.castShadow = m.receiveShadow = true; scene.add(m);
+  }
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+}
+
+function makeLabel(text) {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const x = cv.getContext('2d');
+  x.font = '600 32px Rubik, system-ui, sans-serif';
+  const w = Math.min(248, x.measureText(text).width + 32);
+  x.fillStyle = 'rgba(11,31,36,.8)'; x.beginPath(); x.roundRect((256 - w) / 2, 8, w, 48, 24); x.fill();
+  x.fillStyle = '#eaf6f2'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 33);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+  s.scale.set(3.2, 0.8, 1); s.position.y = 2.3; s.renderOrder = 10;
+  return s;
+}
+function makePlayer(p) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: COLORS[p.c], roughness: 0.45 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 0.8, 6, 16), mat);
+  body.position.y = 0.9; body.castShadow = true; g.add(body);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.22), new THREE.MeshStandardMaterial({ color: '#0b1f24' }));
+  visor.position.set(0, 1.25, 0.44); g.add(visor);
+  const label = makeLabel(p.name); g.add(label);
+  g.position.set(p.x, 0, p.z); g.rotation.y = p.ry;
+  scene.add(g);
+  return { g, mat, label, name: p.name, c: p.c };
+}
+function removeMesh(id, m) {
+  scene.remove(m.g);
+  m.g.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+  meshes.delete(id);
+}
+const wrapAngle = a => ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  readInput();
+  const self = role === 'host' ? players.get(myId) : me;
+  if (self && role !== 'ended') step(self, input.x, input.z, dt); // my own player responds instantly
+  const k = 1 - Math.exp(-dt * 12);
+  for (const p of players.values()) {
+    let m = meshes.get(p.id);
+    if (!m) { m = makePlayer(p); meshes.set(p.id, m); }
+    if (m.name !== p.name) { m.g.remove(m.label); m.label.material.map.dispose(); m.label.material.dispose(); m.label = makeLabel(p.name); m.g.add(m.label); m.name = p.name; }
+    if (m.c !== p.c) { m.mat.color.set(COLORS[p.c]); m.c = p.c; }
+    if (p.id === myId && self) { m.g.position.set(self.x, 0, self.z); m.g.rotation.y = self.ry; }
+    else { // others glide toward the latest position from the host
+      m.g.position.x += (p.x - m.g.position.x) * k;
+      m.g.position.z += (p.z - m.g.position.z) * k;
+      m.g.rotation.y += wrapAngle(p.ry - m.g.rotation.y) * k;
+    }
+  }
+  for (const [id, m] of meshes) if (!players.has(id)) removeMesh(id, m);
+  const mine = meshes.get(myId);
+  if (mine) {
+    const ck = 1 - Math.exp(-dt * 5);
+    camera.position.x += (mine.g.position.x - camera.position.x) * ck;
+    camera.position.z += (mine.g.position.z + 14 - camera.position.z) * ck;
+    camera.lookAt(camera.position.x, 0, camera.position.z - 14);
+  }
+  renderer.render(scene, camera);
+  updateNet(now);
+  requestAnimationFrame(frame);
+}
+
+// Handy in the browser console while you experiment: arena.players, arena.role
+window.arena = { players, get role() { return role; }, get code() { return roomCode; }, get me() { return me; } };
+</script>
+</body>
+</html>
