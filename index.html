@@ -191,7 +191,8 @@ const SEND_MS = 50;                    // host snapshot rate (20 per second)
 const SPEED = 5.2, P_R = 0.45, MAX_HP = 100, RESPAWN_S = 10, INVULN_S = 2.5;
 const GUN = { range: 10.5, cooldown: 0.26, speed: 28, dmg: 1 };
 const MAX_ZOMBIES = 120, WAVE_S = 30, MAX_BULLETS = 260, MAX_GEMS = 200, MAX_FX = 60;
-const PICK_S = 20;                     // seconds to choose a power-up before one is picked at random
+const PICK_S = 20;
+const GEM_R = 0.95;                    // you have to walk over a gem to collect it                     // seconds to choose a power-up before one is picked at random
 const ZTYPES = [   // pale skin and non-green clothes so they stand out against the grass
   { hp: 3,  speed: 2.1, dmg: 8,  r: 0.45, scale: 1.0,  skin: '#c3d49a', shirt: null,      xp: 1 }, // walker: shirt varies
   { hp: 2,  speed: 3.6, dmg: 6,  r: 0.4,  scale: 0.9,  skin: '#e6d8a8', shirt: '#c2452d', xp: 1 }, // runner (wave 2+)
@@ -234,7 +235,7 @@ const CARDS = {
   regen:    { kind: 'survival', name: 'Regeneration', max: 5, d: l => `Heal ${l} HP every second` },
   kevlar:   { kind: 'survival', name: 'Kevlar Vest', max: 5, d: l => `Take ${10 * l}% less damage` },
   sprint:   { kind: 'survival', name: 'Sprinter', max: 5, d: l => `Move speed +${8 * l}%` },
-  magnet:   { kind: 'survival', name: 'Magnet', max: 5, d: l => `XP pickup range +${50 * l}%` },
+  magnet:   { kind: 'survival', name: 'Magnet', max: 5, d: l => `Gems within ${(1.2 + 1.3 * l).toFixed(1)}m fly to you` },
   blood:    { kind: 'survival', name: 'Bloodthirst', max: 3, d: l => `Heal ${l} HP for every kill` },
   wind:     { kind: 'survival', name: 'Second Wind', max: 2, d: l => `Respawn in ${RESPAWN_S - 3 * l}s instead of ${RESPAWN_S}s` },
   ration:   { kind: 'survival', name: 'Field Ration', max: Infinity, filler: true, d: () => 'Heal 40 HP' },
@@ -252,7 +253,7 @@ function stats(c = {}) {
     spd: SPEED * (1 + 0.08 * L('sprint')), maxHp: MAX_HP + 20 * L('vitality'),
     cd: GUN.cooldown / (1 + 0.2 * L('rapid')), dmg: GUN.dmg * (1 + 0.25 * L('hollow')),
     range: GUN.range * (1 + 0.15 * L('barrel')), bspd: GUN.speed * (1 + 0.15 * L('barrel')),
-    pick: 2.2 * (1 + 0.5 * L('magnet')), armor: Math.min(0.6, 0.1 * L('kevlar')), regen: L('regen'),
+    pull: L('magnet') ? 1.2 + 1.3 * L('magnet') : 0, armor: Math.min(0.6, 0.1 * L('kevlar')), regen: L('regen'),
     blood: L('blood'), resp: RESPAWN_S - 3 * L('wind'),
   };
 }
@@ -797,10 +798,10 @@ function updateGems(dt, list) {
   const alive = list.filter(p => p.alive);
   G.gems = G.gems.filter(g => {
     let tgt = null, best = Infinity;
-    for (const p of alive) { const d = Math.hypot(p.x - g.x, p.z - g.z); if (d < p.st.pick && d < best) { best = d; tgt = p; } }
-    if (!tgt) return true;
-    if (best < 0.6) { G.xp += g.v; return false; }
-    const spd = Math.min(18, 6 + (tgt.st.pick - best) * 5) * dt;
+    for (const p of alive) { const d = Math.hypot(p.x - g.x, p.z - g.z); if (d < Math.max(GEM_R, p.st.pull) && d < best) { best = d; tgt = p; } }
+    if (!tgt) return true;                                  // nobody close: the gem waits on the ground
+    if (best < GEM_R) { G.xp += g.v; return false; }        // walked over it
+    const spd = Math.min(18, 6 + (tgt.st.pull - best) * 5) * dt;   // Magnet pulls it in
     g.x += (tgt.x - g.x) / best * spd; g.z += (tgt.z - g.z) / best * spd;
     return true;
   });
@@ -1181,9 +1182,11 @@ function makePlayer(p) {
   const fieldRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 56).rotateX(-Math.PI / 2), basic('#9be7ff', 0.7));
   fieldDisc.position.y = 0.04; fieldRing.position.y = 0.05; fieldDisc.visible = fieldRing.visible = false;
   root.add(fieldDisc, fieldRing);
+  const spawnRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 48).rotateX(-Math.PI / 2), basic(COLORS[p.slot], 0.9));   // spawn protection
+  spawnRing.position.y = 0.07; spawnRing.visible = false; root.add(spawnRing);
   const tag = makeSprite(256, 96); tag.s.scale.set(2.6, 0.975, 1); tag.s.position.y = 2.5; root.add(tag.s);
   root.position.set(p.x, 0, p.z); scene.add(root);
-  return { root, body, legL, legR, gun, flash, tag, tagKey: '', rx: p.x, rz: p.z, walk: 0, fieldDisc, fieldRing };
+  return { root, body, legL, legR, gun, flash, tag, tagKey: '', rx: p.x, rz: p.z, walk: 0, fieldDisc, fieldRing, spawnRing };
 }
 
 // ---------- zombies: instanced so 120 zombies cost a handful of draw calls ----------
@@ -1424,7 +1427,9 @@ function frame(now) {
     m.gun.position.z = firing ? 0.4 : 0.46;
     m.body.rotation.x = p.alive ? 0 : -Math.PI / 2; m.body.position.y = p.alive ? 0 : 0.25;
     const inv = role === 'host' ? p.inv > 0 : p.inv;
-    m.body.visible = !(p.alive && inv && Math.floor(now / 90) % 2);
+    m.body.visible = true;
+    m.spawnRing.visible = !!(p.alive && inv && V.phase !== 'lobby');
+    if (m.spawnRing.visible) { m.spawnRing.scale.setScalar(1.05 + Math.sin(now / 140) * 0.08); m.spawnRing.material.opacity = 0.65 + Math.sin(now / 140) * 0.25; }
     const resp = role === 'host' ? Math.max(0, p.respawnAt - G.t) : p.resp;
     const maxHp = (p.st || stats()).maxHp;
     const label = p.alive || V.phase !== 'play' ? p.name : `${p.name} · ${Math.ceil(resp)}s`, key = `${label}|${Math.round(p.hp)}|${maxHp}`;
@@ -1553,7 +1558,7 @@ function hud(now, V) {
   let title = '', text = '', showStart = false;
   if (V.phase === 'lobby') {
     title = role === 'host' ? 'Ready when you are' : 'Waiting for the host';
-    text = role === 'host' ? `Share code ${roomCode}. Zombies come from every side once the night starts. Grab the blue gems they drop to level up the team.` : 'Walk around while the host gets everyone in.';
+    text = role === 'host' ? `Share code ${roomCode}. Zombies come from every side once the night starts. Walk over the blue gems they drop to level up the team.` : 'Walk around while the host gets everyone in.';
     showStart = role === 'host';
   } else if (V.phase === 'play' && mine && !mine.alive) {
     const resp = role === 'host' ? Math.max(0, mine.respawnAt - G.t) : mine.resp;
