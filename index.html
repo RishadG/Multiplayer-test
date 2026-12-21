@@ -73,6 +73,12 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .pill{background:rgba(28,36,25,.82);border-radius:14px;padding:6px 12px}
 #xp{top:0;left:0;right:0;height:12px;background:rgba(18,22,16,.85)}
 #xpFill{height:100%;width:0;background:linear-gradient(90deg,#4cc9f0,#7b8cff);transition:width .2s}
+#xp.pulse #xpFill{animation:xpPulse .3s ease-out}
+@keyframes xpPulse{0%{filter:brightness(2.2)}100%{filter:none}}
+#vig,#hurt,#flash{position:fixed;inset:0;pointer-events:none}
+#vig{z-index:1;background:radial-gradient(ellipse at center,transparent 55%,rgba(8,10,6,.42) 100%)}
+#hurt{z-index:1;opacity:0;background:radial-gradient(ellipse at center,rgba(225,20,30,0) 30%,rgba(225,20,30,.55) 70%,rgba(200,10,20,.95) 100%)}
+#flash{z-index:2;opacity:0}
 #xpLv{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:10px;line-height:12px;font-weight:800;letter-spacing:.04em;color:#fff;text-shadow:0 1px 2px #000}
 #top{top:18px;left:10px;right:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .chip{display:flex;align-items:center;gap:8px;padding:5px 5px 5px 12px}
@@ -108,7 +114,8 @@ label{display:block;font-weight:600;margin:0 0 6px}
 #stick{position:fixed;left:0;top:0;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(241,240,230,.1);border:2px solid rgba(241,240,230,.35);display:grid;place-items:center;pointer-events:none;z-index:2}
 #knob{width:56px;height:56px;border-radius:50%;background:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .right{display:flex;gap:8px;align-items:flex-start}
-#fsBtn{width:44px;height:40px;padding:0;display:grid;place-items:center;background:rgba(28,36,25,.82);pointer-events:auto}
+#fsBtn,#fxBtn{width:44px;height:40px;padding:0;display:grid;place-items:center;background:rgba(28,36,25,.82);pointer-events:auto}
+#fxBtn.off{opacity:.45}
 .ind{position:fixed;left:0;top:0;width:0;height:0;margin:-10px 0 0 -8px;border-left:18px solid #ff3b30;border-top:11px solid transparent;border-bottom:11px solid transparent;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 .overlay{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:rgba(18,22,16,.8);padding:16px;overflow:auto}
 .overlay h2{margin:0 0 4px;font-size:36px;line-height:1.05;color:var(--red)}
@@ -128,7 +135,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 <div id="top" class="hud" hidden>
   <div class="pill chip"><span class="lbl">Room</span><b id="roomCode"></b><button id="copyBtn">Copy link</button></div>
   <div id="stats" class="pill"><div id="timer" class="big">00:00</div><div id="sub">Waiting to start</div></div>
-  <div class="right"><div id="net" class="pill" role="status"></div><button id="fsBtn" aria-label="Toggle full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <div class="right"><div id="net" class="pill" role="status"></div><button id="fxBtn" aria-label="Screen shake on or off" title="Screen shake"><svg width="22" height="20" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="4" width="10" height="14" rx="2"/><path d="M3 7v8M21 7v8"/></svg></button><button id="fsBtn" aria-label="Toggle full screen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 </div>
 <ul id="list" class="hud pill" hidden></ul>
 <div id="hp" class="hud" hidden><div id="hpFill"></div><div id="hpText">100</div></div>
@@ -136,6 +143,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 <div id="hint" class="hud" hidden>WASD or arrow keys to move · gun fires automatically</div>
 <div id="touch" hidden></div>
 <div id="stick" hidden><div id="knob"></div></div>
+<div id="vig" hidden></div><div id="hurt"></div><div id="flash"></div>
 <div id="inds"></div>
 <div id="toast" class="hud pill" hidden><div id="toastTitle"></div><div id="toastText"></div></div>
 <div id="specials" class="hud"></div>
@@ -1199,6 +1207,7 @@ const BURN = new THREE.Color('#ff6a00'), ICE = new THREE.Color('#7fd1ff');
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const lambert = c => new THREE.MeshLambertMaterial({ color: c });
 const basic = (c, o) => new THREE.MeshBasicMaterial(o ? { color: c, transparent: true, opacity: o, depthWrite: false } : { color: c });
+const glow = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });   // light-like effects
 function compose(x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) { return M.compose(V3.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S3.set(sx, sy, sz)); }
 function instanced(geo, mat, n, shadow = true, moving = false) {
   const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = shadow; m.receiveShadow = true;
@@ -1304,6 +1313,7 @@ function initScene() {
   initZombieMeshes();
   initBulletsAndFx();
   initPowerMeshes();
+  initJuice();
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 }
 
@@ -1340,9 +1350,10 @@ function makePlayer(p) {
   add(new THREE.BoxGeometry(0.12, 0.12, 0.42), skin, -0.2, 0.93, 0.2);
   add(new THREE.BoxGeometry(0.12, 0.12, 0.42), skin, 0.2, 0.93, 0.2);
   const gun = add(new THREE.BoxGeometry(0.11, 0.13, 0.62), dark, 0, 0.98, 0.46);
-  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), basic('#ffe066'));
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), glow('#ffd84a'));
   flash.position.set(0, 0.98, 0.84); flash.visible = false; body.add(flash);
   body.scale.setScalar(VIS); root.add(body);
+  const mats = new Set(); body.traverse(o => { if (o.material?.emissive) mats.add(o.material); });
   // static field aura, drawn under the player
   const fieldDisc = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), basic('#4cc9f0', 0.16));
   const fieldRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 56).rotateX(-Math.PI / 2), basic('#9be7ff', 0.7));
@@ -1354,7 +1365,7 @@ function makePlayer(p) {
   flame.position.y = 1.1; flame.visible = false; root.add(flame);
   const tag = makeSprite(256, 96); tag.s.scale.set(2.6, 0.975, 1); tag.s.position.y = 2.5; root.add(tag.s);
   root.position.set(p.x, 0, p.z); scene.add(root);
-  return { root, body, legL, legR, gun, flash, tag, tagKey: '', rx: p.x, rz: p.z, walk: 0, fieldDisc, fieldRing, spawnRing, flame };
+  return { root, body, legL, legR, gun, flash, tag, tagKey: '', rx: p.x, rz: p.z, walk: 0, fieldDisc, fieldRing, spawnRing, flame, mats: [...mats], hurtT: 0, lastHp: p.hp, stepT: 0, wasAlive: p.alive };
 }
 
 // ---------- zombies: instanced so 120 zombies cost a handful of draw calls ----------
@@ -1378,18 +1389,19 @@ function renderZombies(list, dt, now) {
     if (i >= MAX_ZOMBIES) break;
     const T = ZTYPES[z.type], frac = Math.max(0, z.hp) / z.max;
     let st = zState.get(z.id);
-    if (!st) { st = { rx: z.x, rz: z.z, rry: z.ry, ph: Math.random() * TAU, born: now, hp: frac, flash: 0, type: z.type }; zState.set(z.id, st); }
+    if (!st) { st = { rx: z.x, rz: z.z, rry: z.ry, ph: Math.random() * TAU, born: now, hp: frac, flash: 0, punch: 0, type: z.type }; zState.set(z.id, st); if (near(z.x, z.z, 30)) puff(z.x, 0.2, z.z, 4, '#6b5034', 0.7 * T.scale, 0.6, 0.7); }
     seen.add(z.id);
     const ox = st.rx, oz = st.rz;
     st.rx += (z.x - st.rx) * k; st.rz += (z.z - st.rz) * k; st.rry += wrapAngle(z.ry - st.rry) * k;
-    if (frac < st.hp - 0.03 && st.flash < 0.15) st.flash = 1;   // pulse on real hits, not on every tick of an aura
+    if (frac < st.hp - 0.03 && st.flash < 0.15) { st.flash = 1; st.punch = 1; if (near(st.rx, st.rz, 26)) spark(st.rx, 1.1 * T.scale, st.rz, 3, '#ffe9a8', 7, 0.18); }   // pulse on real hits, not on every tick of an aura
+    st.punch = Math.max(0, st.punch - dt * 9);
     st.hp = frac; st.flash = Math.max(0, st.flash - dt * 7);
     const burning = role === 'host' ? z.burnT > 0 : z.fl & 1, slowed = role === 'host' ? z.slowT > 0 : z.fl & 2;
     const moved = Math.hypot(st.rx - ox, st.rz - oz);
     st.ph += moved * 3.2 / T.scale + dt * 0.8;
     const rise = Math.min(1, (now - st.born) / 450), y = -1.6 * T.scale * (1 - rise);
     const vs = T.scale * VIS, shirt = T.shirt || SHIRTS[z.id % SHIRTS.length];
-    const base = M2.copy(compose(st.rx, y, st.rz, 0, st.rry, 0, vs));
+    const base = M2.copy(compose(st.rx, y, st.rz, 0, st.rry, 0, vs * (1 + 0.2 * st.punch), vs * (1 - 0.14 * st.punch), vs * (1 + 0.2 * st.punch)));   // squash on hit
     const sw = Math.sin(st.ph) * 0.6, bob = Math.abs(Math.cos(st.ph)) * 0.05;
     const put = (mesh, idx, x, yy, zz, rx, ry, rz, color) => {
       mesh.setMatrixAt(idx, M.multiplyMatrices(base, compose(x, yy, zz, rx, ry, rz, 1)));
@@ -1410,7 +1422,7 @@ function renderZombies(list, dt, now) {
     zBlob.setMatrixAt(i, compose(st.rx, 0.03, st.rz, 0, 0, 0, vs * rise));          // dark ground mark under each zombie
     i++;
   }
-  for (const [id, st] of zState) if (!seen.has(id)) { burst(st.rx, st.rz, ZTYPES[st.type]); zState.delete(id); }  // gone = killed
+  for (const [id, st] of zState) if (!seen.has(id)) { onZombieDeath(st); zState.delete(id); }  // gone = killed
   zParts.leg.count = zParts.arm.count = zEyes.count = i * 2; zParts.torso.count = zParts.head.count = zBlob.count = i;
   for (const m of Object.values(zParts)) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   zEyes.instanceMatrix.needsUpdate = zBlob.instanceMatrix.needsUpdate = true;
@@ -1421,7 +1433,7 @@ let bulletM, fxM;
 const FX = 260, fx = Array.from({ length: FX }, () => ({ life: 0 }));
 let fxNext = 0;
 function initBulletsAndFx() {
-  bulletM = instanced(new THREE.BoxGeometry(0.12, 0.12, 0.7), basic('#ffe066'), MAX_BULLETS, false, true);
+  bulletM = instanced(new THREE.BoxGeometry(0.13, 0.13, 0.95), glow('#ffd84a'), MAX_BULLETS, false, true);
   fxM = instanced(new THREE.BoxGeometry(0.16, 0.16, 0.16), lambert('#ffffff'), FX, false, true);
   fxM.count = FX;
   fxM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FX * 3), 3);
@@ -1467,8 +1479,8 @@ function initPowerMeshes() {
   bladeM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PLAYERS * 8 * 3), 3);
   droneM = instanced(new THREE.BoxGeometry(0.55, 0.2, 0.55), lambert('#e8e8e8'), MAX_PLAYERS * 2, true, true);
   droneEye = instanced(new THREE.SphereGeometry(0.09, 8, 6), basic('#ff4d6d'), MAX_PLAYERS * 2, false, true);
-  boltM = instanced(new THREE.CylinderGeometry(0.09, 0.16, 12, 6).translate(0, 6, 0), basic('#dff6ff', 0.9), MAX_FX, false, true);
-  flashM = instanced(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), basic('#bfefff', 0.55), MAX_FX, false, true);
+  boltM = instanced(new THREE.CylinderGeometry(0.12, 0.2, 12, 6).translate(0, 6, 0), glow('#bfeaff'), MAX_FX, false, true);
+  flashM = instanced(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), glow('#9fdcff', 0.8), MAX_FX, false, true);
   fireM = instanced(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), basic('#ff6a1a', 0.42), MAX_FX, false, true);
   flameM = instanced(new THREE.ConeGeometry(0.22, 0.7, 6).translate(0, 0.35, 0), basic('#ffb703'), MAX_FX * 4, false, true);
   ringM = instanced(new THREE.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), basic('#c77dff', 0.8), MAX_FX, false, true);
@@ -1476,8 +1488,8 @@ function initPowerMeshes() {
   rocketM = instanced(new THREE.CylinderGeometry(0.11, 0.14, 0.7, 8).rotateX(Math.PI / 2), lambert('#5a6b3a'), 60, true, true);
   rocketFlame = instanced(new THREE.ConeGeometry(0.12, 0.45, 8), basic('#ffb703'), 60, false, true);
   boomM = instanced(new THREE.BoxGeometry(0.9, 0.1, 0.22), lambert('#ff9f1c'), 40, true, true);
-  blastM = instanced(new THREE.SphereGeometry(1, 16, 10), basic('#ff8c1a', 0.7), MAX_FX, false, true);
-  beamM = instanced(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), basic('#9ff6ff', 0.85), MAX_FX, false, true);
+  blastM = instanced(new THREE.SphereGeometry(1, 16, 10), glow('#ff8c1a', 0.9), MAX_FX, false, true);
+  beamM = instanced(new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), glow('#9ff6ff'), MAX_FX, false, true);
   mineM = instanced(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 12), lambert('#3a3f3a'), MAX_FX, true, true);
   mineLed = instanced(new THREE.SphereGeometry(0.07, 6, 5), basic('#ff2a1f'), MAX_FX, false, true);
 }
@@ -1527,6 +1539,7 @@ function renderPower(V, vt, now) {
   let b = 0, fl = 0, fi = 0, fm = 0, rg = 0, bl = 0, bm = 0, mn = 0;
   for (const f of V.fx) {
     const life = f.f ?? f.ttl / f.max;                    // 1 = just started, 0 = gone
+    if (isNewFx(f, now)) onNewFx(f);
     if (f.k === 1) {
       boltM.setMatrixAt(b++, compose(f.x, 0, f.z, 0, now / 50, 0, life, 1, life));
       flashM.setMatrixAt(fl++, compose(f.x, 0.06, f.z, 0, 0, 0, f.r * (1.4 - life * 0.4)));
@@ -1579,7 +1592,7 @@ function renderChests(list, now) {
     seen.add(c.id);
     let m = chestMeshes.get(c.id);
     if (!m) { m = makeChest(c); chestMeshes.set(c.id, m); }
-    if (c.open && !m.opened) { m.opened = now; burst(c.x, c.z, { scale: 1, skin: '#ffd23f' }); burst(c.x, c.z, { scale: 0.8, skin: '#fff3b0' }); }
+    if (c.open && !m.opened) { m.opened = now; burst(c.x, c.z, { scale: 1, skin: '#ffd23f' }); burst(c.x, c.z, { scale: 0.8, skin: '#fff3b0' }); onChestOpen(c); }
     const t = m.opened ? Math.min(1, (now - m.opened) / 500) : 0;
     m.lidPivot.rotation.x = -t * 1.9;
     m.beam.visible = !m.opened;
@@ -1641,6 +1654,164 @@ function renderChestInds(list, cx, cz) {     // gold arrows towards unopened che
   });
 }
 
+// ---------- juice: screen shake, hit stop, flashes, sparks, smoke, splats ----------
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let shakeOn = !calm;
+try { const v = localStorage.getItem('da-shake'); if (v !== null) shakeOn = v === '1'; } catch {}
+$('fxBtn').classList.toggle('off', !shakeOn);
+$('fxBtn').onclick = () => { shakeOn = !shakeOn; $('fxBtn').classList.toggle('off', !shakeOn); try { localStorage.setItem('da-shake', shakeOn ? '1' : '0'); } catch {} if (shakeOn) addTrauma(0.35); };
+let trauma = 0, hitStopUntil = 0, flashA = 0, hurtA = 0, lastPhase = '', lastXp = 0, lastLevel = 1, downFilter = false;
+const kick = { x: 0, z: 0 };
+const near = (x, z, r) => (x - camTarget.x) ** 2 + (z - camTarget.z) ** 2 < r * r;
+function addTrauma(a) { trauma = Math.min(1, trauma + a); }
+function traumaAt(x, z, a, r = 16) { const d = Math.hypot(x - camTarget.x, z - camTarget.z); if (d < r) addTrauma(a * (1 - d / r)); }
+function hitStop(ms) { hitStopUntil = Math.max(hitStopUntil, performance.now() + ms); }
+function screenFlash(color, a) { if (calm) a *= 0.4; $('flash').style.background = color; flashA = Math.max(flashA, a); }
+function buzz(ms) { try { navigator.vibrate?.(ms); } catch {} }
+function applyShake(dt, now) {
+  const sh = shakeOn ? trauma * trauma : 0, t = now / 1000;
+  if (sh > 0.0005) {   // trauma-based shake: smooth noise, stronger the more trauma has built up
+    camera.position.x += 1.0 * sh * (Math.sin(t * 37.3) * 0.6 + Math.sin(t * 71.7) * 0.4);
+    camera.position.y += 0.6 * sh * Math.sin(t * 53.1);
+    camera.position.z += 1.0 * sh * (Math.sin(t * 43.9) * 0.6 + Math.sin(t * 89.3) * 0.4);
+    camera.rotateZ(0.045 * sh * Math.sin(t * 47.7));
+  }
+  if (shakeOn) { camera.position.x += kick.x; camera.position.z += kick.z; }
+  kick.x *= Math.exp(-dt * 18); kick.z *= Math.exp(-dt * 18);
+  trauma = Math.max(0, trauma - dt * 1.4);
+}
+
+const SPARK_N = 260, SMOKE_N = 150, DECAL_N = 120;
+const sparks = Array.from({ length: SPARK_N }, () => ({ life: 0 })), smokes = Array.from({ length: SMOKE_N }, () => ({ life: 0 })), decals = Array.from({ length: DECAL_N }, () => ({ life: 0 }));
+let sparkM, smokeM, decalM, spI = 0, smI = 0, deI = 0;
+function initJuice() {
+  sparkM = instanced(new THREE.BoxGeometry(0.07, 0.07, 0.42), glow('#ffffff'), SPARK_N, false, true);
+  smokeM = instanced(new THREE.IcosahedronGeometry(0.5, 0), lambert('#ffffff'), SMOKE_N, false, true);
+  decalM = instanced(new THREE.CircleGeometry(0.5, 12).rotateX(-Math.PI / 2), basic('#ffffff', 0.5), DECAL_N, false, true);
+  for (const [m, n] of [[sparkM, SPARK_N], [smokeM, SMOKE_N], [decalM, DECAL_N]]) {
+    m.count = n; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    for (let i = 0; i < n; i++) m.setMatrixAt(i, ZERO);
+  }
+  $('vig').hidden = false;
+}
+function spark(x, y, z, n, color, speed = 6, life = 0.25, up = 0.5) {
+  for (let i = 0; i < n; i++) {
+    const idx = spI, s2 = sparks[idx]; spI = (spI + 1) % SPARK_N;
+    const a = Math.random() * TAU, sp = speed * (0.5 + Math.random() * 0.7);
+    Object.assign(s2, { x, y, z, vx: Math.sin(a) * sp, vy: (Math.random() * 2 - 0.4) * sp * up, vz: Math.cos(a) * sp, life: life * (0.6 + Math.random() * 0.6), max: life });
+    sparkM.setColorAt(idx, C.set(color));
+  }
+  sparkM.instanceColor.needsUpdate = true;
+}
+function puff(x, y, z, n, color, size = 1, rise = 1.2, life = 0.8) {
+  for (let i = 0; i < n; i++) {
+    const idx = smI, s2 = smokes[idx]; smI = (smI + 1) % SMOKE_N;
+    const a = Math.random() * TAU, r = Math.random() * 0.5 * size;
+    Object.assign(s2, { x: x + Math.sin(a) * r, y, z: z + Math.cos(a) * r, vx: Math.sin(a) * size, vz: Math.cos(a) * size, vy: rise * (0.6 + Math.random() * 0.6), life: life * (0.7 + Math.random() * 0.5), max: life, size: size * (0.6 + Math.random() * 0.6), rot: Math.random() * 6 });
+    smokeM.setColorAt(idx, C.set(color).offsetHSL(0, 0, (Math.random() - 0.5) * 0.08));
+  }
+  smokeM.instanceColor.needsUpdate = true;
+}
+function splat(x, z, size, color = '#6e1016', life = 6) {   // a main blob plus a couple of drips
+  for (let k = 0; k < 3; k++) {
+    const idx = deI, d = decals[idx]; deI = (deI + 1) % DECAL_N;
+    const a = Math.random() * TAU, off = k ? size * (0.35 + Math.random() * 0.3) : 0, sz = size * (k ? 0.25 + Math.random() * 0.2 : 0.6 + Math.random() * 0.3);
+    Object.assign(d, { x: x + Math.sin(a) * off, z: z + Math.cos(a) * off, size: sz, sx: 0.7 + Math.random() * 0.6, rot: Math.random() * 6, life, max: life, born: performance.now() });
+    decalM.setColorAt(idx, C.set(color));
+  }
+  decalM.instanceColor.needsUpdate = true;
+}
+function renderJuice(dt, now, V) {
+  sparks.forEach((s2, i) => {
+    if (s2.life <= 0) return;
+    s2.life -= dt;
+    if (s2.life <= 0) { sparkM.setMatrixAt(i, ZERO); return; }
+    s2.vy -= 18 * dt; s2.x += s2.vx * dt; s2.y = Math.max(0.05, s2.y + s2.vy * dt); s2.z += s2.vz * dt;
+    const f = s2.life / s2.max, spd = Math.hypot(s2.vx, s2.vz);
+    sparkM.setMatrixAt(i, compose(s2.x, s2.y, s2.z, -Math.atan2(s2.vy, spd), Math.atan2(s2.vx, s2.vz), 0, f, f, 0.5 + Math.min(2, spd / 6) * f));
+  });
+  smokes.forEach((s2, i) => {
+    if (s2.life <= 0) return;
+    s2.life -= dt;
+    if (s2.life <= 0) { smokeM.setMatrixAt(i, ZERO); return; }
+    const f = s2.life / s2.max;
+    s2.x += s2.vx * dt; s2.z += s2.vz * dt; s2.y += s2.vy * dt; s2.vx *= 0.92; s2.vz *= 0.92;
+    smokeM.setMatrixAt(i, compose(s2.x, s2.y, s2.z, s2.rot, s2.rot + f, 0, s2.size * (1.3 - f * 0.6) * Math.min(1, f * 3)));
+  });
+  decals.forEach((d, i) => {
+    if (d.life <= 0) return;
+    d.life -= dt;
+    const grow = Math.min(1, (now - d.born) / 120), fade = Math.min(1, d.life / 1.5);
+    decalM.setMatrixAt(i, d.life > 0 ? compose(d.x, 0.025 + i * 0.0002, d.z, 0, d.rot, 0, d.size * grow * fade * d.sx, 1, d.size * grow * fade) : ZERO);
+  });
+  sparkM.instanceMatrix.needsUpdate = smokeM.instanceMatrix.needsUpdate = decalM.instanceMatrix.needsUpdate = true;
+
+  // screen-level: level-up flash, XP pulse, damage vignette, low-HP pulse, grey screen while down
+  if (lastPhase === 'play' && V.phase === 'pick') { screenFlash('#7fd8ff', 0.4); for (const m of pMeshes.values()) spark(m.rx, 1, m.rz, 22, '#8fe3ff', 7, 0.5, 0.9); }
+  if (V.phase === 'play' && lastPhase !== 'play' && lastPhase !== 'pick') addTrauma(0.25);   // the night starts
+  lastPhase = V.phase;
+  if (V.xp > lastXp || V.level > lastLevel) { const x = $('xp'); x.classList.remove('pulse'); void x.offsetWidth; x.classList.add('pulse'); }
+  lastXp = V.xp; lastLevel = V.level;
+  const mine = players.get(myId), maxHp = (mine?.st || stats()).maxHp;
+  const low = mine?.alive && V.phase === 'play' && mine.hp / maxHp < 0.3 ? 0.4 + 0.2 * Math.sin(now / 180) : 0;
+  hurtA = Math.max(0, hurtA - dt * 1.5); flashA = Math.max(0, flashA - dt * 3.2);
+  $('hurt').style.opacity = Math.max(hurtA, low).toFixed(3);
+  $('flash').style.opacity = flashA.toFixed(3);
+  const down = mine && !mine.alive && V.phase === 'play';
+  if (down !== downFilter) { downFilter = down; renderer.domElement.style.filter = down ? 'grayscale(0.85) brightness(0.8)' : ''; }
+}
+function onZombieDeath(st) {
+  const T = ZTYPES[st.type];
+  if (!near(st.rx, st.rz, 32)) return;
+  burst(st.rx, st.rz, T);
+  splat(st.rx, st.rz, 0.9 * T.scale);
+  spark(st.rx, 1 * T.scale, st.rz, st.type === 2 ? 14 : 5, '#ffcf6b', 8, 0.25);
+  puff(st.rx, 0.6, st.rz, st.type === 2 ? 4 : 2, '#a3ad8f', 0.5 * T.scale, 1.8, 0.5);
+  if (st.type === 2) { traumaAt(st.rx, st.rz, 0.3); hitStop(70); }   // brutes land with weight
+  else traumaAt(st.rx, st.rz, 0.035, 12);
+}
+const fxSeen = new Map();
+function isNewFx(f, now) {   // client effects arrive fresh every update, so recognise them by kind and place
+  if (role === 'host') { if (f.seen) return false; f.seen = true; return true; }
+  const key = `${f.k}|${Math.round(f.x * 4)}|${Math.round(f.z * 4)}|${Math.round((f.a || 0) * 10)}`;
+  const t = fxSeen.get(key);
+  fxSeen.set(key, now + 700);
+  if (fxSeen.size > 200) for (const [kk, v] of fxSeen) if (v < now) fxSeen.delete(kk);
+  return !(t && t > now);
+}
+function onNewFx(f) {
+  if (f.k === 4) {        // explosion
+    traumaAt(f.x, f.z, 0.55); if (near(f.x, f.z, 7)) { screenFlash('#ffb347', 0.18); hitStop(45); }
+    spark(f.x, 0.6, f.z, 18, '#ffb347', 11, 0.35, 0.7); spark(f.x, 0.6, f.z, 8, '#fff1c1', 14, 0.2);
+    puff(f.x, 0.6, f.z, 6, '#a8a49a', f.r * 0.3, 2.4, 0.7);
+    splat(f.x, f.z, f.r * 0.8, '#2b2a22', 4);
+  } else if (f.k === 1) { // lightning
+    traumaAt(f.x, f.z, 0.12); if (near(f.x, f.z, 10)) screenFlash('#dff4ff', 0.12);
+    spark(f.x, 0.3, f.z, 10, '#bfeaff', 9, 0.3, 0.9);
+    splat(f.x, f.z, 0.7, '#26303d', 3);
+  } else if (f.k === 5) { // railgun
+    traumaAt(f.x, f.z, 0.18, 10);
+    for (let i = 1; i < 6; i++) spark(f.x + Math.sin(f.a) * i * 3, 1, f.z + Math.cos(f.a) * i * 3, 2, '#9ff6ff', 5, 0.25);
+  } else if (f.k === 3) { // pulse field blast
+    traumaAt(f.x, f.z, 0.15);
+  }
+}
+function onPlayerHurt(p, m, dmg, isMe) {
+  m.hurtT = 0.16;
+  spark(m.rx, 1.2, m.rz, 6, '#ff3b3b', 6, 0.25);
+  if (!isMe) return;
+  addTrauma(0.28 + Math.min(0.35, dmg / 50)); hurtA = Math.min(0.95, Math.max(hurtA, 0.55) + dmg / 60); hitStop(55); buzz(35);
+}
+function onPlayerDown(p, m, isMe) {
+  puff(m.rx, 0.5, m.rz, 5, '#a8a49a', 0.6, 1.6, 0.8); splat(m.rx, m.rz, 1.2);
+  if (isMe) { addTrauma(0.7); screenFlash('#ff2a2a', 0.35); hitStop(120); buzz([60, 40, 90]); }
+}
+function onChestOpen(c) {
+  spark(c.x, 0.8, c.z, 30, '#ffd23f', 8, 0.6, 1.2); puff(c.x, 0.5, c.z, 4, '#e8d9a8', 0.8, 1.4, 0.8);
+  traumaAt(c.x, c.z, 0.2, 10);
+  if (near(c.x, c.z, 6)) { screenFlash('#ffe066', 0.3); buzz(25); }
+}
+
 // ---------- frame ----------
 let last = performance.now();
 function view() {
@@ -1658,7 +1829,8 @@ function frame(now) {
   if (role === 'host' && mine?.alive && canMove) movePlayer(mine, input.x, input.z, dt, mine.st.spd);   // my own player responds instantly
   if (role === 'client' && me && mine?.alive && canMove) movePlayer(me, input.x, input.z, dt, (mine.st || stats()).spd);
 
-  const k = 1 - Math.exp(-dt * 12);
+  const vdt = now < hitStopUntil ? dt * 0.06 : dt;               // hit stop: the picture freezes for a moment (the game itself keeps running)
+  const k = 1 - Math.exp(-vdt * 12);
   for (const p of players.values()) {
     if (role === 'client' && !p.known) continue;
     let m = pMeshes.get(p.id);
@@ -1671,11 +1843,22 @@ function frame(now) {
     m.body.rotation.y += wrapAngle(facing - m.body.rotation.y) * (isMe ? 0.5 : k);
     m.root.position.set(m.rx, 0, m.rz);
     const sp = Math.hypot(m.rx - ox, m.rz - oz) / Math.max(dt, 1e-3);
-    m.walk += sp * dt * 2.6;
+    m.walk += sp * vdt * 2.6;
+    if (sp > 2.5 && p.alive && (m.stepT -= dt) <= 0) { m.stepT = 0.26; if (near(m.rx, m.rz, 24)) puff(m.rx, 0.1, m.rz, 1, '#b9a57a', 0.45, 0.5, 0.5); }   // footstep dust
     const sw = sp > 0.3 ? Math.sin(m.walk) * 0.7 : 0;
     m.legL.rotation.x = sw; m.legR.rotation.x = -sw;
     const firing = role === 'host' ? p.fireT > 0 : p.firing;
-    m.flash.visible = p.alive && firing && Math.random() > 0.3;
+    m.flash.visible = p.alive && firing && Math.random() > 0.25;
+    if (m.flash.visible) m.flash.scale.setScalar(0.8 + Math.random() * 0.9);
+    if (isMe && firing && p.alive) { kick.x -= Math.sin(m.body.rotation.y) * 0.05; kick.z -= Math.cos(m.body.rotation.y) * 0.05; }   // tiny recoil
+    if (p.hp < m.lastHp - 0.5 && p.alive) onPlayerHurt(p, m, m.lastHp - p.hp, isMe);
+    if (m.wasAlive && !p.alive && V.phase === 'play') onPlayerDown(p, m, isMe);
+    m.lastHp = p.hp; m.wasAlive = p.alive;
+    if (m.hurtT > 0 || m.hurtOn) {
+      m.hurtT = Math.max(0, m.hurtT - dt); const h = m.hurtT / 0.16;
+      for (const mt of m.mats) mt.emissive.setRGB(h, h * 0.12, h * 0.12);
+      m.hurtOn = m.hurtT > 0;
+    }
     const flaming = p.alive && (role === 'host' ? p.flameT > 0 : p.flame) && p.sp?.flamer;
     m.flame.visible = !!flaming;
     if (flaming) {
@@ -1696,10 +1879,11 @@ function frame(now) {
   }
   for (const [id, m] of pMeshes) if (!players.has(id)) { scene.remove(m.root); pMeshes.delete(id); }
 
-  renderZombies(V.zombies, dt, now);
+  renderZombies(V.zombies, vdt, now);
   renderBullets(V.bullets, now);
   renderPower(V, vt, now);
-  renderFx(dt);
+  renderFx(vdt);
+  renderJuice(vdt, now, V);
 
   const pm = pMeshes.get(myId);
   if (pm) {
@@ -1707,6 +1891,7 @@ function frame(now) {
     camTarget.x += (pm.rx - camTarget.x) * ck; camTarget.z += (pm.rz - camTarget.z) * ck;
     const zoom = camera.aspect < 1 ? 1.45 : camera.aspect > 1.6 ? 0.82 : 1;
     camera.position.set(camTarget.x, 17 * zoom, camTarget.z + 13 * zoom); camera.lookAt(camTarget.x, 0, camTarget.z);
+    applyShake(dt, now);
     sun.position.set(camTarget.x + 12, 26, camTarget.z + 8); sun.target.position.set(camTarget.x, 0, camTarget.z);
   }
   renderInds(V.phase === 'play' ? V.zombies : [], camTarget.x, camTarget.z);
