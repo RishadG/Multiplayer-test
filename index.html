@@ -54,7 +54,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
       <g fill="#4cc9f0"><path d="M150 50l6-8 6 8-6 8z"/><path d="M300 92l5-7 5 7-5 7z"/></g>
     </svg>
     <h1 class="big">Dead Acre</h1>
-    <p class="sub">Co-op zombie survival for up to 6. Kill zombies, grab their XP gems, and level up together into an unstoppable build.</p>
+    <p class="sub">Co-op zombie survival for up to 6 in an abandoned town. Kill zombies, grab their XP gems, and level up together into an unstoppable build.</p>
     <label for="name">Your name</label>
     <input id="name" maxlength="12" placeholder="Survivor" autocomplete="off">
     <button id="hostBtn" class="primary">Host a game</button>
@@ -194,9 +194,10 @@ label{display:block;font-weight:600;margin:0 0 6px}
 
 <!-- PeerJS: WebRTC wrapper. Its free cloud server only does the handshake; game data goes device-to-device. -->
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ================= Config =================
 const MAX_PLAYERS = 6;
@@ -325,13 +326,82 @@ function peerOptions() {
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let obstacles = [], borderTrees = [];
 const reach = o => o.r ?? Math.max(o.hx, o.hz) * 1.3;
+// The town: a main street (east-west) and a cross street (north-south) meet at the crossroads where everyone starts.
+const ROAD_X = 3.5, ROAD_Z = 3;                           // half-widths of the main street and cross street
+const onRoad = (x, z, m = 0) => Math.abs(z) < ROAD_X + 1.5 + m || Math.abs(x) < ROAD_Z + 1.5 + m;
+const WALLS = ['#b8a98f', '#a3907a', '#8e9a8a', '#b5a07e', '#9a8f86', '#c2b49a', '#7f8a96', '#a89080', '#8f7f6e'];
+const ROOFS = ['#6b3f32', '#5a5048', '#4a5568', '#7a4a38', '#3f4a3c'];
+let town = { lights: [], lots: [] }, walls = [];
+function genTown(rnd) {
+  town = { lights: [], lots: [], gas: { x: 15, z: 9.5 }, tower: { x: -27, z: -27 } };
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const addBld = (x, z, hx, hz, fx, fz, style) => {
+    const h = style === 'tall' ? 6.2 : style === 'shop' ? 4 : style === 'ruin' ? 3.4 : 3;
+    obstacles.push({ k: 'bld', x, z, hx, hz, fx, fz, h, style, wall: pick(WALLS), roof: pick(ROOFS), seed: Math.floor(rnd() * 1e9) });
+  };
+  const styleFor = north => { const r = rnd(); return north ? (r < 0.35 ? 'tall' : r < 0.7 ? 'shop' : r < 0.85 ? 'ruin' : 'house') : (r < 0.5 ? 'house' : r < 0.75 ? 'shop' : 'ruin'); };
+  for (const sx of [1, -1]) for (const side of [-1, 1]) {   // main street rows; side -1 is the north side
+    let u = sx === 1 && side === 1 ? 24 : 6.5;               // the gas station takes the first south-east lot
+    for (;;) {
+      const w = 6 + rnd() * 4, d = 5 + rnd() * 3;
+      if (u + w > FIELD - 3) break;
+      const cx = sx * (u + w / 2), cz = side * (ROAD_X + 2 + d / 2);
+      if (rnd() < 0.14) town.lots.push({ x: cx, z: cz, w, d });
+      else addBld(cx, cz, w / 2, d / 2, 0, -side, styleFor(side === -1));
+      u += w + 3 + rnd() * 1.5;
+    }
+  }
+  for (const sz of [1, -1]) for (const side of [-1, 1]) {   // cross street rows
+    let u = 21;
+    for (;;) {
+      const w = 6 + rnd() * 4, d = 5 + rnd() * 3;
+      if (u + w > FIELD - 3) break;
+      const cz = sz * (u + w / 2), cx = side * (ROAD_Z + 2 + d / 2);
+      if (rnd() < 0.14) town.lots.push({ x: cx, z: cz, w: d, d: w });
+      else addBld(cx, cz, d / 2, w / 2, -side, 0, styleFor(sz === -1));
+      u += w + 3 + rnd() * 1.5;
+    }
+  }
+  // gas station: canopy posts and pumps out front, a small shop behind
+  const g = town.gas;
+  for (const [dx, dz] of [[-3.8, -2.4], [3.8, -2.4], [-3.8, 2.4], [3.8, 2.4]]) obstacles.push({ k: 'post', x: g.x + dx, z: g.z + dz, r: 0.25 });
+  for (const dx of [-2.5, 2.5]) obstacles.push({ k: 'pump', x: g.x + dx, z: g.z, hx: 0.4, hz: 0.3 });
+  addBld(g.x + 0.5, 17, 5, 2.5, 0, -1, 'shop');
+  const t = town.tower;
+  for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) obstacles.push({ k: 'leg', x: t.x + dx, z: t.z + dz, r: 0.3 });
+  const free = (o, pad = 1.5) => !obstacles.some(b => Math.hypot(b.x - o.x, b.z - o.z) < reach(o) + reach(b) * 0.8 + pad);
+  // wrecked cars left in the street
+  for (let i = 0, tries = 0; i < 5 && tries < 60; tries++) {
+    const main = rnd() < 0.55, u = (rnd() < 0.5 ? -1 : 1) * (11 + rnd() * 29), lane = (rnd() < 0.5 ? -1 : 1) * 1.7;
+    const o = main ? { k: 'car', x: u, z: lane, hx: 2.1, hz: 1, along: true, c: rnd() } : { k: 'car', x: lane, z: u, hx: 1, hz: 2.1, along: false, c: rnd() };
+    if (free(o, 4)) { obstacles.push(o); i++; }
+  }
+  for (let i = 0, tries = 0; i < 5 && tries < 60; tries++) {   // police barricades
+    const main = rnd() < 0.5, u = (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 26), lane = (rnd() < 0.5 ? -1 : 1) * 1.6;
+    const o = main ? { k: 'barr', x: u, z: lane, hx: 0.25, hz: 1.3 } : { k: 'barr', x: lane, z: u, hx: 1.3, hz: 0.25 };
+    if (free(o, 3)) { obstacles.push(o); i++; }
+  }
+  const blds = obstacles.filter(o => o.k === 'bld');
+  for (let i = 0, tries = 0; i < 8 && tries < 80; tries++) {   // dumpsters in the alleys
+    const b = pick(blds), sgn = rnd() < 0.5 ? -1 : 1, alongX = b.fz !== 0;
+    const o = alongX ? { k: 'dump', x: b.x + sgn * (b.hx + 1.3), z: b.z + (rnd() - 0.5) * b.hz, hx: 0.5, hz: 0.85 }
+                     : { k: 'dump', x: b.x + (rnd() - 0.5) * b.hx, z: b.z + sgn * (b.hz + 1.3), hx: 0.85, hz: 0.5 };
+    if (!onRoad(o.x, o.z, 0.5) && !obstacles.some(q => q.k === 'bld' && Math.abs(q.x - o.x) < q.hx + o.hx + 0.6 && Math.abs(q.z - o.z) < q.hz + o.hz + 0.6) && free(o, 1)) { obstacles.push(o); i++; }
+  }
+  for (const sgn of [-1, 1]) for (let u = 8; u < FIELD - 2; u += 12) {   // streetlights, some knocked over
+    town.lights.push({ x: u * sgn, z: (ROAD_X + 0.9) * (u % 24 < 12 ? 1 : -1), ux: 0, uz: u % 24 < 12 ? -1 : 1, fall: rnd() < 0.2, tilt: (rnd() - 0.5) * 0.25 });
+    town.lights.push({ x: (ROAD_Z + 0.9) * (u % 24 < 12 ? -1 : 1), z: u * sgn, ux: u % 24 < 12 ? 1 : -1, uz: 0, fall: rnd() < 0.2, tilt: (rnd() - 0.5) * 0.25 });
+  }
+}
 function genWorld(seed) {
   const rnd = mulberry32(seed);
   obstacles = []; borderTrees = [];
-  for (const [k, n] of [['car', 5], ['rock', 11], ['crate', 9], ['tree', 16], ['barrel', 9]]) {
+  genTown(rnd);
+  walls = obstacles.filter(o => o.k === 'bld');
+  for (const [k, n] of [['car', 2], ['rock', 9], ['crate', 10], ['tree', 20], ['barrel', 10]]) {
     for (let i = 0; i < n; i++) for (let t = 0; t < 40; t++) {
       const x = (rnd() * 2 - 1) * (FIELD - 4), z = (rnd() * 2 - 1) * (FIELD - 4);
-      if (Math.hypot(x, z) < 9) continue;                 // keep the start area open
+      if (Math.hypot(x, z) < 9 || onRoad(x, z, 0.5)) continue;   // keep the start area and the streets open
       let o;
       if (k === 'tree') o = { k, x, z, r: 0.6, s: 0.8 + rnd() * 0.6 };
       else if (k === 'rock') o = { k, x, z, r: 0.9 + rnd() * 1.1, s: rnd() };
@@ -448,6 +518,7 @@ function host(attempt = 0) {
   peer.on('open', id => {
     role = 'host'; myId = hostId = id;
     genWorld(+roomCode);
+    buildGrid();
     players.set(myId, newPlayer(myId, myName(), 0));
     peer.on('connection', onGuest);
     G.tickAt = performance.now();
@@ -616,6 +687,7 @@ function simStep(dt) {
     while (G.spawnAcc >= 1 && G.zombies.length < MAX_ZOMBIES) { G.spawnAcc--; spawnZombie(); }
     G.spawnAcc = Math.min(G.spawnAcc, 2);
   }
+  if ((G.flowT = (G.flowT ?? 0) - dt) <= 0) { G.flowT = 0.4; buildFlow(list); }
   updateZombies(dt, list);
   updateGuns(dt, list);
   updateWeapons(dt, list);
@@ -637,7 +709,7 @@ function updateZombies(dt, list) {
     let tgt = null, best = Infinity;
     for (const p of alive) { const d = (p.x - z.x) ** 2 + (p.z - z.z) ** 2; if (d < best) { best = d; tgt = p; } }
     z.slowT -= dt; z.bcd -= dt;
-    let dx, dz, spd = T.speed * (z.slowT > 0 ? 1 - z.slow : 1);
+    let dx, dz, spd = T.speed * (z.slowT > 0 ? 1 - z.slow : 1), pathing = false;
     if (z.burnT > 0) { z.burnT -= dt; dmgZombie(z, z.burnDps * dt, z.burnBy); }
     z.cd -= dt;
     if (tgt) {
@@ -647,15 +719,25 @@ function updateZombies(dt, list) {
       if (d < T.r + P_R + 0.35 && z.cd <= 0) { hurt(tgt, T.dmg); z.cd = 0.9; }
       if (d < T.r + P_R * 0.9) spd = 0;
       dx /= d; dz /= d;
+      if (d > 1.5 && !clearPath(z.x, z.z, tgt.x, tgt.z, T.r + 0.15)) z.pathT = 0.7;   // something is in the way…
+      if (z.pathT > 0) {                       // …so follow the path around it, and keep at it for a moment (no flip-flopping at corners)
+        z.pathT -= dt;
+        const fd = flowDir(z.x, z.z);
+        if (fd) { [dx, dz] = fd; z.ry = Math.atan2(dx, dz); pathing = true; }
+      }
     } else {                                   // nobody to chase: shamble about
       z.wa += (Math.random() - 0.5) * dt * 2;
       dx = Math.sin(z.wa); dz = Math.cos(z.wa); spd *= 0.35; z.ry = z.wa;
     }
-    for (const o of obstacles) {               // steer around things in the way
-      const ox = o.x - z.x, oz = o.z - z.z, od = Math.hypot(ox, oz) || 1, gap = od - reach(o) - T.r;
+    if (!pathing) for (const o of obstacles) {   // steer around small things in the way (the path already avoids everything)
+      let ox, oz;
+      if (o.r !== undefined) { ox = o.x - z.x; oz = o.z - z.z; }
+      else { ox = Math.max(o.x - o.hx, Math.min(o.x + o.hx, z.x)) - z.x; oz = Math.max(o.z - o.hz, Math.min(o.z + o.hz, z.z)) - z.z; }
+      if (Math.abs(ox) > 6 || Math.abs(oz) > 6) continue;
+      const od = Math.hypot(ox, oz) || 1, gap = od - (o.r ?? 0) - T.r;
       if (gap > 1.6 || (ox * dx + oz * dz) / od < 0.2) continue;
       const side = dx * oz - dz * ox > 0 ? 1 : -1, w = (1.6 - Math.max(0, gap)) / 1.6;
-      dx += -oz / od * side * w * 1.2; dz += ox / od * side * w * 1.2;
+      dx += -oz / od * side * w * 1.4; dz += ox / od * side * w * 1.4;
     }
     const l = Math.hypot(dx, dz) || 1;
     z.x += dx / l * spd * dt; z.z += dz / l * spd * dt;
@@ -669,12 +751,81 @@ function updateZombies(dt, list) {
   for (const z of zs) collide(z, ZTYPES[z.type].r);
 }
 
-function nearestZombie(x, z, range, skip) {
+// ---------- pathfinding: a 1 m grid of the town; a flood fill from the players tells zombies which way to walk ----------
+const GN = FIELD * 2, gridBlocked = new Uint8Array(GN * GN), flow = new Int32Array(GN * GN), flowQ = new Int32Array(GN * GN);
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const cellOf = (x, z) => { const i = Math.floor(x + FIELD), j = Math.floor(z + FIELD); return i < 0 || j < 0 || i >= GN || j >= GN ? -1 : j * GN + i; };
+function buildGrid() {
+  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
+    const cx = i - FIELD + 0.5, cz = j - FIELD + 0.5;
+    gridBlocked[j * GN + i] = obstacles.some(o => o.r !== undefined ? (cx - o.x) ** 2 + (cz - o.z) ** 2 < (o.r + 0.5) ** 2
+      : Math.abs(cx - o.x) < o.hx + 0.5 && Math.abs(cz - o.z) < o.hz + 0.5) ? 1 : 0;
+  }
+}
+function buildFlow(list) {
+  flow.fill(-1);
+  let head = 0, tail = 0;
+  for (const p of list) { if (!p.alive) continue; const c = cellOf(p.x, p.z); if (c >= 0 && flow[c] < 0) { flow[c] = 0; flowQ[tail++] = c; } }
+  while (head < tail) {
+    const c = flowQ[head++], i = c % GN, j = (c / GN) | 0;
+    for (const [di, dj] of DIRS) {
+      const ni = i + di, nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= GN || nj >= GN) continue;
+      const n = nj * GN + ni;
+      if (flow[n] >= 0 || gridBlocked[n]) continue;
+      if (di && dj && (gridBlocked[j * GN + ni] || gridBlocked[nj * GN + i])) continue;   // no cutting corners
+      flow[n] = flow[c] + 1; flowQ[tail++] = n;
+    }
+  }
+}
+function flowDir(x, z) {                        // direction to the next cell on the shortest path, or null
+  const c = cellOf(x, z); if (c < 0) return null;
+  const i = c % GN, j = (c / GN) | 0;
+  let best = flow[c] >= 0 ? flow[c] : 1e9, bi = 0, bj = 0;
+  for (const [di, dj] of DIRS) {
+    const ni = i + di, nj = j + dj;
+    if (ni < 0 || nj < 0 || ni >= GN || nj >= GN) continue;
+    const f = flow[nj * GN + ni];
+    if (f < 0 || f >= best) continue;
+    if (di && dj && (gridBlocked[j * GN + ni] || gridBlocked[nj * GN + i])) continue;
+    best = f; bi = di; bj = dj;
+  }
+  if (!bi && !bj) return null;
+  const tx = i + bi - FIELD + 0.5 - x, tz = j + bj - FIELD + 0.5 - z, l = Math.hypot(tx, tz) || 1;
+  return [tx / l, tz / l];
+}
+function clearShot(x1, z1, x2, z2, pad = 0) {   // false if a building stands between the two points (pad: the mover's radius)
+  const dx = x2 - x1, dz = z2 - z1;
+  for (const o of walls) {
+    let t0 = 0, t1 = 1, hit = true;
+    for (const [p0, d, lo, hi] of [[x1, dx, o.x - o.hx - pad, o.x + o.hx + pad], [z1, dz, o.z - o.hz - pad, o.z + o.hz + pad]]) {
+      if (Math.abs(d) < 1e-9) { if (p0 < lo || p0 > hi) { hit = false; break; } continue; }
+      let ta = (lo - p0) / d, tb = (hi - p0) / d;
+      if (ta > tb) [ta, tb] = [tb, ta];
+      t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+      if (t0 > t1) { hit = false; break; }
+    }
+    if (hit) return false;
+  }
+  return true;
+}
+function clearPath(x1, z1, x2, z2, pad) {     // like clearShot, but checks every obstacle (for walking, not shooting)
+  if (!clearShot(x1, z1, x2, z2, pad)) return false;
+  const dx = x2 - x1, dz = z2 - z1, len2 = dx * dx + dz * dz || 1;
+  for (const o of obstacles) {
+    if (o.k === 'bld') continue;
+    const t = Math.max(0, Math.min(1, ((o.x - x1) * dx + (o.z - z1) * dz) / len2)), px = x1 + dx * t - o.x, pz = z1 + dz * t - o.z;
+    const rr = (o.r ?? Math.hypot(o.hx, o.hz)) + pad;
+    if (px * px + pz * pz < rr * rr) return false;
+  }
+  return true;
+}
+function nearestZombie(x, z, range, skip, los = true) {
   let tgt = null, best = range * range;
   for (const zz of G.zombies) {
     if (zz.dead || zz === skip) continue;
     const d = (zz.x - x) ** 2 + (zz.z - z) ** 2;
-    if (d < best) { best = d; tgt = zz; }
+    if (d < best && (!los || clearShot(x, z, zz.x, zz.z))) { best = d; tgt = zz; }
   }
   return tgt;
 }
@@ -948,7 +1099,7 @@ function updateBullets(dt) {
       b.last = z.id;
       if (b.bounce > 0) {                                   // Ricochet: turn towards the next zombie
         b.bounce--;
-        const n = nearestZombie(b.x, b.z, 7, z);
+        const n = nearestZombie(b.x, b.z, 7, z, true);
         if (!n) return false;
         b.ang = Math.atan2(n.x - b.x, n.z - b.z); b.vx = Math.sin(b.ang) * b.spd; b.vz = Math.cos(b.ang) * b.spd;
         b.life = Math.max(b.life, 7 / b.spd + 0.1);
@@ -1265,6 +1416,7 @@ function initScene() {
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry((FIELD + 30) * 2, (FIELD + 30) * 2), new THREE.MeshLambertMaterial({ map: grassTexture() }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  buildTown();
 
   // fence around the field
   const step = 3, posts = [];
@@ -1317,6 +1469,177 @@ function initScene() {
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 }
 
+// ---------- the town: streets, buildings and props merged into two meshes so phones draw it cheaply ----------
+const shade = (hex, f) => '#' + new THREE.Color(hex).multiplyScalar(f).getHexString();
+const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz));
+function buildTown() {
+  const solid = [], flat = [];
+  const put = (list, geo, color, m) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.applyMatrix4(m);
+    const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    list.push(g);
+  };
+  const S = (geo, color, x, y, z, rx, ry, rz, sx, sy, sz) => put(solid, geo, color, mat4(x, y, z, rx, ry, rz, sx, sy, sz));
+  const F = (geo, color, x, y, z, rx, ry, rz, sx, sy, sz) => put(flat, geo, color, mat4(x, y, z, rx, ry, rz, sx, sy, sz));
+  const Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const rnd = mulberry32(+roomCode * 7 + 3);              // decoration only, but the same on every device
+  const L = FIELD * 2 + 4, ASPHALT = '#3d4043';
+
+  // --- streets ---
+  F(Bx(L, 0.04, ROAD_X * 2), ASPHALT, 0, 0.02, 0);
+  F(Bx(ROAD_Z * 2, 0.042, L), ASPHALT, 0, 0.021, 0);
+  for (const sg of [-1, 1]) {
+    for (const [a, b] of [[-L / 2, -(ROAD_Z + 1.5)], [ROAD_Z + 1.5, L / 2]]) {
+      const len = b - a, c = (a + b) / 2;
+      F(Bx(len, 0.06, 1.5), '#8d877b', c, 0.03, sg * (ROAD_X + 0.75));            // sidewalks
+      F(Bx(len, 0.07, 0.14), '#6d685e', c, 0.035, sg * (ROAD_X + 0.07));           // curbs
+    }
+    for (const [a, b] of [[-L / 2, -(ROAD_X + 1.5)], [ROAD_X + 1.5, L / 2]]) {
+      const len = b - a, c = (a + b) / 2;
+      F(Bx(1.5, 0.06, len), '#8d877b', sg * (ROAD_Z + 0.75), 0.031, c);
+      F(Bx(0.14, 0.07, len), '#6d685e', sg * (ROAD_Z + 0.07), 0.036, c);
+    }
+  }
+  for (let u = -FIELD; u <= FIELD; u += 4.5) {             // faded lane markings
+    if (Math.abs(u) > ROAD_Z + 2 && rnd() > 0.2) F(Bx(2.2, 0.05, 0.16), '#b3a04c', u, 0.045, 0);
+    if (Math.abs(u) > ROAD_X + 2 && rnd() > 0.2) F(Bx(0.16, 0.05, 2.2), '#b3a04c', 0, 0.046, u);
+  }
+  for (const sg of [-1, 1]) for (let k = -2; k <= 2; k++) {   // crosswalks
+    F(Bx(1.6, 0.05, 0.6), '#c9c4b8', sg * (ROAD_Z + 1.3), 0.047, k * 1.3);
+    F(Bx(0.6, 0.05, 1.6), '#c9c4b8', k * 1.15, 0.048, sg * (ROAD_X + 1.3));
+  }
+  for (let i = 0; i < 46; i++) {                           // cracks and potholes
+    const main = rnd() < 0.55, u = (rnd() * 2 - 1) * FIELD, v = (rnd() * 2 - 1) * (main ? ROAD_X - 0.4 : ROAD_Z - 0.4);
+    const [x, z] = main ? [u, v] : [v, u];
+    if (rnd() < 0.7) F(Bx(0.07, 0.05, 0.8 + rnd() * 2.2), '#232527', x, 0.05, z, 0, rnd() * Math.PI);
+    else F(new THREE.CylinderGeometry(0.4 + rnd() * 0.5, 0.4 + rnd() * 0.5, 0.05, 9), '#28292b', x, 0.05, z);
+  }
+  for (let i = 0; i < 60; i++) {                           // weeds along the curbs
+    const main = rnd() < 0.5, u = (rnd() * 2 - 1) * FIELD, v = (rnd() < 0.5 ? -1 : 1) * ((main ? ROAD_X : ROAD_Z) - 0.1 + rnd() * 0.25);
+    const [x, z] = main ? [u, v] : [v, u];
+    if (Math.hypot(x, z) > 6) F(new THREE.ConeGeometry(0.12 + rnd() * 0.12, 0.35 + rnd() * 0.3, 5), rnd() < 0.5 ? '#5d7c38' : '#6f8a3f', x, 0.2, z);
+  }
+  for (const lot of town.lots) {                           // empty lots: dirt and rubble
+    F(Bx(lot.w, 0.03, lot.d), '#7a6a4c', lot.x, 0.016, lot.z);
+    for (let k = 0; k < 6; k++) S(rnd() < 0.5 ? Bx(0.5, 0.3, 0.4) : new THREE.DodecahedronGeometry(0.35, 0), rnd() < 0.5 ? '#8a8378' : '#7a5f48',
+      lot.x + (rnd() - 0.5) * lot.w * 0.7, 0.15, lot.z + (rnd() - 0.5) * lot.d * 0.7, rnd(), rnd() * 3, rnd());
+  }
+
+  // --- buildings ---
+  const SIGNS = ['#b23a48', '#2a6f97', '#d99a1e', '#4f772d', '#6c4f8a'], AWN = ['#8e3b46', '#2f6690', '#3a7d44', '#b08a3e'];
+  for (const o of walls) {
+    const r = mulberry32(o.seed), W2 = o.hx * 2, D2 = o.hz * 2, h = o.h, ruin = o.style === 'ruin';
+    if (!ruin) S(Bx(W2, h, D2), o.wall, o.x, h / 2, o.z);
+    S(Bx(W2 + 0.12, 0.4, D2 + 0.12), shade(o.wall, 0.7), o.x, 0.2, o.z);          // dirty base
+    if (o.style === 'house') {                             // gable roof along the long side
+      const alongX = W2 >= D2, len = Math.max(W2, D2) + 0.6, short = Math.min(W2, D2) + 0.8, a = short / Math.SQRT2, sy = 1.5 / (a / Math.SQRT2);
+      const roof = alongX ? Bx(len, a, a).rotateX(Math.PI / 4) : Bx(a, a, len).rotateZ(Math.PI / 4);
+      S(roof, r() < 0.25 ? '#3a3533' : o.roof, o.x, h, o.z, 0, 0, 0, 1, sy, 1);
+      S(Bx(0.5, 1.3, 0.5), shade(o.wall, 0.65), o.x + (alongX ? W2 * 0.25 : 0), h + 1.0, o.z + (alongX ? 0 : D2 * 0.25));
+    } else if (o.style === 'shop' || o.style === 'tall') {
+      S(Bx(W2 + 0.3, 0.25, D2 + 0.3), '#4c4a46', o.x, h + 0.12, o.z);
+      if (o.style === 'tall') {
+        for (const [dx, dz, w, d] of [[0, -o.hz, W2, 0.2], [0, o.hz, W2, 0.2], [-o.hx, 0, 0.2, D2], [o.hx, 0, 0.2, D2]]) S(Bx(w, 0.5, d), shade(o.wall, 0.85), o.x + dx, h + 0.45, o.z + dz);
+        S(Bx(1.2, 0.8, 1), '#8d9192', o.x + (r() - 0.5) * W2 * 0.4, h + 0.65, o.z + (r() - 0.5) * D2 * 0.4);
+      }
+    } else {                                                // ruin: broken walls, no roof, rubble inside
+      F(Bx(W2, 0.05, D2), '#4b4238', o.x, 0.03, o.z);
+      const wall = (x0, z0, x1, z1) => {
+        const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(len / 1.3)), ang = Math.atan2(x1 - x0, z1 - z0);
+        for (let k = 0; k < n; k++) {
+          const t = (k + 0.5) / n, hh = h * (0.3 + r() * 0.7);
+          S(Bx(0.3, hh, len / n + 0.02), r() < 0.25 ? shade(o.wall, 0.5) : o.wall, x0 + (x1 - x0) * t, hh / 2, z0 + (z1 - z0) * t, 0, ang);
+        }
+      };
+      const x0 = o.x - o.hx + 0.15, x1 = o.x + o.hx - 0.15, z0 = o.z - o.hz + 0.15, z1 = o.z + o.hz - 0.15;
+      wall(x0, z0, x1, z0); wall(x0, z1, x1, z1); wall(x0, z0, x0, z1); wall(x1, z0, x1, z1);
+      for (let k = 0; k < 8; k++) S(r() < 0.5 ? Bx(0.6 + r() * 0.6, 0.35, 0.5) : new THREE.DodecahedronGeometry(0.4 + r() * 0.3, 0), r() < 0.5 ? '#8a8378' : shade(o.wall, 0.8),
+        o.x + (r() - 0.5) * W2 * 0.75, 0.2, o.z + (r() - 0.5) * D2 * 0.75, r(), r() * 3, r());
+      for (let k = 0; k < 3; k++) S(Bx(0.12, 0.12, 2 + r()), '#5a4434', o.x + (r() - 0.5) * W2 * 0.6, 0.4, o.z + (r() - 0.5) * D2 * 0.6, 0.3, r() * 3, 0.2);   // fallen beams
+    }
+    // windows and doors on all four sides; the front (street side) gets the door
+    const sides = [[o.fx, o.fz, true], [-o.fx, -o.fz, false], [o.fz, o.fx, false], [-o.fz, -o.fx, false]];
+    for (const [nx, nz, front] of sides) {
+      const off = Math.abs(nx) * o.hx + Math.abs(nz) * o.hz + 0.04, along = Math.abs(nx) ? D2 : W2, ang = Math.atan2(nx, nz), tx = -nz, tz = nx;
+      const n = Math.max(1, Math.floor((along - 1) / 2.3)), rows = o.style === 'tall' ? [1.7, 4.5] : o.style === 'shop' ? [1.6] : ruin ? [] : [1.6];
+      const door = front && !ruin ? Math.floor(n / 2) : -1;
+      for (let i = 0; i < n; i++) {
+        const sOff = (i - (n - 1) / 2) * (along / n), px = o.x + nx * off + tx * sOff, pz = o.z + nz * off + tz * sOff;
+        for (const y of rows) {
+          if (i === door && y < 3) continue;
+          const big = o.style === 'shop' && front, ww = big ? 1.7 : 1, wh = big ? 1.5 : 1.15;
+          S(Bx(ww + 0.2, wh + 0.2, 0.06), shade(o.wall, 1.15), px, y, pz, 0, ang);           // frame
+          S(Bx(ww, wh, 0.1), r() < 0.2 ? '#2b3a44' : '#1b1f22', px + nx * 0.02, y, pz + nz * 0.02, 0, ang);
+          if (r() < 0.5) for (const tilt of [0.5, -0.45]) S(Bx(ww + 0.3, 0.16, 0.06), r() < 0.5 ? '#8a6a45' : '#7a5c3c', px + nx * 0.07, y + (r() - 0.5) * 0.3, pz + nz * 0.07, 0, ang, tilt);   // boarded up
+        }
+        if (i === door) {
+          S(Bx(1.15, 2.1, 0.1), '#4a3426', px, 1.05, pz, 0, ang);
+          if (r() < 0.6) S(Bx(1.4, 0.18, 0.06), '#8a6a45', px + nx * 0.07, 1.2, pz + nz * 0.07, 0, ang, 0.15);
+          if (o.style === 'shop') {
+            S(Bx(along * 0.65, 0.9, 0.14), SIGNS[Math.floor(r() * SIGNS.length)], o.x + nx * (off + 0.05), h - 0.6, o.z + nz * (off + 0.05), 0, ang);
+            S(Bx(along * 0.85, 0.08, 1.4), AWN[Math.floor(r() * AWN.length)], o.x + nx * (off + 0.65), 2.75, o.z + nz * (off + 0.65), -0.3, ang);
+          }
+        }
+      }
+    }
+    for (let k = Math.floor(r() * 4); k > 0; k--) {        // overgrowth
+      const cx = o.x + (r() < 0.5 ? -1 : 1) * o.hx, cz = o.z + (r() < 0.5 ? -1 : 1) * o.hz, sz = 0.5 + r() * 0.5;
+      S(new THREE.IcosahedronGeometry(sz, 0), r() < 0.5 ? '#3d6a2f' : '#4f7a35', cx, sz * 0.6, cz, r(), r(), 0, 1, 0.8, 1);
+    }
+  }
+
+  // --- gas station ---
+  const g = town.gas;
+  F(Bx(14, 0.05, 9), '#8b8a85', g.x, 0.026, g.z + 0.5);
+  S(Bx(9, 0.4, 6), '#d9d4c7', g.x, 3.8, g.z); S(Bx(9.05, 0.16, 6.05), '#b23a3a', g.x, 3.62, g.z);
+  for (const [dx, dz] of [[-3.8, -2.4], [3.8, -2.4], [-3.8, 2.4], [3.8, 2.4]]) S(new THREE.CylinderGeometry(0.16, 0.16, 3.6, 8), '#9a9a95', g.x + dx, 1.8, g.z + dz);
+  for (const dx of [-2.5, 2.5]) { S(Bx(0.75, 1.4, 0.55), '#b23a3a', g.x + dx, 0.7, g.z); S(Bx(0.8, 0.28, 0.6), '#e8e4da', g.x + dx, 1.5, g.z); }
+  S(new THREE.CylinderGeometry(0.12, 0.12, 5, 6), '#8a8a86', g.x - 6, 2.5, g.z - 3.2); S(Bx(2.2, 1.4, 0.2), '#d99a1e', g.x - 6, 5, g.z - 3.2);   // price sign
+
+  // --- water tower landmark ---
+  const t = town.tower;
+  for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) S(new THREE.CylinderGeometry(0.18, 0.22, 9, 6), '#6e6a62', t.x + dx, 4.5, t.z + dz);
+  for (const y of [3, 6]) { S(Bx(3.4, 0.12, 0.12), '#6e6a62', t.x, y, t.z - 1.6); S(Bx(3.4, 0.12, 0.12), '#6e6a62', t.x, y, t.z + 1.6); S(Bx(0.12, 0.12, 3.4), '#6e6a62', t.x - 1.6, y, t.z); S(Bx(0.12, 0.12, 3.4), '#6e6a62', t.x + 1.6, y, t.z); }
+  S(new THREE.CylinderGeometry(2.6, 2.6, 3, 16), '#8e979a', t.x, 10.5, t.z); S(new THREE.CylinderGeometry(2.65, 2.65, 0.35, 16), '#7a4a38', t.x, 9.6, t.z);
+  S(new THREE.ConeGeometry(2.9, 1.3, 16), '#6f777a', t.x, 12.65, t.z);
+
+  // --- street props ---
+  for (const o of obstacles) {
+    if (o.k === 'barr') {
+      const alongZ = o.hz > o.hx, ang = alongZ ? 0 : Math.PI / 2;
+      for (let k = -1; k <= 1; k++) S(Bx(0.35, 0.25, 0.85), k % 2 ? '#d23c3c' : '#efeae0', o.x + (alongZ ? 0 : k * 0.85), 0.85, o.z + (alongZ ? k * 0.85 : 0), 0, ang);
+      for (const k of [-1, 1]) S(Bx(0.12, 0.85, 0.12), '#5a5a58', o.x + (alongZ ? 0 : k * 1.1), 0.42, o.z + (alongZ ? k * 1.1 : 0));
+    } else if (o.k === 'dump') {
+      S(Bx(o.hx * 2, 1.1, o.hz * 2), '#2f5d3a', o.x, 0.55, o.z); S(Bx(o.hx * 2 + 0.06, 0.1, o.hz * 2 + 0.06), '#24472c', o.x, 1.12, o.z);
+      for (let k = 0; k < 3; k++) S(new THREE.IcosahedronGeometry(0.28 + rnd() * 0.12, 0), '#202224', o.x + (rnd() - 0.5) * 2.2, 0.25, o.z + (rnd() - 0.5) * 2.2);   // bin bags
+    }
+  }
+  for (const l of town.lights) {                           // streetlights; some knocked over
+    const base = l.fall ? mat4(l.x, 0.15, l.z, l.uz ? 0 : 0, 0, 0) : mat4(l.x, 0, l.z, l.tilt, 0, -l.tilt);
+    const ry = Math.atan2(l.ux, l.uz);
+    const add = (geo, color, m) => put(solid, geo, color, new THREE.Matrix4().multiplyMatrices(base, m));
+    if (l.fall) {                                          // lying in the gutter
+      add(new THREE.CylinderGeometry(0.08, 0.1, 4.6, 6), '#55585a', mat4(-l.uz * 0.2 + l.ux * 0.2, 0, l.ux * 0.2, Math.PI / 2, ry + 1.2, 0));
+    } else {
+      add(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 6), '#55585a', mat4(0, 2.3, 0));
+      add(Bx(0.08, 0.08, 1.4), '#55585a', mat4(l.ux * 0.7, 4.5, l.uz * 0.7, 0, ry));
+      add(Bx(0.38, 0.12, 0.26), '#d9d2a0', mat4(l.ux * 1.35, 4.42, l.uz * 1.35, 0, ry));
+    }
+  }
+
+  const make = (list, cast) => {
+    const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    m.castShadow = cast; m.receiveShadow = true; scene.add(m);
+    for (const gg of list) gg.dispose();
+  };
+  make(flat, false); make(solid, true);
+}
+
 // ---------- players ----------
 const pMeshes = new Map();
 const SKIN = '#e9b98a';
@@ -1363,9 +1686,12 @@ function makePlayer(p) {
   spawnRing.position.y = 0.07; spawnRing.visible = false; root.add(spawnRing);
   const flame = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 18, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.5), basic('#ff7b1c', 0.55));
   flame.position.y = 1.1; flame.visible = false; root.add(flame);
+  // silhouette: only drawn where something (a wall, a tree, a zombie) hides the player
+  const sil = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: COLORS[p.slot], transparent: true, opacity: 0.55, depthWrite: false, depthFunc: THREE.GreaterDepth }));
+  sil.scale.set(0.95, 1.05, 0.95); sil.position.y = 1.12; sil.renderOrder = 6; root.add(sil);
   const tag = makeSprite(256, 96); tag.s.scale.set(2.6, 0.975, 1); tag.s.position.y = 2.5; root.add(tag.s);
   root.position.set(p.x, 0, p.z); scene.add(root);
-  return { root, body, legL, legR, gun, flash, tag, tagKey: '', rx: p.x, rz: p.z, walk: 0, fieldDisc, fieldRing, spawnRing, flame, mats: [...mats], hurtT: 0, lastHp: p.hp, stepT: 0, wasAlive: p.alive };
+  return { root, body, legL, legR, gun, flash, tag, tagKey: '', rx: p.x, rz: p.z, walk: 0, fieldDisc, fieldRing, spawnRing, flame, sil, mats: [...mats], hurtT: 0, lastHp: p.hp, stepT: 0, wasAlive: p.alive };
 }
 
 // ---------- zombies: instanced so 120 zombies cost a handful of draw calls ----------
@@ -1870,6 +2196,7 @@ function frame(now) {
     m.body.rotation.x = p.alive ? 0 : -Math.PI / 2; m.body.position.y = p.alive ? 0 : 0.25;
     const inv = role === 'host' ? p.inv > 0 : p.inv;
     m.body.visible = true;
+    m.sil.visible = p.alive;
     m.spawnRing.visible = !!(p.alive && inv && V.phase !== 'lobby');
     if (m.spawnRing.visible) { m.spawnRing.scale.setScalar(1.05 + Math.sin(now / 140) * 0.08); m.spawnRing.material.opacity = 0.65 + Math.sin(now / 140) * 0.25; }
     const resp = role === 'host' ? Math.max(0, p.respawnAt - G.t) : p.resp;
@@ -2041,7 +2368,7 @@ $('copyBtn').onclick = async () => {
 };
 
 // Handy in the browser console while you experiment: arena.G (host), arena.players, arena.give('blades', 5), arena.loot('rocket')
-window.arena = { G, CG, players, CARDS, get role() { return role; }, get code() { return roomCode; }, get me() { return me; }, get myId() { return myId; },
+window.arena = { G, CG, players, CARDS, get walls() { return walls; }, get obstacles() { return obstacles; }, flowAt: (x, z) => flow[cellOf(x, z)], blockedAt: (x, z) => gridBlocked[cellOf(x, z)], flowDir, clearShot, get role() { return role; }, get code() { return roomCode; }, get me() { return me; }, get myId() { return myId; },
   loot(id, who = myId) { const p = players.get(who); if (role === 'host' && p && SPECIALS[id]) { p.sp[id] = Math.min(SP_MAX, (p.sp[id] || 0) + 1); sendRoster(); } },
   give(id, lv = 1, who = myId) { const p = players.get(who); if (role !== 'host' || !p || !CARDS[id]) return; p.cards[id] = lv; p.st = stats(p.cards); sendRoster(); } };
 </script>
