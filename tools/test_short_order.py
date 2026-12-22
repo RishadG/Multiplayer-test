@@ -41,8 +41,22 @@ async def main():
             plates = "() => game.state.stations.find(b => b.kind === 5).n"; n0 = await nivi.evaluate(plates)
             await stand(4); await tap(); check("process button says Wash", await label("work") == "Wash", await label("work")); await tap("work")
             await host.wait_for_function("(n) => game.state.stations.find(b => b.kind === 5).n === n + 1", arg=n0, timeout=9000); check("plate is clean again", True)
+            # tomato sandwich and toastie, on day 4
+            await host.evaluate("() => { rules.startRun(game.state, game.players, 4); game.state.toCome = 9; game.state.spawnT = 999 }"); await asyncio.sleep(.5)
+            check("new stations appear", await nivi.evaluate("() => [7, 8].every(k => game.state.stations.some(b => b.kind === k))"))
+            await stand(7); check("button says Take tomato", await label() == "Take tomato", await label()); await tap(); await stand(3); await tap(); await tap("work"); await asyncio.sleep(.5); await nivi.screenshot(path="/tmp/tomato.png")
+            await host.wait_for_function("() => game.state.stations[3].item === 16", timeout=8000)
+            await host.evaluate("() => { [...game.players.values()][1].item = 262 }"); await asyncio.sleep(.2); await stand(3); check("tomato goes onto a plated sandwich", await label() == "Plate it", await label()); await tap(); check("tomato sandwich is ready", await nivi.evaluate("() => rules.recipeOf(game.me.item) === 1"), await nivi.evaluate(item))
+            serve = "() => { const s = game.state; s.tables[0].st = 3; s.parties = [{ members: [], table: 0, st: 'seated', bill: 0, eat: 0, dishes: [], pat: 50, max: 50 }]; s.wants = [{ id: 9, t: 0, r: 2, done: false }] }"
+            await host.evaluate(serve); await stand(100); check("wrong dish can't be served", await nivi.evaluate("() => rules.grabPlan(game.me, 100, game.state)") is None)
+            await host.evaluate("() => { game.state.wants[0].r = 1 }"); await asyncio.sleep(.2); check("right dish can", await label() == "Serve", await label()); await tap(); check("tomato sandwich served", await nivi.evaluate("() => game.state.wants[0].done"))
+            await host.evaluate("() => { game.state.parties = []; game.state.wants = []; [...game.players.values()][1].item = 6 }"); await stand(8); check("button says Toast it", await label() == "Toast it", await label()); await tap()
+            check("nothing to take while it toasts", await nivi.evaluate("() => game.state.stations[5].item === 6 && rules.grabPlan(game.me, 5, game.state) === null")); await host.wait_for_function("() => game.state.stations[5].item === 32", timeout=12000); await asyncio.sleep(.3)
+            await tap(); check("toastie taken out", await nivi.evaluate(item) == 32); await stand(5); await tap(); check("toastie is ready to serve", await nivi.evaluate("() => rules.recipeOf(game.me.item) === 2"))
+            await host.evaluate("() => { Object.assign(game.state.stations[5], { item: 32, prog: .95 }); [...game.players.values()][1].item = 0 }"); await asyncio.sleep(1.2); check("left too long, it burns", await nivi.evaluate("() => game.state.stations[5].item") == 64); await stand(8); await tap(); await stand(100); check("burnt can't be served", await nivi.evaluate("() => rules.recipeOf(game.me.item)") == -1)
+            await stand(6); check("burnt goes in the bin", await label() == "Throw away", await label()); await tap(); check("hands are empty", await nivi.evaluate(item) == 0)
             # walking away stops the work
-            await stand(3); await host.evaluate("() => { game.state.stations[3].item = 1 }"); await asyncio.sleep(.2); await tap("work"); await nivi.keyboard.down("s"); await asyncio.sleep(.6); await nivi.keyboard.up("s"); await asyncio.sleep(.3)
+            await stand(3); await host.evaluate("() => { Object.assign(game.state.stations[3], { item: 1, prog: 0 }) }"); await asyncio.sleep(.2); await tap("work"); await nivi.keyboard.down("s"); await asyncio.sleep(.6); await nivi.keyboard.up("s"); await asyncio.sleep(.3)
             check("walking away stops chopping", await host.evaluate("() => [...game.players.values()][1].work === 0 && game.state.stations[3].item === 1"))
             # each kind of patience running out costs a heart
             for kind, prep in (("queue", "s.tables.forEach(t => { t.st = 5; t.dirty = 1 })"), ("order", "s.tables.forEach(t => { t.st = 0; t.dirty = 0 })"), ("food", "")):
