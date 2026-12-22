@@ -39,11 +39,24 @@ canvas{display:block}
 #work{right:calc(16px + env(safe-area-inset-right));bottom:118px;width:80px;height:80px;background:#e8562f}
 #recipe{position:fixed;z-index:6;left:50%;bottom:5px;transform:translateX(-50%);padding:1px 14px;border-radius:10px;background:rgba(23,57,58,.9);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
 #recipe b{color:var(--pk-accent)}
+#prep{position:fixed;z-index:8;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;touch-action:none}
+#prep button,#shop button{border:0;border-radius:14px;color:#fff;font:800 17px/1.1 'Baloo 2',system-ui,sans-serif;touch-action:manipulation}
+#prep button{height:54px;padding:0 22px;box-shadow:0 4px 0 rgba(0,0,0,.3)}#openShop{background:#2f6fae}#go{background:#1f9d6b;min-width:150px}#go.on{background:#ffc94a;color:var(--dark)}#go small{display:block;font-size:12px;font-weight:600}
+#shop{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:8px;padding:52px 8px 6px;background:rgba(15,38,39,.82)}
+#shop .top{display:flex;align-items:center;gap:12px;color:var(--cream);font-size:20px;font-weight:800}#shop .top button{height:42px;padding:0 16px;font-size:15px;background:var(--pk-line)}#shop .top button:disabled{opacity:.45}#shop .top .x{background:#e8562f}
+body.prepping .pk-toast{top:auto;bottom:74px;font-size:14px;text-align:center;max-width:560px;width:max-content}
+#shop *{box-sizing:border-box}
+#goods{display:flex;gap:8px;justify-content:center}
+#goods>div{position:relative;width:min(158px,18.4vw);padding:6px 8px 8px;border-radius:14px;background:var(--cream);color:var(--dark);display:flex;flex-direction:column;align-items:center;text-align:center;font-size:13px;line-height:1.2;font-weight:600}
+#goods img,#goods .pic{width:76px;height:70px;object-fit:contain}#goods .pic{display:grid;place-items:center}#goods .pic svg{width:52px;height:52px}#goods b{font-size:16px;line-height:1.1}#goods p{margin:2px 0 6px;flex:1}
+#goods .buy{width:100%;height:42px;background:#1f9d6b;font-size:17px}#goods .buy:disabled{background:#b9b09c}#goods .keep{position:absolute;right:4px;top:4px;width:40px;height:40px;background:#e5dcc6;color:#8a7f68;display:grid;place-items:center;border-radius:10px;padding:0}#goods .keep.on{background:#2f6fae;color:#fff}#goods .keep svg{width:20px;height:20px}
+#goods>div.gone{opacity:.35}#goods>div.up{box-shadow:0 0 0 3px #ffc94a}#mine{color:var(--pk-muted);font-size:13px;font-weight:600;max-width:92vw;text-align:center}
+@media (max-width:760px){#goods p{font-size:12px}#goods img,#goods .pic{height:54px}#shop .top{font-size:17px;gap:8px}#shop .top button{padding:0 11px}}
 #pick{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:10px;padding:52px 12px 12px;background:rgba(15,38,39,.8);text-align:center}
 #pick h2{margin:0;font-size:26px;line-height:1.1;color:var(--pk-accent)}#pick p{margin:0;color:var(--pk-muted);font-size:15px}
 #cards{display:flex;gap:12px}
-#cards button{width:min(210px,29vw);min-height:142px;padding:12px;border:4px solid transparent;border-radius:16px;background:var(--cream);color:var(--dark);font:600 15px/1.25 'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:4px}
-#cards button.mine{border-color:#f0a91b}#cards b{font-size:19px;line-height:1.1}#cards .v{margin-top:auto;height:18px;display:flex;gap:5px}#cards .v i{width:16px;height:16px;border-radius:50%}
+#cards button{width:min(270px,40vw);min-height:150px;padding:12px;border:4px solid transparent;border-radius:16px;background:var(--cream);color:var(--dark);font:600 15px/1.25 'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:4px}
+#cards button.mine{border-color:#f0a91b}#cards b{font-size:19px;line-height:1.1}#cards em{font-style:normal;font-size:12px;font-weight:800;color:#8a7f68}#cards .g{color:#157a50}#cards .r{color:#b23a1e}#cards svg{width:44px;height:44px}#cards .v{margin-top:auto;height:18px;display:flex;gap:5px}#cards .v i{width:16px;height:16px;border-radius:50%}
 body.over .pk-toast{display:none}.playing [data-copy]{display:none}.playing .pk-chip{padding-right:12px}
 .pk-banner{background:rgba(23,57,58,.94)!important}
 @media (max-width:700px){#togo{display:none}#hud{gap:10px;padding:0 10px;font-size:15px}}
@@ -55,6 +68,8 @@ body.over .pk-toast{display:none}.playing [data-copy]{display:none}.playing .pk-
 <div id="hud" hidden><span id="hearts" role="img"></span><span id="day"></span><span id="money"></span><span id="togo"></span><button id="mute" aria-label="Sound on or off"></button></div>
 <div id="recipe" hidden></div>
 <button id="work" class="btn" hidden></button><button id="grab" class="btn" hidden></button>
+<div id="prep" hidden><button id="openShop">Shop</button><button id="go"></button></div>
+<div id="shop" hidden><div class="top"><span id="purse"></span><button id="again"></button><button id="sell" hidden></button><button class="x">Close</button></div><div id="goods"></div><div id="mine"></div></div>
 <div id="pick" hidden><h2></h2><p></p><div id="cards"></div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -63,34 +78,37 @@ import * as THREE from 'three';
 import { createGame, collide, keyed, wrapAngle } from '../../kit/kit.js';
 import * as R from './rules.js';
 import * as FX from './fx.js';
-import { Model, itemModel, slot, makePress, tomatoCrate } from './food.js';
+import { Model, itemModel, slot } from './food.js';
+import { still, stationView, tableView, photo } from './furniture.js';
 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let obs = [], obsN = -1;                     // solid things; changes when a table is added
+let obs = [], obsKey = '';                   // solid things; changes when furniture moves
 
 const game = createGame({
-  id: 'short-order', version: 2, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
+  id: 'short-order', version: 3, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
   tagline: 'Run a sandwich shop together. Take orders, chop, plate and serve before anyone loses patience.',
   sync: {
-    world: { phase: 'u8', day: 'u8', hearts: 'u8', money: 'u16', left: 'f32', toCome: 'u8', spd: 'f32', tableN: 'u8', served: 'u16' },
-    player: { item: 'u16', n: 'u8', work: 'u8', vote: 'u8' },
+    world: { phase: 'u8', day: 'u8', hearts: 'u8', money: 'u16', left: 'f32', toCome: 'u8', spd: 'f32', rev: 'u8', served: 'u16', reroll: 'u16', researched: 'bool' },
+    player: { item: 'u16', n: 'u8', work: 'u8', vote: 'u8', carry: 'u8', dir: 'u8', ready: 'bool' },
     lists: {
-      stations: { id: 'u8', kind: 'u8', item: 'u16', n: 'u8', prog: 'unit' }, tables: { id: 'u8', st: 'u8', pat: 'unit', dirty: 'u8' },
-      wants: { id: 'u16', t: 'u8', r: 'u8', done: 'bool' }, offers: { id: 'u8' }, ups: { id: 'u8', n: 'u8' },
+      stations: { id: 'u8', kind: 'u8', x: 'u8', z: 'u8', dir: 'u8', item: 'u16', n: 'u8', prog: 'unit' }, tables: { id: 'u8', x: 'u8', z: 'u8', fancy: 'bool', st: 'u8', pat: 'unit', dirty: 'u8' },
+      wants: { id: 'u16', t: 'u8', r: 'u8', done: 'bool' }, offers: { id: 'u8', price: 'u8', kept: 'bool', sold: 'bool' }, choices: { id: 'u8' }, cards: { id: 'u8' },
       guests: { id: 'u16', x: 'pos', z: 'pos', ry: 'angle', look: 'u8', sit: 'bool', eat: 'bool', mad: 'bool', pat: 'unit' },
     },
   },
   state: R.newState,
-  newPlayer: p => R.resetPlayer(p),
+  newPlayer(p, api) { R.resetPlayer(p); R.standFree(api.state, p); },
   step(dt, api) { R.step(api.state, api.players, dt, emit); },
   actions: {
     grab(p, id, api) { if (valid(id)) R.grab(p, id, api.state, emit); },
-    work(p, id, api) { if (valid(id)) R.work(p, id, api.state); },
+    work(p, id, api) { if (valid(id)) R.work(p, id, api.state, emit); },
+    shop(p, d, api) { if (d && typeof d.w === 'string') R.shop(p, d.w, d.i | 0, api.state, emit); },
+    ready(p, on, api) { R.ready(p, !!on, api.state, emit); },
     vote(p, n, api) { R.vote(p, n, api.state); },
   },
   move(p, input, dt, api) {
-    const s = api.state; if (s.phase === R.PICK || s.phase === R.OVER) return;
-    if (obsN !== s.tableN) obs = R.obstacles(obsN = s.tableN);
+    const s = api.state; if (s.phase === R.CARD || s.phase === R.OVER) return;
+    const key = `${s.rev}|${s.stations.length}|${s.tables.length}`; if (obsKey !== key) { obsKey = key; obs = R.obstacles(s); }
     p.x += input.x * s.spd * dt; p.z += input.z * s.spd * dt;
     collide(p, 0.3, obs);
     p.x = Math.max(0.32, Math.min(R.W - 0.32, p.x)); p.z = Math.max(0.32, Math.min(R.H - 0.32, p.z));
@@ -98,13 +116,13 @@ const game = createGame({
   },
   events: { fx: d => effect(d) },
   start() { initScene(); for (const id of ['hud', 'work', 'grab']) $(id).hidden = false; },
-  playerLeft(p) { const m = chefs.get(p.id); if (m) { scene.remove(m.g); chefs.delete(p.id); } dropTag('p' + p.id); },
+  playerLeft(p, api) { if (api.isHost) R.dropCarry(p, api.state); const m = chefs.get(p.id); if (m) { scene.remove(m.g); chefs.delete(p.id); } dropTag('p' + p.id); },
   frame(dt, api) { draw(dt, api); hud(api); },
 });
 window.game = game; window.rules = R;        // handy in the browser console
 const FIRST_DAY = Math.max(1, Math.min(30, parseInt(new URLSearchParams(location.search).get('day')) || 1));     // add ?day=3 to the host's address to start later
 const emit = (k, id, v) => game.event('fx', { k, id, v });
-const valid = id => Number.isInteger(id) && (id >= 0 && id < R.STATIONS.length || id >= R.TABLE && id < R.TABLE + R.TABLES.length);
+const valid = id => Number.isInteger(id) && id >= -1 && id < R.TILE + R.W * R.H;
 
 // ================= Icons =================
 const svg = (inner, vb = 32) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidden="true">${inner}</svg>`;
@@ -113,7 +131,14 @@ const ICON = {
     svg('<path d="M4 26h24" stroke="#8fa9a4" stroke-width="3" stroke-linecap="round"/><path d="M5 11c0-5 22-5 22 0 0 2-1 3-2 3H7c-1 0-2-1-2-3z" fill="#d9964a"/><path d="M4 14h24l-5 5-4-3-5 3-4-3-3 2z" fill="#ffc21f"/><rect x="6" y="18" width="20" height="5" rx="2" fill="#e8b26a"/>'),
     svg('<path d="M4 28h24" stroke="#8fa9a4" stroke-width="3" stroke-linecap="round"/><path d="M5 9c0-5 22-5 22 0 0 2-1 3-2 3H7c-1 0-2-1-2-3z" fill="#d9964a"/><path d="M4 12h24l-5 4-4-2-5 2-4-2-3 1z" fill="#ffc21f"/><rect x="3" y="15" width="12.5" height="6" rx="3" fill="#e23a2e"/><rect x="16.500" y="15" width="12.500" height="6" rx="3" fill="#e23a2e"/><rect x="6" y="20.500" width="20" height="5" rx="2" fill="#e8b26a"/>'),
     svg('<path d="M4 29h24" stroke="#8fa9a4" stroke-width="3" stroke-linecap="round"/><rect x="5" y="11" width="22" height="15" rx="3.500" fill="#b8651f"/><path d="M5 18.500h22" stroke="#ffc21f" stroke-width="3"/><path d="m9 24 3-3m3 3 3-3m3 3 3-3M9 16l3-3m3 3 3-3m3 3 3-3" stroke="#6e3710" stroke-width="2" stroke-linecap="round"/><path d="M11 8c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6m6 6c-2-2 2-3 0-6" fill="none" stroke="#e8562f" stroke-width="2.200" stroke-linecap="round"/>'),
+    svg('<path d="M4 25h24" stroke="#8fa9a4" stroke-width="3" stroke-linecap="round"/><g fill="#e23a2e"><circle cx="10" cy="17" r="6"/><circle cx="22" cy="17" r="6"/><circle cx="16" cy="13" r="6.500"/></g><g fill="#f79a8f"><circle cx="10" cy="17" r="3.400"/><circle cx="22" cy="17" r="3.400"/><circle cx="16" cy="13" r="3.800"/></g><path d="m13 7 3-4 3 4z" fill="#3f8f3a"/>'),
+    svg('<path d="M4 25h24" stroke="#8fa9a4" stroke-width="3" stroke-linecap="round"/><circle cx="8" cy="16" r="6" fill="#e23a2e"/><path d="m12 22 4-13 6 13z" fill="#ffc21f"/><circle cx="24" cy="16" r="6" fill="#e23a2e"/><circle cx="24" cy="16" r="3.200" fill="#f79a8f"/><circle cx="8" cy="16" r="3.200" fill="#f79a8f"/>'),
+    svg('<path d="M4 29h24" stroke="#8fa9a4" stroke-width="3" stroke-linecap="round"/><rect x="5" y="9" width="22" height="17" rx="3.500" fill="#b8651f"/><path d="M5 16h22" stroke="#ffc21f" stroke-width="3"/><path d="M3.500 19.500h25" stroke="#e23a2e" stroke-width="4" stroke-linecap="round"/><path d="m9 13.500 3-3m3 3 3-3m3 3 3-3" stroke="#6e3710" stroke-width="2" stroke-linecap="round"/><path d="M11 6.500c-2-2 2-2.500 0-5m6 5c-2-2 2-2.500 0-5m6 5c-2-2 2-2.500 0-5" fill="none" stroke="#e8562f" stroke-width="2.200" stroke-linecap="round"/>'),
   ],
+  pin: svg('<path d="M6 3h20v26l-10-7-10 7z" fill="currentColor"/>'), turn: svg('<path d="M26 16a10 10 0 1 1-3-7m0-6v7h-7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
+  people: svg('<g fill="#17393a"><circle cx="11" cy="10" r="5"/><circle cx="22" cy="11" r="4"/><path d="M2 27c0-13 18-13 18 0zM19 18c6-3 11 1 11 9h-8c0-4-1-7-3-9z"/></g>'),
+  plateN: svg('<g fill="#fff" stroke="#8fa9a4" stroke-width="2"><ellipse cx="16" cy="22" rx="13" ry="5"/><ellipse cx="16" cy="17" rx="13" ry="5"/><ellipse cx="16" cy="12" rx="13" ry="5"/></g>'), knifeN: svg('<path d="M4 21 23 3c5 4 5 9 1 13l-8 8-4-4-4 4z" fill="#9db0b6"/><path d="m17 23 9 7" stroke="#4a2f22" stroke-width="5" stroke-linecap="round"/>'),
+  shoesN: svg('<path d="M4 9h8l3 6 11 3c3 1 4 3 4 6H4z" fill="#e8562f"/><path d="M4 24h26v3H4z" fill="#fff" stroke="#8fa9a4"/>'), heart: svg('<path d="M16 28C-4 15 7 1 16 9c9-8 20 6 0 19z" fill="#e0382b"/>'),
   call: svg('<path d="M16 5v13" stroke="#17393a" stroke-width="6" stroke-linecap="round"/><circle cx="16" cy="26" r="3.6" fill="#17393a"/>'),
   seat: svg('<path d="M10 4v13h12v11M10 17v11" fill="none" stroke="#17393a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
   hand: svg('<path d="M9 16V8a2 2 0 0 1 4 0v6-9a2 2 0 0 1 4 0v9-8a2 2 0 0 1 4 0v9-5a2 2 0 0 1 4 0v9c0 6-4 9-9 9-4 0-6-2-8-5l-4-6c-1-2 1-4 3-2z" fill="#fff"/>'),
@@ -124,7 +149,7 @@ const ICON = {
 // ================= Buttons =================
 let aim = -1;                                 // what my chef is facing
 function press(kind) {
-  const me = game.me; if (!me || game.state.phase !== R.DAY) return;
+  const me = game.me; if (!me || (game.state.phase !== R.DAY && game.state.phase !== R.PREP) || !$('shop').hidden) return;
   aim = R.target(me, game.state);
   if (kind === 'grab' ? R.grabPlan(me, aim, game.state) : R.workPlan(me, aim, game.state)) { game.act(kind, aim); if (kind === 'grab') sound('tap'); try { navigator.vibrate?.(12); } catch {} }
 }
@@ -138,7 +163,9 @@ addEventListener('keydown', e => {
   if (e.repeat || e.target.tagName === 'INPUT' || !game.role) return;
   if (e.key === ' ' || e.key.toLowerCase() === 'j') { e.preventDefault(); press('grab'); }
   else if (e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'k') press('work');
-  else if ('123'.includes(e.key) && game.state?.phase === R.PICK) game.act('vote', +e.key);
+  else if ('123'.includes(e.key) && game.state?.phase === R.CARD) game.act('vote', +e.key);
+  else if (e.key.toLowerCase() === 'b' && game.state?.phase === R.PREP) openShop($('shop').hidden);
+  else if (e.key === 'Enter' && game.state?.phase === R.PREP && $('shop').hidden) $('go').click();
 });
 
 // ================= Sound: small synthesised blips, so there are no files to load =================
@@ -162,6 +189,7 @@ const SOUNDS = {
   tap: () => tone(420, 0, 0.06, 0.07), sat: () => { tone(1180, 0, 0.35, 0.09, 'sine'); tone(1570, 0.09, 0.4, 0.07, 'sine'); },
   order: () => { tone(660, 0, 0.1); tone(880, 0.08, 0.14); }, serve: () => { tone(660, 0, 0.1); tone(880, 0.07, 0.1); tone(1320, 0.14, 0.22); }, chopped: () => { tone(520, 0, 0.08); tone(780, 0.06, 0.12); },
   paid: () => { tone(1320, 0, 0.09, 0.08, 'square'); tone(1760, 0.07, 0.25, 0.06, 'square'); }, mad: () => { tone(240, 0, 0.22, 0.14, 'sawtooth', 150); tone(180, 0.2, 0.32, 0.14, 'sawtooth', 100); },
+  bought: () => { tone(1320, 0, 0.08, 0.07, 'square'); tone(880, 0.07, 0.12, 0.1); }, sold: () => { tone(880, 0, 0.09, 0.08); tone(1320, 0.07, 0.16, 0.07, 'square'); }, reroll: () => [500, 700, 600, 900].forEach((f, i) => tone(f, i * 0.05, 0.06)), lift: () => tone(260, 0, 0.12, 0.13, 'triangle', 420), drop: () => { tone(150, 0, 0.12, 0.2, 'square', 60); noise(0, 0.1, 0.15, 500, 'lowpass'); }, turn: () => tone(600, 0, 0.05, 0.08), say: () => { tone(300, 0, 0.1, 0.1); tone(240, 0.1, 0.15, 0.1); }, open: () => [659, 784, 988].forEach((f, i) => tone(f, i * 0.1, 0.22, 0.1, 'sine')), researched: () => [784, 988, 1319].forEach((f, i) => tone(f, i * 0.07, 0.25, 0.09, 'sine')), card: () => [523, 784].forEach((f, i) => tone(f, i * 0.1, 0.3)),
   dayend: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.25)), upgrade: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.2)), over: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.2, 0.35)),
 };
 function sound(k) { if (ac && !muted && ac.state === 'running') SOUNDS[k]?.(); }
@@ -169,7 +197,7 @@ const drawMute = () => { $('mute').innerHTML = `<svg width="18" height="18" view
 $('mute').onclick = () => { muted = !muted; try { localStorage.setItem('so-mute', muted ? '1' : '0'); } catch {} drawMute(); }; drawMute();
 
 // ================= 3D building blocks =================
-let scene, camera, renderer, aimBox, guestViews;
+let scene, camera, renderer, aimBox, ghostBox, guestViews;
 const chefs = new Map();
 const TOP = FX.TOP;
 
@@ -187,7 +215,7 @@ function makeChef(p) {
   const hand = x => { const h = new Model().add(new THREE.CapsuleGeometry(0.065, 0.2, 4, 8), '#ffffff', 0, 0, 0.1, Math.PI / 2).ball(0.075, SKINS[p.slot % 4], 0, 0, 0.25).mesh(); h.position.set(x, 0.66, 0.1); g.add(h); return h; };
   const L = hand(-0.25), Rr = hand(0.25), knife = new Model().box(0.035, 0.2, 0.42, '#eef3f5', 0, 0.03, 0.5).box(0.037, 0.03, 0.42, '#a9b6bb', 0, 0.13, 0.5).box(0.04, 0.05, 0.14, '#4a2f22', 0, 0, 0.26).mesh(); knife.visible = false; Rr.add(knife);
   const sponge = new Model().box(0.17, 0.09, 0.13, '#ffd23f', 0, 0, 0.3).box(0.17, 0.035, 0.13, '#3f9d5c', 0, -0.06, 0.3).mesh(); sponge.visible = false; Rr.add(sponge);
-  scene.add(g); return { g, body, L, R: Rr, knife, sponge, held: slot(g, 0, 0.62, 0.46, 1.15), step: 0, lx: p.drawX, lz: p.drawZ, beat: 0, scrub: 0, wet: 0 };
+  scene.add(g); return { g, body, L, R: Rr, knife, sponge, held: slot(g, 0, 0.62, 0.46, 1.15), step: 0, lx: p.drawX, lz: p.drawZ, beat: 0, scrub: 0, wet: 0, load: 0 };
 }
 function makeGuest(look) {
   const M = person(new Model(), SKINS[look & 3], SHIRT[(look >> 1) & 7], ['#3c4a63', '#5a4a3c', '#3f3f46'][look % 3]), hair = HAIR[(look >> 2) & 3];
@@ -196,7 +224,7 @@ function makeGuest(look) {
 }
 
 // ================= The restaurant =================
-const stationViews = [], tableViews = [], FOAM = new THREE.SphereGeometry(1, 10, 8), FOAM_MAT = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4bd', emissiveIntensity: 0.35 });
+const stationViews = new Map(), tableViews = new Map();
 function initScene() {
   renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
   document.body.prepend(renderer.domElement); scene = new THREE.Scene(); scene.background = new THREE.Color('#5d8f86'); camera = new THREE.PerspectiveCamera(32, 2, 1, 80);
@@ -215,35 +243,8 @@ function initScene() {
   S.box(0.25, 0.5, R.H + 0.25, '#c8553a', -0.13, 0.25, R.H / 2); S.box(R.W + 0.5, 0.34, 0.25, '#c8553a', R.W / 2, 0.17, R.H + 0.13);
   S.box(0.25, 0.5, 3.6, '#c8553a', R.W + 0.13, 0.25, 1.8); S.box(0.25, 0.5, 3.6, '#c8553a', R.W + 0.13, 0.25, 7.2);
   for (const z of [3.65, 5.35]) S.box(0.3, 1.5, 0.2, '#8c3a28', R.W + 0.13, 0.75, z);
-  // stations
-  for (const [i, c] of R.STATIONS.entries()) {
-    const pass = c.x > 6, body = pass ? '#b9764a' : '#4f8a86', top = pass ? '#e7c08c' : '#f2ede2';
-    if (c.kind === R.BIN) { S.cyl(0.36, 0.3, 0.72, '#5b676b', c.x, 0.36, c.z); S.cyl(0.39, 0.39, 0.07, '#3e484b', c.x, 0.75, c.z); S.cyl(0.24, 0.24, 0.02, '#22292b', c.x, 0.79, c.z); }
-    else { S.box(1, TOP - 0.1, 0.96, body, c.x, (TOP - 0.1) / 2, c.z); S.box(1.02, 0.1, 1.02, top, c.x, TOP - 0.05, c.z); S.box(0.3, 0.04, 0.03, '#e8dcc0', c.x, 0.58, c.z + 0.49); }
-    if (c.kind === R.BREADBOX || c.kind === R.CHEESEBOX) {
-      S.box(0.84, 0.2, 0.74, '#a86f3c', c.x, TOP + 0.1, c.z); S.box(0.74, 0.21, 0.64, c.kind === R.BREADBOX ? '#6e4524' : '#7a5a1e', c.x, TOP + 0.105, c.z);
-      if (c.kind === R.BREADBOX) for (const [x, z, y] of [[-0.18, -0.12, 0], [0.18, -0.1, 0], [0, 0.14, 0], [0.02, -0.04, 0.16]]) S.add(new THREE.CapsuleGeometry(0.12, 0.2, 4, 10), '#cf8138', c.x + x, TOP + 0.26 + y, c.z + z, Math.PI / 2, 0, 0.2);
-      else for (const [x, z, y, a] of [[-0.16, 0.06, 0, 0.3], [0.18, 0, 0, 2], [0, -0.08, 0.13, 4]]) S.add(new THREE.CylinderGeometry(0.26, 0.26, 0.15, 8, 1, false, 0, 1.2), '#ffc21f', c.x + x, TOP + 0.26 + y, c.z + z, 0, a, 0);
-    }
-    if (c.kind === R.SINK) { S.box(0.74, 0.03, 0.66, '#9fb3b8', c.x, TOP + 0.01, c.z); S.box(0.62, 0.03, 0.54, '#5fb6cf', c.x, TOP + 0.02, c.z); S.cyl(0.04, 0.04, 0.4, '#d8e0e2', c.x, TOP + 0.2, c.z + 0.4); S.cyl(0.035, 0.035, 0.28, '#d8e0e2', c.x, TOP + 0.4, c.z + 0.27, Math.PI / 2); }
-    if (c.kind === R.RACK) { S.box(0.8, 0.04, 0.7, '#8a5a36', c.x, TOP + 0.02, c.z); for (const x of [-0.36, 0.36]) S.box(0.04, 0.2, 0.7, '#8a5a36', c.x + x, TOP + 0.1, c.z); }
-    const g = new THREE.Group(); g.position.set(c.x, TOP, c.z); scene.add(g);
-    const board = new Model().box(0.8, 0.05, 0.62, '#d9a263', 0, 0.025, 0).box(0.8, 0.052, 0.05, '#b57d42', 0, 0.026, 0.28).box(0.05, 0.03, 0.3, '#dfe6ea', 0.3, 0.07, 0.02).box(0.06, 0.05, 0.14, '#4a2f22', 0.3, 0.07, 0.22).mesh(); board.visible = false; g.add(board);
-    const crate = i === R.TOMATO_AT ? tomatoCrate() : null, press = R.PRESSES.includes(i) ? makePress() : null; let sink = null; if (crate) g.add(crate); if (press) g.add(press.g);
-    if (c.kind === R.SINK) {
-      sink = { on: 0, water: new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.36, 8), new THREE.MeshBasicMaterial({ color: '#bfeaf7', transparent: true, opacity: 0.75 })) }; sink.water.position.set(0, 0.2, 0.13); g.add(sink.water);
-      sink.foam = Array.from({ length: 13 }, (_, k) => { const m = new THREE.Mesh(FOAM, FOAM_MAT), r = Math.sqrt(k / 13); m.position.set(Math.sin(k * 2.4) * 0.26 * r, 0.03, Math.cos(k * 2.4) * 0.22 * r); m.userData.r = 0.08 + (k * 7 % 5) * 0.015; g.add(m); return m; });
-    }
-    stationViews.push({ crate, press, sink, hit: 0, board, slot: slot(g, 0, 0, 0), stack: c.kind === R.RACK || c.kind === R.SINK ? Array.from({ length: 6 }, (_, k) => { const m = itemModel(c.kind === R.RACK ? R.PLATE : R.DIRTY, 1); m.position.set(c.kind === R.RACK ? 0 : (k % 2 - 0.5) * 0.12, 0.04 + k * 0.065, 0); m.visible = false; g.add(m); return m; }) : null, kind: c.kind });
-  }
   scene.add(F.mesh(false), S.mesh());
-  // tables
-  for (const t of R.TABLES) {
-    const M = new Model().cyl(0.07, 0.07, TOP - 0.08, '#6b3f26', 0, TOP / 2 - 0.04, 0).cyl(0.3, 0.34, 0.06, '#6b3f26', 0, 0.03, 0).box(1.05, 0.08, 1.05, '#fff8ea', 0, TOP - 0.04, 0).box(1.07, 0.05, 0.3, '#d8573c', 0, TOP - 0.022, 0);
-    for (const s of [-1, 1]) { const x = s * R.SEAT; M.box(0.5, 0.07, 0.5, '#a8643a', x, 0.42, 0); M.box(0.07, 0.5, 0.5, '#a8643a', x + s * 0.24, 0.68, 0); for (const a of [-0.2, 0.2]) for (const b of [-0.2, 0.2]) M.box(0.06, 0.4, 0.06, '#7c4526', x + a, 0.2, b); }
-    const g = new THREE.Group(); g.position.set(t.x, 0, t.z); g.add(M.mesh()); g.visible = false; scene.add(g);
-    tableViews.push({ g, in: 0, dishes: [[-0.27, 0.2], [0.27, 0.2], [-0.27, -0.24], [0.27, -0.24]].map(([x, z]) => slot(g, x, TOP, z, 0.95)) });
-  }
+  ghostBox = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.04, 0.94), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })); ghostBox.visible = false; scene.add(ghostBox);
   aimBox = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.05, 1.08), new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0.6, depthWrite: false })); aimBox.visible = false; scene.add(aimBox);
   guestViews = keyed({
     add: g => makeGuest(g.look), remove(m, g) { scene.remove(m); m.children[0].geometry.dispose(); dropTag('g' + g.id); },
@@ -292,21 +293,28 @@ function stepFlyers(dt) {
     f.m.position.set(f.a.x + (f.b.x - f.a.x) * f.t, TOP + 0.15 + Math.sin(f.t * Math.PI) * 0.7, f.a.z + (f.b.z - f.a.z) * f.t); f.m.rotation.x = f.t * TAU;
   }
 }
-let paidN = 0;
+let paidN = 0, warnId = -1, warnT = 0;
 function effect({ k, id, v }) {
-  sound(k === 'pick' || k === 'put' || k === 'add' ? '' : k); const c = id >= 0 && k !== 'upgrade' ? R.targetPos(id) : null;
-  if (k === 'chopped') { FX.pop(c.x, TOP + 0.3, c.z); stationViews[id].hit = 1.4; }
+  sound(k === 'pick' || k === 'put' || k === 'add' ? '' : k); const c = id >= 0 ? R.targetPos(id, game.state) : null, view = stationViews.get(id); if (id >= 0 && !c) return;
+  if (k === 'chopped') { FX.pop(c.x, TOP + 0.3, c.z); if (view) view.hit = 1.4; }
   if (k === 'serve') { FX.burst(c.x, TOP + 0.3, c.z, ['#ffc94a', '#ffffff', '#2fa866', '#e8562f'], 20, FX.BIT, 2.4, 0.075); FX.pop(c.x, TOP + 0.4, c.z, '#ffc94a', 1); }
-  if (k === 'washed') { const from = R.STATIONS.find(x => x.kind === R.SINK); fly(R.PLATE, from, c); FX.pop(from.x, TOP + 0.4, from.z, '#bfeaf7', 0.8); }
+  if (k === 'washed') { const rack = R.targetPos(v, game.state); if (rack) fly(R.PLATE, c, rack); FX.pop(c.x, TOP + 0.4, c.z, '#bfeaf7', 0.8); }
   if (k === 'add') FX.pop(c.x, TOP + 0.3, c.z, '#ffffff', 0.45);
   if (k === 'put') for (const d of [-1, 1]) FX.steam(c.x + d * 0.25, TOP + 0.05, c.z + 0.2, '#fff8ea', 0.4, 0.16, { vx: d * 0.6, vy: 0.12, life: 0.35 });
   if (k === 'bin') FX.burst(c.x, 0.9, c.z, ['#5b676b', '#8a5a2c'], 8);
-  if (k === 'press') { stationViews[id].press.vel = 9; FX.pressDown(c.x, c.z); }
+  if (k === 'press') { if (view?.press) view.press.vel = 9; FX.pressDown(c.x, c.z); }
   if (k === 'toasted') FX.toasted(c.x, c.z);
-  if (k === 'burnt') { stationViews[id].press.fire = 1.6; FX.burnt(c.x, c.z); }
+  if (k === 'burnt') { if (view?.press) view.press.fire = 1.6; FX.burnt(c.x, c.z); }
   if (k === 'paid') { const key = 'pay' + paidN++; const t = tag(key, c.x, 1.7, c.z, `+${+v || 0}`, 'pay'); t.keep = true; setTimeout(() => dropTag(key), 1300); }
   if (k === 'mad') { shake = calm ? 0 : 0.35; game.toast('A customer gave up and left. You lost a heart.', 2600); try { navigator.vibrate?.([60, 40, 60]); } catch {} }
-  if (k === 'upgrade') game.toast(`New: ${R.UPGRADES[id]?.name}`, 2600);
+  if (k === 'drop') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; FX.steam(c.x + Math.sin(a) * 0.4, 0.08, c.z + Math.cos(a) * 0.4, '#e9dcc0', 0.6, 0.26, { vx: Math.sin(a) * 1.3, vz: Math.cos(a) * 1.3, vy: 0.15, drag: 4, life: 0.5 }); } }
+  if (k === 'lift') FX.pop(c.x, 0.6, c.z, '#ffffff', 0.7);
+  if (k === 'turn') FX.pop(c.x, TOP + 0.2, c.z, '#ffc94a', 0.6);
+  if (k === 'say') { game.toast(v, 3200); warnId = id; warnT = 3; }
+  if (k === 'bought') game.toast(R.BLUEPRINTS[v].fx ? `${R.BLUEPRINTS[v].name}: ${R.BLUEPRINTS[v].text.toLowerCase()}` : `Bought: ${R.BLUEPRINTS[v].name}`);
+  if (k === 'researched') { FX.pop(c.x, TOP + 0.5, c.z, '#7fc4ff', 1); game.toast(`Upgraded to: ${R.BLUEPRINTS[v].name}`, 3000); }
+  if (k === 'card') game.toast(`New card: ${R.CARDS[v].name}`, 3000);
+  if (k === 'dayend') game.toast('Day done!', 2000);
 }
 
 // ================= Every frame =================
@@ -319,44 +327,54 @@ function draw(dt, api) {
     let m = chefs.get(p.id); if (!m) chefs.set(p.id, m = makeChef(p));
     const v = Math.hypot(p.drawX - m.lx, p.drawZ - m.lz) / Math.max(dt, 0.001); m.lx = p.drawX; m.lz = p.drawZ; m.step += Math.min(v, 6) * dt * 3.4;
     const go = Math.min(1, v / 2); m.g.position.set(p.drawX, Math.abs(Math.sin(m.step)) * 0.07 * go, p.drawZ);
-    const w = p.work ? R.targetPos(p.work - 1) : null, ry = w ? Math.atan2(w.x - p.drawX, w.z - p.drawZ) : p.ry; m.g.rotation.y += wrapAngle(ry - m.g.rotation.y) * Math.min(1, dt * 16); m.body.rotation.z = Math.sin(m.step) * 0.05 * go;
-    const b = w ? s.stations[p.work - 1] : null, board = b && b.kind === R.BOARD, wash = b && !board, hold = !!p.item, sw = Math.sin(m.step) * 0.6 * go; m.knife.visible = !!board; m.sponge.visible = !!wash;
+    const w = p.work ? R.targetPos(p.work - 1, s) : null, ry = w ? Math.atan2(w.x - p.drawX, w.z - p.drawZ) : p.ry; m.g.rotation.y += wrapAngle(ry - m.g.rotation.y) * Math.min(1, dt * 16); m.body.rotation.z = Math.sin(m.step) * 0.05 * go;
+    const b = w ? s.stations.find(b => b.id === p.work - 1) : null, board = !!b && !!R.CHOP[b.kind], wash = !!b && !!R.WASH[b.kind], study = !!b && b.kind === R.DESK, hold = !!p.item || study, sw = Math.sin(m.step) * 0.6 * go; m.knife.visible = !!board; m.sponge.visible = !!wash;
     m.body.rotation.x = 0; m.held.g.position.set(0, 0.62, 0.46); m.held.g.rotation.set(0, 0, 0); m.R.position.set(0.25, 0.66, 0.1);
     m.L.rotation.set(hold ? -0.05 : 0.9 + sw, hold ? 0.35 : 0, 0); m.R.rotation.set(hold ? -0.05 : 0.9 - sw, hold ? -0.35 : 0, 0);
     if (board) {                              // lift, then slam the knife down; every landing throws crumbs or juice
-      const was = m.beat % 1; m.beat += dt * 3.3; const t = m.beat % 1, lift = t < 0.62 ? Math.sin(t / 0.62 * Math.PI / 2) : Math.max(0, 1 - (t - 0.62) / 0.16);
+      const was = m.beat % 1; m.beat += dt * 3.3 * (R.CHOP[b.kind] > 1 ? 1.5 : 1); const t = m.beat % 1, lift = t < 0.62 ? Math.sin(t / 0.62 * Math.PI / 2) : Math.max(0, 1 - (t - 0.62) / 0.16);
       m.R.rotation.set(-0.15 - lift * 1.35, -0.25, 0); m.R.position.y = 0.7 + lift * 0.22; m.L.rotation.set(-0.15, 0.3, 0); m.body.rotation.x = 0.16 - lift * 0.2; m.g.position.y += lift * 0.05;
-      if (was < 0.78 && t >= 0.78) { const red = b.item === R.TOMATO; stationViews[b.id].hit = 1; FX.chopHit(w.x + 0.24 - b.prog * 0.5, w.z, red); sound(red ? 'squish' : 'slice'); }
+      if (was < 0.78 && t >= 0.78) { const red = b.item === R.TOMATO; const sv = stationViews.get(b.id); if (sv) sv.hit = 1; FX.chopHit(w.x + 0.24 - b.prog * 0.5, w.z, red); sound(red ? 'squish' : 'slice'); }
+    } else if (study) { if (FX.often(5, dt)) FX.emit({ x: w.x + FX.rr(-0.3, 0.3), y: TOP + 0.1, z: w.z + FX.rr(-0.2, 0.2), vy: 0.7, life: 0.9, s0: 0.1, s1: 0.04, c: '#7fc4ff', k: FX.STAR, vr: 2 });
     } else if (wash) {                        // scrub a plate in circles over the foam
       const a = m.scrub += dt * 11; m.held.g.position.set(-0.06, 1.12, 0.56); m.held.g.rotation.set(0.75, a * 0.25, 0); m.L.rotation.set(-0.35, 0.3, 0); m.R.position.set(0.16 + Math.sin(a) * 0.09, 1.14 + Math.cos(a) * 0.05, 0.2); m.R.rotation.set(0.1, -0.45, 0); m.body.rotation.z = Math.sin(a) * 0.05; m.body.rotation.x = 0.12;
       FX.scrub(p.drawX + Math.sin(ry) * 0.72, p.drawZ + Math.cos(ry) * 0.72, dt); if ((m.wet -= dt) <= 0) { m.wet = 0.29; sound('scrub'); }
     }
     if (wash) m.held.set(b.prog < 0.6 ? R.DIRTY : R.PLATE, 1, dt); else m.held.set(p.item, p.item & R.DIRTY ? p.n : 0, dt);
     const hot = p.item & R.TOASTIE, black = p.item & R.BURNT; if ((hot || black) && FX.often(5, dt)) FX.steam(p.drawX + Math.sin(ry) * 0.5, 0.95, p.drawZ + Math.cos(ry) * 0.5, hot ? '#ffffff' : '#3a3433', 0.45, 0.22);
+    if (p.carry !== m.load) { m.load = p.carry; if (m.box) m.g.remove(m.box); m.box = null; if (p.carry) { m.box = still(p.carry - 1); m.box.scale.setScalar(0.62); m.g.add(m.box); } }
+    if (m.box) { m.box.position.set(0, 1.5 + Math.sin(m.step) * 0.03, 0); m.box.rotation.y = -m.g.rotation.y + (p.carry - 1 === R.GRABBER ? [Math.PI, Math.PI / 2, 0, -Math.PI / 2][p.dir] : 0); m.L.rotation.set(-2.6, 0.2, 0); m.R.rotation.set(-2.6, -0.2, 0); }
+    if (s.phase === R.PREP && p.ready) tag('r' + p.id, p.drawX, 1.75, p.drawZ, '<div class="ic" style="font-weight:800;font-size:13px;color:#157a50">Ready</div>', 'bub');
     if (api.players.size > 1) { const t = tag('p' + p.id, p.drawX, p.drawZ > 6.7 ? 1.95 : -0.02, p.drawZ + (p.drawZ > 6.7 ? 0 : 0.4), '', 'nm'); if (t.name !== p.name) { t.name = p.name; t.in.textContent = p.name; t.html = ''; t.in.style.background = p.color; t.in.style.transform = 'translate(-50%,0)'; } }
   }
-  // stations
+  // stations: build, move or remove a model whenever the layout changes
+  for (const [id, v] of stationViews) if (s.stations.find(b => b.id === id)?.kind !== v.kind) { scene.remove(v.g); stationViews.delete(id); }
   for (const b of s.stations) {
-    const v = stationViews[b.id], c = R.STATIONS[b.id], isBoard = b.kind === R.BOARD, isPress = b.kind === R.PRESS, cutting = isBoard && R.PROCESS[b.item] && b.prog > 0;
-    v.board.visible = isBoard; if (v.crate) v.crate.visible = b.kind === R.TOMATOBOX; if (v.press) v.press.g.visible = isPress;
-    v.slot.g.position.y = isBoard ? 0.05 : isPress ? 0.21 : 0; v.slot.set(b.item, b.item & R.DIRTY ? b.n : 0, dt, cutting ? Math.min(6, 1 + Math.floor(b.prog * 6)) : 0);
-    if (v.hit > 0) {                           // the board and the food jump with every stroke
-      v.hit = Math.max(0, v.hit - dt * 8); const q = v.slot.scale; v.slot.g.scale.set(q * (1 + v.hit * 0.1), q * (1 - v.hit * 0.2), q * (1 + v.hit * 0.1)); v.board.position.y = v.hit * 0.035; v.board.rotation.z = v.hit * 0.03;
+    let v = stationViews.get(b.id); if (!v) stationViews.set(b.id, v = stationView(b, scene));
+    const c = { x: b.x + 0.5, z: b.z + 0.5 }, auto = R.AUTOCHOP[b.kind], isBoard = R.CHOP[b.kind] || auto, cutting = isBoard && R.PROCESS[b.item] && b.prog > 0, dist = Math.hypot(c.x - v.g.position.x, c.z - v.g.position.z);
+    v.drop = Math.max(0, v.drop - dt * 4); if (dist > 0.01) { v.g.position.x = c.x; v.g.position.z = c.z; v.drop = 0.6; } v.g.position.y = v.drop ** 2 * 0.5; const sq = Math.sin(Math.min(1, (1 - v.drop) * 1.4) * Math.PI) * (v.drop > 0 ? 0.08 : 0); v.g.scale.set(1 + sq, 1 - sq, 1 + sq);
+    if (b.kind === R.GRABBER) { const r = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][b.dir]; v.g.rotation.y += wrapAngle(r - v.g.rotation.y) * Math.min(1, dt * 14); v.slot.g.position.z = b.item ? -0.45 + Math.min(1, b.prog) * 0.9 : 0; }
+    v.slot.set(b.item, b.item & R.DIRTY ? b.n : 0, dt, cutting ? Math.min(6, 1 + Math.floor(b.prog * 6)) : 0);
+    if (auto) {                                // the machine's blade goes up and down by itself
+      const was = v.beat % 1; if (cutting) v.beat += dt * (auto > 0.6 ? 3.4 : 1.9); const t = v.beat % 1, lift = !cutting ? 0.9 : t < 0.7 ? t / 0.7 : Math.max(0, 1 - (t - 0.7) / 0.12); v.blade.position.y = TOP + 0.2 + lift * 0.22;
+      if (cutting && was < 0.82 && t >= 0.82) { const red = b.item === R.TOMATO; v.hit = 0.8; FX.chopHit(c.x + 0.24 - b.prog * 0.5, c.z, red); sound(red ? 'squish' : 'slice'); }
     }
-    if (isPress) drawPress(v.press, b, c, dt, now);
-    if (v.sink) {                              // foam rises while someone washes, and a little with the dishwasher
-      const k = v.sink, busy = [...api.players.values()].some(p => p.work === b.id + 1), auto = !busy && b.n > 0 && s.ups.some(u => u.n && R.UPGRADES[u.id].id === 'washer'); k.on += ((busy ? 1 : auto ? 0.55 : 0) - k.on) * Math.min(1, dt * (busy ? 7 : 2.5));
-      k.foam.forEach((m, i) => { m.visible = k.on > 0.03; m.scale.setScalar(Math.max(0.001, m.userData.r * k.on * (1 + 0.16 * Math.sin(now / 130 + i * 1.7)))); m.position.y = 0.03 + k.on * (0.04 + Math.min(3, b.n) * 0.055); });
-      k.water.visible = busy || auto; k.water.scale.x = k.water.scale.z = 1 + 0.18 * Math.sin(now / 37); if (k.water.visible && FX.often(12, dt)) FX.drip(c.x, TOP + 0.08, c.z + 0.13); if (auto && FX.often(5, dt)) FX.bubble(c.x + FX.rr(-0.25, 0.25), TOP + 0.1, c.z);
+    if (v.hit > 0) { v.hit = Math.max(0, v.hit - dt * 8); const q = v.slot.scale; v.slot.g.scale.set(q * (1 + v.hit * 0.1), q * (1 - v.hit * 0.2), q * (1 + v.hit * 0.1)); }
+    if (v.press) drawPress(v.press, b, c, dt, now);
+    if (v.sink) {                              // foam rises while someone washes, and a little in a dishwasher
+      const k = v.sink, busy = [...api.players.values()].some(p => p.work === b.id + 1), self = !busy && b.n > 0 && !!R.AUTOWASH[b.kind]; k.on += ((busy ? 1 : self ? 0.6 : 0) - k.on) * Math.min(1, dt * (busy ? 7 : 2.5));
+      k.foam.forEach((m, i) => { m.visible = k.on > 0.03; m.scale.setScalar(Math.max(0.001, m.userData.r * k.on * (1 + 0.16 * Math.sin(now / 130 + i * 1.7)))); m.position.y = TOP + 0.03 + k.on * (0.04 + Math.min(3, b.n) * 0.055); });
+      k.water.visible = busy || self; k.water.scale.x = k.water.scale.z = 1 + 0.18 * Math.sin(now / 37); if (k.water.visible && FX.often(12, dt)) FX.drip(c.x, TOP + 0.08, c.z - 0.13); if (self && FX.often(6, dt)) FX.bubble(c.x + FX.rr(-0.25, 0.25), TOP + 0.1, c.z); if (self) v.g.position.x += Math.sin(now / 21) * 0.006;
     }
-    v.stack?.forEach((m, i) => { m.visible = i < b.n; });
-    if (v.stack && b.n > 0) tag('n' + b.id, c.x + 0.36, TOP + 0.15, c.z + 0.6, `×${b.n}`, 'nm').in.style.background = '#17393a';
-    if (b.prog > 0) { const done = b.item === R.TOASTIE; tag('s' + b.id, c.x, c.z < 1 ? TOP + 0.72 : TOP - 0.12, c.z + (c.z < 1 ? 0 : 0.5), '<i></i>', done ? (b.prog > 0.55 ? 'prog warn' : 'prog hot') : 'prog').in.firstChild.style.width = (done ? 1 - b.prog : b.prog) * 100 + '%'; }
+    v.stack?.forEach((m, i) => { m.visible = s.phase !== R.PREP && i < b.n; });
+    if (v.stack && b.n > 0 && s.phase === R.DAY) tag('n' + b.id, c.x + 0.36, TOP + 0.15, c.z + 0.6, `×${b.n}`, 'nm').in.style.background = '#17393a';
+    if (b.prog > 0 && b.kind !== R.GRABBER) { const done = R.PRESSES[b.kind] && !R.TOAST[b.item]; if (!(done && b.kind === R.SAFEPRESS)) tag('s' + b.id, c.x, c.z < 1 ? TOP + 0.72 : TOP - 0.12, c.z + (c.z < 1 ? 0 : 0.5), '<i></i>', done ? (b.prog > 0.55 ? 'prog warn' : 'prog hot') : 'prog').in.firstChild.style.width = (done ? 1 - b.prog : b.prog) * 100 + '%'; }
   }
   // tables
+  for (const [id, v] of tableViews) if (s.tables.find(t => t.id === id)?.fancy !== v.fancy) { scene.remove(v.g); tableViews.delete(id); }
   for (const t of s.tables) {
-    const v = tableViews[t.id], c = R.TABLES[t.id], here = t.id < s.tableN; v.in += ((here ? 1 : 0) - v.in) * Math.min(1, dt * 7); v.g.visible = v.in > 0.02; v.g.scale.setScalar(Math.max(0.01, v.in));
-    if (!here) continue;
+    let v = tableViews.get(t.id); if (!v) tableViews.set(t.id, v = tableView(t, scene)); const c = { x: t.x + 0.5, z: t.z + 0.5 };
+    v.drop = Math.max(0, v.drop - dt * 4); if (Math.hypot(c.x - v.g.position.x, c.z - v.g.position.z) > 0.01) v.drop = 0.6; v.g.position.set(c.x, v.drop ** 2 * 0.5, c.z);
     const mine = s.wants.filter(w => w.t === t.id), done = mine.filter(w => w.done), clear = t.st === R.CLEAR;
     v.dishes.forEach((d, i) => { const it = clear ? (i < t.dirty ? R.DIRTY : 0) : i < done.length ? R.RECIPES[done[i].r].parts | R.PLATE : 0; d.set(it, it & R.DIRTY ? 1 : 0, dt); });
     const calling = t.st === R.ORDER; if (!calling && t.st !== R.FOOD) continue;
@@ -370,10 +388,12 @@ function draw(dt, api) {
     else if (g.pat > 0 && g.z > -0.6) bar(tag('g' + g.id, g.x, 1.5, g.z, `<div class="bar"><i></i></div>`, 'bub' + (g.pat < 0.25 ? ' hurry' : '')), g.pat);
   }
   // what I'm facing
-  aim = me && s.phase === R.DAY ? R.target(me, s) : -1; const plan = me ? R.grabPlan(me, aim, s) : null, wk = me ? R.workPlan(me, aim, s) : null;
-  aimBox.visible = aim >= 0 && !!(plan || wk); if (aimBox.visible) { const c = R.targetPos(aim); aimBox.position.set(c.x, TOP + 0.03, c.z); aimBox.material.opacity = 0.5 + 0.2 * Math.sin(now / 130); }
-  const doing = me?.work ? s.stations[me.work - 1]?.prog || 0 : -1, wb = $('work'); wb.classList.toggle('busy', doing >= 0); if (doing >= 0) { wb.style.setProperty('--p', doing.toFixed(3)); wb.classList.remove('idle'); }
-  button('grab', plan?.label || 'Pick up', !!plan, ICON.hand); button('work', wk || 'Chop', !!wk, wk === 'Wash' ? ICON.wash : ICON.knife);
+  aim = me && (s.phase === R.DAY || s.phase === R.PREP) ? R.target(me, s) : -1; const plan = me ? R.grabPlan(me, aim, s) : null, wk = me ? R.workPlan(me, aim, s) : null, prep = s.phase === R.PREP, spot = aim >= R.TILE;
+  warnT = Math.max(0, warnT - dt); const alarm = warnT > 0 && warnId >= 0 ? R.targetPos(warnId, s) : null, a = alarm || (aim >= 0 && !spot && (plan || wk) ? R.targetPos(aim, s) : null);
+  aimBox.visible = !!a; if (a) { aimBox.position.set(a.x, TOP + 0.03, a.z); aimBox.scale.x = 1; aimBox.material.color.set(alarm ? '#ff3b22' : '#fff3a8'); aimBox.material.opacity = alarm ? 0.5 + 0.4 * Math.sin(now / 70) : 0.5 + 0.2 * Math.sin(now / 130); }
+  ghostBox.visible = !!(prep && me?.carry && spot); if (ghostBox.visible) { const g = R.targetPos(aim, s); ghostBox.position.set(g.x, plan?.label === 'Swap' ? TOP + 0.05 : 0.04, g.z); ghostBox.scale.x = R.isTable(me.carry - 1) ? 3.1 : 1; ghostBox.material.color.set(plan ? '#4fe07a' : '#ff4a30'); }
+  const doing = me?.work ? s.stations.find(b => b.id === me.work - 1)?.prog || 0 : -1, wb = $('work'); wb.classList.toggle('busy', doing >= 0); if (doing >= 0) { wb.style.setProperty('--p', doing.toFixed(3)); wb.classList.remove('idle'); }
+  button('grab', plan?.label || 'Pick up', !!plan, ICON.hand); button('work', wk || (prep ? 'Turn' : 'Chop'), !!wk, prep ? ICON.turn : wk === 'Wash' ? ICON.wash : ICON.knife);
   FX.stepFx(dt); stepFlyers(dt);
   for (const [k, t] of tags) if (!t.seen) dropTag(k);
   shake = Math.max(0, shake - dt); const sx = Math.sin(now / 17) * shake * 0.3; camera.position.x += sx; renderer.render(scene, camera); camera.position.x -= sx;
@@ -402,21 +422,42 @@ function text(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
 function hud(api) {
   const s = api.state, key = `${s.hearts}`;
   if (key !== hudKey) { hudKey = key; $('hearts').innerHTML = '♥'.repeat(s.hearts) + (s.hearts < 3 ? `<i>${'♥'.repeat(3 - s.hearts)}</i>` : ''); $('hearts').setAttribute('aria-label', `${s.hearts} hearts left`); }
-  text('day', `Day ${s.day}`); text('money', `${s.money}`); text('togo', s.phase === R.DAY ? (s.toCome ? `${s.toCome} to come` : 'Last customers') : '');
-  document.body.classList.toggle('playing', s.phase === R.DAY); document.body.classList.toggle('over', s.phase === R.OVER);
+  text('day', `Day ${s.day}`); text('money', `${s.money}`); text('togo', s.phase === R.DAY ? (s.toCome ? `${s.toCome} to come` : 'Last customers') : s.phase === R.PREP ? 'Getting ready' : '');
+  document.body.classList.toggle('playing', s.phase === R.DAY || s.phase === R.PREP); document.body.classList.toggle('prepping', s.phase === R.PREP); prepBar(s, api); document.body.classList.toggle('over', s.phase === R.OVER);
   const fresh = R.RECIPES.findIndex(r => r.from === s.day), hint = $('recipe'); hint.hidden = !(s.phase === R.DAY && fresh >= 0);
   if (fresh >= 0 && hint.dish !== fresh) { hint.dish = fresh; hint.innerHTML = `<b>${fresh ? 'New: ' : ''}${R.RECIPES[fresh].name}:</b> ${R.RECIPES[fresh].how}`; }
   api.banner(s.phase === R.LOBBY ? { title: api.isHost ? 'Ready to open?' : 'Waiting for the host', text: api.isHost ? `Share code ${api.code} (1 to 4 players). Three hearts: each customer who gives up costs one.` : 'The host opens the restaurant when everyone is in.', button: api.isHost && 'Open the restaurant', onClick: () => R.startRun(api.state, api.players, FIRST_DAY) }
     : s.phase === R.OVER ? { title: `Closed on day ${s.day}`, text: `${s.served} dish${s.served === 1 ? '' : 'es'} served, ${s.money} coins earned.${api.isHost ? '' : '\nWaiting for the host to start again.'}`, button: api.isHost && 'Play again', onClick: () => R.startRun(api.state, api.players, FIRST_DAY) } : null);
-  const show = s.phase === R.PICK; $('pick').hidden = !show; if (!show) { pickKey = ''; return; }
-  const me = api.me, list = [...api.players.values()], d = s.day + 1;
-  $('pick').children[0].textContent = `Day ${s.day} done! Pick an upgrade`;
-  text2($('pick').children[1], `${me?.vote ? 'Most votes wins' : 'Tap a card to vote'} · ${Math.ceil(s.left)}s · Tomorrow: ${R.partiesOn(d, list.length)} groups${R.RECIPES.filter(r => r.from === d).map(r => ` · New dish: ${r.name}`).join('')}${d === R.T.doubleDay ? ' · Some people want two dishes' : ''}`);
-  const pk = JSON.stringify([s.offers, list.map(p => [p.id, p.vote]), s.ups]); if (pk === pickKey) return; pickKey = pk;
-  $('cards').replaceChildren(...s.offers.map((o, i) => {
-    const u = R.UPGRADES[o.id], b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'), v = document.createElement('div'); n.textContent = u.name; t.textContent = u.text; v.className = 'v';
-    for (const p of list) if (p.vote === i + 1) { const dot = document.createElement('i'); dot.style.background = p.color; dot.title = p.name; v.append(dot); }
-    b.append(n, t, v); b.classList.toggle('mine', me?.vote === i + 1); b.onclick = () => { sound('tap'); api.act('vote', i + 1); }; return b;
+  const show = s.phase === R.CARD; $('pick').hidden = !show; if (!show) { pickKey = ''; return; }
+  const me = api.me, list = [...api.players.values()];
+  $('pick').children[0].textContent = `Day ${s.day} done! Choose a card`;
+  text2($('pick').children[1], `${me?.vote ? 'Most votes wins' : 'It stays for the whole run. Tap to vote'} · ${Math.ceil(s.left)}s`);
+  const pk = JSON.stringify([s.choices, list.map(p => [p.id, p.vote])]); if (pk === pickKey) return; pickKey = pk;
+  $('cards').replaceChildren(...s.choices.map((o, i) => {
+    const c = R.CARDS[o.id], b = document.createElement('button'), el = (t, cls, x) => { const e = document.createElement(t); if (cls) e.className = cls; if (x) e.textContent = x; return e; }, pic = el('span'), v = el('div', 'v'); pic.innerHTML = c.dish ? ICON.dish[c.dish] : ICON.people;
+    for (const p of list) if (p.vote === i + 1) { const dot = el('i'); dot.style.background = p.color; dot.title = p.name; v.append(dot); }
+    b.append(el('em', '', c.dish ? 'New dish' : 'Customers'), pic, el('b', '', c.name), el('span', 'g', '▲ ' + c.good), el('span', 'r', '▼ ' + c.bad), v); b.classList.toggle('mine', me?.vote === i + 1); b.onclick = () => { sound('tap'); api.act('vote', i + 1); }; return b;
+  }));
+}
+// ================= Between days: shop and ready =================
+let shopKey = '', shopDay = 0;
+function openShop(on) { $('shop').hidden = !on; shopKey = ''; sound('tap'); }
+$('openShop').onclick = () => openShop(true); $('shop').querySelector('.x').onclick = () => openShop(false);
+$('go').onclick = () => { sound('tap'); game.act('ready', !game.me.ready); }; $('again').onclick = () => game.act('shop', { w: 'reroll' }); $('sell').onclick = () => game.act('shop', { w: 'sell' });
+function prepBar(s, api) {
+  const on = s.phase === R.PREP, me = api.me, list = [...api.players.values()], yes = list.filter(p => p.ready).length; $('prep').hidden = !on; if (!on) { $('shop').hidden = true; return; }
+  if (shopDay !== s.day) { shopDay = s.day; const fresh = R.RECIPES.find(r => r.from === s.day); game.toast(`${fresh ? `New dish: ${fresh.name}. ` : ''}Spend your coins and move anything you like, then press Ready.`, 6000); }
+  const key = `${me?.ready}|${yes}|${list.length}|${Math.ceil(s.left)}`, go = $('go'); if (go.key !== key) { go.key = key; go.classList.toggle('on', !!me?.ready); go.innerHTML = `${me?.ready ? 'Ready!' : `Start day ${s.day}`}<small>${s.left > 0 ? `Starting in ${Math.ceil(s.left)}s` : list.length > 1 ? `${yes} of ${list.length} ready` : 'when you are ready'}</small>`; }
+  if ($('shop').hidden) return;
+  const sk = JSON.stringify([s.offers, s.money, s.reroll, me?.carry, s.cards]); if (sk === shopKey) return; shopKey = sk;
+  text('purse', `Shop · ${s.money} coins`); text('again', `New blueprints · ${s.reroll}`); $('again').disabled = s.money < s.reroll;
+  $('sell').hidden = !me?.carry; if (me?.carry) { text('sell', `Sell ${R.nameOf(me.carry - 1).toLowerCase()} · +${R.sellPrice(me.carry)}`); $('sell').disabled = !R.canSell(s, me.carry); }
+  text('mine', `${s.cards.length ? 'Your cards: ' + s.cards.map(c => R.CARDS[c.id].name).join(', ') + '. ' : ''}Mark one blueprint to keep it for tomorrow${s.stations.some(b => b.kind === R.DESK) ? ', and upgrade it at your research desk' : ''}.`);
+  $('goods').replaceChildren(...s.offers.map((o, i) => {
+    const b = R.BLUEPRINTS[o.id], d = document.createElement('div'), full = !b.fx && me?.carry; d.className = (o.sold ? 'gone ' : '') + (b.rare ? 'up' : '');
+    d.innerHTML = `${b.fx ? `<span class="pic">${ICON[b.fx]}</span>` : `<img alt="" src="${photo(b.kind)}">`}<b></b><p></p><button class="buy"></button><button class="keep${o.kept ? ' on' : ''}" aria-label="Keep for tomorrow">${ICON.pin}</button>`;
+    d.children[1].textContent = b.name; d.children[2].textContent = b.text; const buy = d.children[3]; buy.textContent = o.sold ? 'Sold' : full ? 'Hands full' : `Buy · ${o.price}`; buy.disabled = o.sold || full || s.money < o.price;
+    buy.onclick = () => { api.act('shop', { w: 'buy', i }); if (!b.fx) openShop(false); }; d.children[4].hidden = o.sold; d.children[4].onclick = () => { sound('tap'); api.act('shop', { w: 'keep', i }); }; return d;
   }));
 }
 function text2(el, t) { if (el.textContent !== t) el.textContent = t; }

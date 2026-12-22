@@ -35,7 +35,8 @@ export function itemModel(item, n = 0, stage = 0) {      // stage: how far somet
     for (let k = 0; k < stage; k++) round(0.33 - k * 0.09, 0.11, 0.02, 0.15, 1);
   }
   const S = item & R.SLICED, C = item & R.CHEESE, T = item & R.CUT_TOMATO;
-  if (S && (C || T)) {
+  const toast = item & (R.TOASTIE | R.BURNT);
+  if (toast) ; else if (S && (C || T)) {
     slice(y); let h = y + 0.075;
     if (C) { M.box(0.42, 0.04, 0.4, '#ffc21f', 0, h + 0.018, 0.02, 0, 0.18, 0); h += 0.04; }
     if (T) { for (const [x, z] of [[-0.11, 0.13], [0.12, 0.13], [0.11, -0.09], [-0.12, -0.08]]) M.cyl(0.12, 0.12, 0.05, red, x, h + 0.022, z); h += 0.048; }
@@ -45,10 +46,11 @@ export function itemModel(item, n = 0, stage = 0) {      // stage: how far somet
     if (C) { const o = T ? -0.08 : 0; M.add(new THREE.CylinderGeometry(0.36, 0.36, 0.2, 10, 1, false, 0, 1.05), '#ffc21f', -0.12 + o, y + 0.1, -0.16); M.ball(0.045, '#e79a0c', 0.02 + o, y + 0.2, 0.05, 0, 0, 0, 1, 0.3, 1); M.ball(0.03, '#e79a0c', 0.09 + o, y + 0.2, -0.02, 0, 0, 0, 1, 0.3, 1); }
     if (T) { round(-0.1, y + 0.02, 0.06); round(0.09, y + 0.045, 0.02); round(-0.01, y + 0.07, -0.07); }
   }
-  if (item & (R.TOASTIE | R.BURNT)) {
+  if (toast) {
     const b = item & R.BURNT, a = b ? '#2a2322' : '#a85a1c', c = b ? '#1c1817' : '#e39a45', ooze = b ? '#4a3420' : '#ffb71a';
     slice(y, a, c); M.box(0.43, 0.05, 0.4, ooze, 0, y + 0.085, 0.01, 0, 0.1, 0); if (!b) for (const x of [-0.14, 0.05, 0.16]) M.box(0.05, 0.07, 0.03, ooze, x, y + 0.055, 0.2);
-    slice(y + 0.1, a, c); for (const x of [-0.11, 0, 0.11]) M.box(0.028, 0.012, 0.33, b ? '#0e0c0c' : '#6e3710', x, y + 0.178, 0, 0, 0.5, 0);
+    const up = T ? 0.045 : 0; if (T) for (const [x, z] of [[-0.11, 0.13], [0.12, 0.13], [0.11, -0.09], [-0.12, -0.08]]) M.cyl(0.12, 0.12, 0.05, red, x, y + 0.13, z);
+    slice(y + 0.1 + up, a, c); for (const x of [-0.11, 0, 0.11]) M.box(0.028, 0.012, 0.33, b ? '#0e0c0c' : '#6e3710', x, y + 0.178 + up, 0, 0, 0.5, 0);
   }
   m = M.mesh(); cache.set(key, m); return m.clone();
 }
@@ -61,10 +63,10 @@ export function slot(parent, x, y, z, scale = 1.25) {     // shows whatever item
   } };
 }
 // ---------- the sandwich press ----------
-export function makePress() {
-  const g = new THREE.Group(), base = new Model().box(0.88, 0.14, 0.76, '#c8402c', 0, 0.09, 0).box(0.74, 0.04, 0.6, '#30373b', 0, 0.17, 0); for (const x of [-0.24, -0.08, 0.08, 0.24]) base.box(0.05, 0.02, 0.56, '#4b555a', x, 0.195, 0);
+export function makePress(color = '#dd4e36') {
+  const g = new THREE.Group(), base = new Model().box(0.88, 0.14, 0.76, new THREE.Color(color).multiplyScalar(0.85), 0, 0.09, 0).box(0.74, 0.04, 0.6, '#30373b', 0, 0.17, 0); for (const x of [-0.24, -0.08, 0.08, 0.24]) base.box(0.05, 0.02, 0.56, '#4b555a', x, 0.195, 0);
   const lid = new THREE.Group(); lid.position.set(0, 0.2, -0.37);
-  lid.add(new Model().box(0.88, 0.13, 0.74, '#dd4e36', 0, 0.12, 0.37).box(0.74, 0.05, 0.6, '#30373b', 0, 0.035, 0.37).box(0.5, 0.05, 0.4, '#f0836e', 0, 0.19, 0.36).box(0.5, 0.06, 0.07, '#2b2f33', 0, 0.15, 0.84).box(0.06, 0.06, 0.12, '#2b2f33', -0.2, 0.15, 0.77).box(0.06, 0.06, 0.12, '#2b2f33', 0.2, 0.15, 0.77).mesh());
+  lid.add(new Model().box(0.88, 0.13, 0.74, color, 0, 0.12, 0.37).box(0.74, 0.05, 0.6, '#30373b', 0, 0.035, 0.37).box(0.5, 0.05, 0.4, new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.3), 0, 0.19, 0.36).box(0.5, 0.06, 0.07, '#2b2f33', 0, 0.15, 0.84).box(0.06, 0.06, 0.12, '#2b2f33', -0.2, 0.15, 0.77).box(0.06, 0.06, 0.12, '#2b2f33', 0.2, 0.15, 0.77).mesh());
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: '#555555' })); lamp.position.set(0.33, 0.1, 0.39); g.add(base.mesh(), lid, lamp);
   return { g, lid, lamp, ang: -1.25, vel: 0, fire: 0, beep: 0, hiss: 0 };
 }
