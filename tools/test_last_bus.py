@@ -1,0 +1,76 @@
+"""Plays Last Bus Home in four browsers in one room: python3 tools/test_last_bus.py [folder for screenshots]"""
+import asyncio, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import party
+from playwright.async_api import async_playwright
+G, OUT, failed = "last-bus", (sys.argv[1] if len(sys.argv) > 1 else "/tmp"), []
+def check(name, ok, info=""):
+    print("PASS" if ok else "FAIL", name, info)
+    if not ok: failed.append(name)
+ONE = "(o) => { const s = game.state; s.mobs = []; s.spawn = []; s.fight = true; s.wave = 0; const p = [...game.players.values()].find(p => p.name === o.who); p.x = s.cam; p.z = 2.5; p.face = 1; p.act = 0; p.inv = 0; p.sp = 100; p.hp = p.max; p.wpn = 0; const m = rules.spawn(s, o.kind || 0, 'R', 0, 1); m.x = p.x + (o.dx || .8); m.z = 2.5; m.enter = false; m.cd = 99; m.hp = m.max = o.hp || 500; m.tgt = p.id; m.tgtT = 99; m.think = 99; m.ox = o.dx || .8; m.oz = 0; window.foe = m; }"
+async def main():
+    srv = party.serve()
+    try:
+        async with async_playwright() as p:
+            b = await party.browser(p); pages = []
+            for i, n in enumerate(("Rishad", "Nivi", "Third", "Fourth")):
+                g = await party.page(b, G, n, size=(844, 390) if i < 3 else (1280, 720)); await g.wait_for_selector("#who button", timeout=30000); await g.click(f"#who button:nth-child({i + 1})"); pages.append(g)
+                if i == 0:
+                    check("lobby fits on a phone", await g.evaluate("() => { const o = document.querySelector('[data-lobby]'); return o.scrollHeight <= innerHeight && document.querySelector('[data-solo]').getBoundingClientRect().bottom < innerHeight }"))
+                    await g.click("[data-host]"); await g.wait_for_function("() => window.game?.role === 'host'", timeout=30000)
+                else: await g.fill("#pk-code", await pages[0].evaluate("() => game.code")); await g.click("[data-join]"); await g.wait_for_function("() => window.game?.role === 'client'", timeout=60000)
+            host, nivi, third, wide = pages; await asyncio.sleep(1)
+            check("everyone sees the same four fighters", all([await g.evaluate("() => [...game.players.values()].sort((a, b) => a.slot - b.slot).map(p => p.look).join()") == "0,1,2,3" for g in pages]))
+            check("invite buttons at the top left", await host.is_visible(".inv [data-copy] span"))
+            await host.click(".pk-banner button"); await nivi.wait_for_function("() => game.state.phase === 1", timeout=8000); check("host starts for everyone", True)
+            async def soon(g, js, t=5000):
+                try: await g.wait_for_function(js, timeout=t); return True
+                except Exception: return False
+            # a guest's own punches, daze, grab and throw, all through the network
+            await host.evaluate(ONE, {"who": "Nivi"}); await asyncio.sleep(.6)
+            for _ in range(10):
+                await nivi.keyboard.press("j"); await asyncio.sleep(.2)
+                if await host.evaluate("() => foe.act === rules.A.DAZED"): break
+            check("three punches daze an enemy", await host.evaluate("() => foe.act === rules.A.DAZED"), await host.evaluate("() => rules.ACT[foe.act]"))
+            await host.evaluate("() => { foe.at = -4 }"); await nivi.keyboard.down("d"); got = await soon(nivi, "() => rules.ACT[game.me.act] === 'HOLD'"); await nivi.keyboard.up("d"); check("walking into them grabs", got)
+            check("buttons say Knee and Throw", await soon(nivi, "() => document.querySelector('#bA span').textContent === 'Knee' && document.querySelector('#bH span').textContent === 'Throw'")); await nivi.screenshot(path=OUT + "/hold.png")
+            await host.evaluate("() => { const p = [...game.players.values()].find(p => p.name === 'Nivi'); if (p.held) p.at = -5 }")      # a hold ends after 2.4 s, and the picture above can take that long
+            await nivi.keyboard.press("k"); check("heavy throws them", await soon(host, "() => foe.act === rules.A.FLY || foe.act === rules.A.DOWN")); await nivi.screenshot(path=OUT + "/throw.png")
+            # levels: fixed abilities per fighter, and the finishing move decides the XP
+            await host.evaluate(ONE, {"who": "Rishad", "hp": 1}); x0 = await host.evaluate("() => game.me.xp"); await host.keyboard.press("j"); await soon(host, "() => foe.hp <= 0"); light = await host.evaluate("() => game.me.xp") - x0
+            await asyncio.sleep(.8); await host.evaluate(ONE, {"who": "Rishad", "hp": 1}); x0 = await host.evaluate("() => game.me.xp"); await host.keyboard.press("k"); await soon(host, "() => foe.hp <= 0"); heavy = await host.evaluate("() => game.me.xp") - x0
+            check("a heavy finish pays more XP", heavy > light > 0, f"{light} and {heavy}"); check("teammates share XP", await nivi.evaluate("() => game.me.xp") > 0)
+            await host.evaluate("() => { game.me.xp = rules.T.xp[1] - 1 }"); await asyncio.sleep(.8); hp0 = await host.evaluate("() => game.me.max"); await host.evaluate(ONE, {"who": "Rishad", "hp": 1}); await host.keyboard.press("j")
+            check("levelling up raises stats and teaches the next move", await soon(host, "() => game.me.lvl === 2 && rules.has(game.me, 'finish')") and await host.evaluate("() => game.me.max") > hp0 and "Straight Finish" in await host.inner_text("#learn")); await asyncio.sleep(.3); await host.screenshot(path=OUT + "/level.png")
+            # every special and every weapon hits
+            for g, n in zip(pages, ("Rishad", "Nivi", "Third", "Fourth")):
+                await host.evaluate(ONE, {"who": n}); await asyncio.sleep(.5); await g.keyboard.press("l"); check(f"special hits: {n}", await soon(host, "() => foe.hp < 500", 3000))
+            await host.evaluate(ONE, {"who": "Third"}); await host.evaluate("() => { const p = [...game.players.values()].find(p => p.name === 'Third'); p.wpn = 4; p.uses = 6 }"); await asyncio.sleep(.5); await third.keyboard.press("j"); check("weapon hits", await soon(host, "() => foe.hp < 490", 3000)); await asyncio.sleep(1.2); await third.keyboard.press("k"); check("weapon can be thrown", await soon(third, "() => game.me.wpn === 0"))
+            # each enemy's attack lands on someone who stands still
+            for kind, act, dx in ((0, "E_JAB", .8), (0, "E_BAT", 1), (1, "E_SLIDE", 3), (2, "E_THROW", 4), (3, "E_WHIP", 2), (4, "E_CROUCH", 2.5), (5, "E_REACH", 1), (5, "E_CHARGE", 3), (6, "B_SWEEP", 1.4), (6, "B_CROUCH", 3)):
+                await host.evaluate("() => { for (const p of game.players.values()) if (p.name !== 'Nivi') { p.x = game.state.cam - 5.5; p.z = .3; p.inv = 9 } }"); await host.evaluate(ONE, {"who": "Nivi", "kind": kind, "dx": dx}); await host.evaluate("(a) => { const p = [...game.players.values()].find(p => p.name === 'Nivi'); foe.face = -1; foe.act = rules.A[a]; foe.at = 0; foe.hitSet = new Map(); foe.did = false; foe.tgt = p.id; foe.tgtT = 9 }", act)
+                hurt = await soon(host, "() => { const p = [...game.players.values()].find(p => p.name === 'Nivi'); return p.hp < p.max }", 5000); check(f"enemy attack lands: {rulesname(kind)} {act}", hurt)
+                await host.evaluate("() => { game.state.mobs = []; game.state.shots = [] }"); await asyncio.sleep(1.3)
+            # falling, getting back up, losing and carrying on
+            t0 = await host.evaluate("() => { const p = game.me; game.state.fight = false; game.state.area = 0; p.act = rules.A.KO; p.hp = 0; p.out = .3; return game.state.tickets }"); check("a spare life brings you back", await soon(host, "() => game.me.act === 0 && game.me.hp > 0") and await host.evaluate("() => game.state.tickets") == t0 - 1)
+            await host.evaluate("() => { game.state.tickets = 0; for (const p of game.players.values()) { p.act = rules.A.KO; p.hp = 0; p.out = 1 } }"); check("everyone down ends the run", await soon(nivi, "() => game.state.phase === 3 && document.querySelector('.pk-banner h2').textContent === 'Missed the bus'")); await host.screenshot(path=OUT + "/over.png")
+            await host.click(".pk-banner button"); check("carry on with levels kept", await soon(host, "() => game.state.phase === 1 && game.me.lvl === 2 && game.me.hp > 0"))
+            # the boss
+            await host.evaluate("() => { const s = game.state; s.mobs = []; s.spawn = []; s.area = 7; s.fight = false; s.cam = 102.5; for (const p of game.players.values()) { p.x = 104; p.inv = 60 } }"); check("the Conductor steps off the bus", await soon(wide, "() => game.state.mobs.some(m => m.kind === 6) && document.querySelector('#foe.boss span')?.textContent === 'The Conductor'", 9000)); await asyncio.sleep(2.2); await wide.screenshot(path=OUT + "/boss.png")
+            info = await wide.evaluate("() => new Promise(r => requestAnimationFrame(() => r(performance.now())))")
+            await host.evaluate("() => { const m = game.state.mobs.find(m => m.kind === 6); m.hp = m.max * .6; m.inv = 0; m.act = 0 }"); check("he whistles for help", await soon(host, "() => game.state.mobs.length >= 3", 9000))
+            for _ in range(8):       # one real heavy hit finishes him
+                if await host.evaluate("() => { const s = game.state, m = s.mobs.find(m => m.kind === 6 && m.hp > 0); if (!m) return true; m.inv = 0; m.y = 0; m.hp = 1; m.act = 0; m.stop = 1; m.cd = 9; const p = game.me; p.x = m.x - 1; p.z = m.z; p.face = 1; p.act = 0; p.y = 0; p.runT = 0; return false }"): break
+                await host.keyboard.press("k"); await asyncio.sleep(.8)
+            won = await soon(nivi, "() => game.state.phase === 2 && !document.querySelector('#res').hidden", 40000); check("beating him clears the stage, with results", won); await nivi.screenshot(path=OUT + "/results.png")
+            await host.click("#res button"); check("play again starts from the beginning", await soon(nivi, "() => game.state.phase === 1 && game.state.area === 0 && game.me.lvl === 1 && document.querySelector('#res').hidden"))
+            await host.click(".pc.me"); check("tapping your bar lists your moves", await host.locator("#book li").count() == 6); await host.screenshot(path=OUT + "/moves.png"); await host.click("#book button")
+            await wide.context.close(); check("a player leaving doesn't stop the game", await soon(host, "() => game.players.size === 3", 25000))
+            # phone buttons
+            box = await host.evaluate("() => ['bA', 'bH', 'bJ', 'bS'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2] })"); check("buttons don't overlap", all(((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2) ** .5 > a[2] + c[2] - 4 for i, a in enumerate(box) for c in box[i + 1:]), str([[round(v) for v in a] for a in box]))
+            check("no page errors", not party.errors, str(party.errors[:3])); await b.close()
+    finally:
+        if srv: srv.terminate()
+    print("ALL PASSED" if not failed else f"{len(failed)} FAILED: {failed}"); sys.exit(bool(failed))
+def rulesname(k): return ("Skiver", "Skid", "Pitch", "Lash", "Hopper", "Bouncer", "Conductor")[k]
+asyncio.run(main())

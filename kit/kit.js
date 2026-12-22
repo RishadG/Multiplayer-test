@@ -299,7 +299,7 @@ export function createGame(def) {
       const quiet = now - lastRecv;
       ui.net(quiet > 2500 ? 'Connection lost. Trying again…' : `${ping ?? '–'} ms`, quiet > 2500);
       if (quiet > 15000) return endGame();
-    } else ui.net(alone ? 'Practice' : 'Hosting');
+    } else ui.net(alone ? cfg.soloName || 'Practice' : 'Hosting');
     cfg.frame?.(dt, api);
     requestAnimationFrame(frame);
   }

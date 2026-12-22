@@ -1,0 +1,45 @@
+// Hits, dust, rings, swooshes, flying bits and floating words. Everything is pooled, so nothing is created mid-fight.
+import * as THREE from 'three';
+import { soft, toon, paint } from './fighters.js';
+import { softDot } from './street.js';
+
+const draw = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const spiky = (x, n, k, r1, r2, off = 0) => { x.beginPath(); for (let i = 0; i < k * 2; i++) { const a = i / k * Math.PI + off, r = (i % 2 ? r2 : r1 * (.8 + .2 * Math.cos(i * 2.3))) * n / 2; x.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } x.closePath(); };
+export function makeFx(scene) {
+  const TEX = {
+    hit: draw(128, (x, n) => { spiky(x, n, 9, .98, .46); x.fillStyle = '#14132b'; x.fill(); spiky(x, n, 9, .86, .38); x.fillStyle = '#ffd23f'; x.fill(); spiky(x, n, 9, .55, .26, .2); x.fillStyle = '#fff'; x.fill(); }),
+    big: draw(128, (x, n) => { spiky(x, n, 11, 1, .54); x.fillStyle = '#14132b'; x.fill(); spiky(x, n, 11, .9, .46); x.fillStyle = '#ff5a2b'; x.fill(); spiky(x, n, 11, .68, .36, .15); x.fillStyle = '#ffd23f'; x.fill(); spiky(x, n, 9, .42, .22, .3); x.fillStyle = '#fff'; x.fill(); }),
+    ouch: draw(128, (x, n) => { spiky(x, n, 8, .98, .44); x.fillStyle = '#14132b'; x.fill(); spiky(x, n, 8, .84, .36); x.fillStyle = '#ff3b5c'; x.fill(); spiky(x, n, 8, .5, .22, .2); x.fillStyle = '#fff'; x.fill(); }),
+    puff: draw(64, (x, n) => { x.fillStyle = '#e8e4f4'; for (const [a, b, r] of [[.4, .55, .26], [.62, .5, .24], [.5, .36, .22]]) { x.beginPath(); x.arc(a * n, b * n, r * n, 0, 7); x.fill(); } }),
+    star: draw(64, (x, n) => { spiky(x, n, 5, .98, .42, -Math.PI / 2); x.fillStyle = '#14132b'; x.fill(); spiky(x, n, 5, .72, .32, -Math.PI / 2); x.fillStyle = '#ffd23f'; x.fill(); }),
+    plus: draw(64, (x, n) => { x.fillStyle = '#14132b'; x.fillRect(20, 6, 24, 52); x.fillRect(6, 20, 52, 24); x.fillStyle = '#7dff8a'; x.fillRect(25, 11, 14, 42); x.fillRect(11, 25, 42, 14); }), glow: softDot(),
+  };
+  const sprites = Array.from({ length: 70 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false })); s.visible = false; s.renderOrder = 5; scene.add(s); return s; }); let si = 0;
+  const put = (tex, x, y, z, o = {}) => { const s = sprites[si = (si + 1) % sprites.length], m = s.material; m.map = TEX[tex]; m.color.set(o.color ?? 0xffffff); m.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; m.rotation = o.rot ?? Math.random() * 6; m.opacity = 1; s.position.set(x, y, z); s.d = { t: 0, life: .22, s0: .5, s1: 1, vx: 0, vy: 0, g: 0, a: 1, ...o }; s.visible = true; s.scale.setScalar(s.d.s0); return s; };
+  const ringG = new THREE.RingGeometry(.86, 1, 40).rotateX(-Math.PI / 2), discG = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), flats = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 1; scene.add(m); return m; }); let fi = 0;
+  const flat = (x, z, o) => { const m = flats[fi = (fi + 1) % flats.length]; m.geometry = o.disc ? discG : ringG; m.position.set(x, .02, z); m.material.color.set(o.color); m.d = { t: 0, life: .35, r0: .2, r1: 1, a: .9, ...o }; m.scale.setScalar(m.d.r0); m.visible = true; };
+  const cresc = (() => { const n = 18, p = [], ix = []; for (let i = 0; i <= n; i++) { const a = i / n * 2.7 - 1.35, w = Math.sin(i / n * Math.PI) * .3; p.push(Math.cos(a), Math.sin(a), 0, Math.cos(a) * (1 - w), Math.sin(a) * (1 - w), 0); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; })();
+  const arcs = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(cresc, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.renderOrder = 4; scene.add(m); return m; }); let ai = 0;
+  const swoosh = (follow, way, o) => { const m = arcs[ai = (ai + 1) % arcs.length]; m.material.color.set(o.color ?? 0xffffff); m.d = { t: 0, life: .17, size: .8, y: 1, x: .35, tilt: 0, roll: 0, ...o, follow, way }; m.visible = true; m.rotation.order = 'YXZ'; };
+  const bitG = [0xb8803f, 0x5d7f8c, 0xd8322a, 0x4fae6a, 0xffd23f].map(c => paint(soft(.16, .1, .12, .3, 5), c)), bitM = toon(), bits = Array.from({ length: 44 }, () => { const m = new THREE.Mesh(bitG[0], bitM); m.visible = false; scene.add(m); return m; }); let bi = 0;
+  const scatter = (x, y, z, k, n, v = 1) => { for (let i = 0; i < n; i++) { const m = bits[bi = (bi + 1) % bits.length]; m.geometry = bitG[k]; m.position.set(x, y, z); m.d = { t: 0, vx: (Math.random() - .5) * 7 * v, vy: 2 + Math.random() * 5 * v, vz: (Math.random() - .3) * 3 * v }; m.scale.setScalar(.7 + Math.random()); m.visible = true; } };
+  const words = Array.from({ length: 16 }, () => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); s.visible = false; s.renderOrder = 7; s.c = c; scene.add(s); return s; }); let wi = 0;
+  const write = (s, text, color, size = 40) => { const x = s.c.getContext('2d'); x.clearRect(0, 0, 256, 64); x.font = `${size}px "LB Title", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 11; x.strokeStyle = '#14132b'; x.strokeText(text, 128, 34); x.fillStyle = color; x.fillText(text, 128, 34); s.material.map.needsUpdate = true; };
+  const say = (text, x, y, z, o = {}) => { const s = words[wi = (wi + 1) % words.length]; write(s, text, o.color || '#fff', o.px); s.position.set(x, y, z); s.d = { t: 0, life: .8, w: 1.7, vy: 1.1, ...o }; s.visible = true; s.material.opacity = 1; s.scale.set(s.d.w, s.d.w / 4, 1); };
+  const fx = {
+    shake: 0, put, flat, swoosh, scatter, say, write,
+    dust(x, z, n = 3, v = 1) { for (let i = 0; i < n; i++) put('puff', x + (Math.random() - .5) * .4, .12, z + .1, { life: .3 + Math.random() * .2, s0: .2, s1: .55 * v, vx: (i - (n - 1) / 2) * 1.6 * v, vy: .5, a: .75 }); },
+    hit(d) { const b = d.h, x = d.x, y = d.y, z = d.z + .3; put(b ? 'big' : 'hit', x, y, z, { s0: b ? .8 : .45, s1: b ? 1.6 : .95, life: b ? .2 : .13 }); for (let i = 0; i < (b ? 5 : 2); i++) put('glow', x, y, z, { add: 1, color: 0xffd060, s0: .22, s1: .05, vx: d.w * (2 + Math.random() * 6), vy: Math.random() * 6 - 1.5, g: 12, life: .32 }); fx.shake = Math.max(fx.shake, d.dead ? .16 : b ? .1 : .03); },
+    ouch(d) { put('ouch', d.x, d.y, d.z + .3, { s0: .6, s1: d.h ? 1.5 : 1, life: .17 }); fx.shake = Math.max(fx.shake, d.h ? .17 : .08); },
+    quake(d) { const c = d.foe ? 0xff5a5a : 0xffd23f; flat(d.x, d.z, { color: c, r1: d.r, life: .38 }); flat(d.x, d.z, { color: 0xffffff, r1: d.r * .75, life: .28 }); fx.dust(d.x, d.z, 7, 1.7); scatter(d.x, .1, d.z, 1, 5, .7); fx.shake = Math.max(fx.shake, .22); },
+    update(dt) {
+      for (const s of sprites) if (s.visible) { const d = s.d; if ((d.t += dt) >= d.life) { s.visible = false; continue; } const u = d.t / d.life, e = 1 - (1 - u) * (1 - u); d.vy -= d.g * dt; s.position.x += d.vx * dt; s.position.y += d.vy * dt; s.scale.setScalar(d.s0 + (d.s1 - d.s0) * e); s.material.opacity = d.a * Math.min(1, (1 - u) * 2.2); }
+      for (const m of flats) if (m.visible) { const d = m.d; if ((d.t += dt) >= d.life) { m.visible = false; continue; } const u = d.t / d.life; m.scale.setScalar(d.r0 + (d.r1 - d.r0) * (d.disc ? 1 : 1 - (1 - u) ** 3)); m.material.opacity = d.disc ? d.a * (.35 + .3 * Math.sin(d.t * 28)) : d.a * (1 - u); }
+      for (const m of arcs) if (m.visible) { const d = m.d; if ((d.t += dt) >= d.life) { m.visible = false; continue; } const u = d.t / d.life, q = d.follow; m.position.set(q.x + d.x * d.way, q.y + d.y, q.z + .12); m.rotation.set(d.tilt, d.way > 0 ? 0 : Math.PI, d.roll + (.5 - u) * (d.turn ?? 1.6)); m.scale.setScalar(d.size * (.75 + .35 * u)); m.material.opacity = .85 * (1 - u); }
+      for (const m of bits) if (m.visible) { const d = m.d; if ((d.t += dt) > 1.1) { m.visible = false; continue; } d.vy -= 18 * dt; m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt; if (m.position.y < .06) { m.position.y = .06; d.vy *= -.4; d.vx *= .6; d.vz *= .6; } m.rotation.x += dt * 9; m.rotation.z += dt * 7; if (d.t > .8) m.scale.multiplyScalar(.88); }
+      for (const s of words) if (s.visible) { const d = s.d; if ((d.t += dt) >= d.life) { s.visible = false; continue; } const u = d.t / d.life, k = d.w * (u < .15 ? .6 + u * 3.4 : 1.1 - Math.min(.1, (u - .15))); s.position.y += d.vy * dt * (1 - u); s.scale.set(k, k / 4, 1); s.material.opacity = Math.min(1, (1 - u) * 3); }
+      fx.shake *= Math.exp(-dt * 9);
+    },
+  };
+  return fx;
+}

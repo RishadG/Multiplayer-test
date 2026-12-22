@@ -1,0 +1,30 @@
+# Last Bus Home
+
+One-stage demo: eight areas from Corner Street to the Bus Depot, six enemy types and a boss.
+
+## Files
+
+- `rules.js`: everything that decides the game. `T` holds the tuning numbers, `FIGHTERS` the four characters and what they learn at levels 2 to 6, `MOBS` the enemies, `AREAS` the waves, `LAYOUT` the crates, `MOVES` the timing, reach and damage of every attack.
+- `fighters.js`: character models and poses. `street.js`: the stage. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
+
+## Where the ideas come from
+
+| Idea | From | Here |
+|---|---|---|
+| Stronger finishing moves give more XP | Mighty Final Fight | Light 1x, heavy, special and weapon 1.5x, throw 2x, Pile Driver 3x |
+| Levels raise health and attack and unlock moves, up to level 6 | Mighty Final Fight | Fixed to each fighter |
+| Moves unlock one at a time; an elbow for people behind you | Double Dragon (NES) | One new move per level; Jo's Back Elbow |
+| Several hits stagger an enemy, who can then be grabbed | Double Dragon | Three punches daze; walk in to grab, knee or throw |
+| Enemies drop their weapons | Double Dragon | Bats and bus stop signs, which break |
+| Light, heavy, jump and special buttons; special meter | River City Girls | Same four buttons |
+| Special without meter costs health you can win back | Streets of Rage 4 | Pale part of the health bar |
+
+Changed on purpose: teammates share 70% of the XP so nobody falls behind, there are no purchases, and every fighter has a special from the start.
+
+## Adding to it
+
+- **New area:** add `{ x, waves }` to `AREAS`, at least 11 m after the last one, and build the street there in `street.js`.
+- **New enemy:** add it to `MOB` and `MOBS`, a look `m7` and size in `fighters.js`, attacks in `MOVES`, and when to use them in `think`.
+- Raise `version` in `index.html` after changing `sync` or the rules.
+
+Fonts: Dela Gothic One and Barlow Condensed, both under the SIL Open Font License.

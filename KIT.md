@@ -87,7 +87,7 @@ Android and computers go full screen from a tap. Safari on iPhone never allows i
 
 ### Practice mode
 
-Set `practice: 'Practice (learn to play)'` and the start screen gets a button with that text. It starts the same game on one device, with no room, no code and no internet needed for the connection. `api.solo` is true, and the top left shows **Leave** in place of the code. In `start(api)`, begin your lesson if `api.solo`.
+Set `practice: 'Practice (learn to play)'` and the start screen gets a button with that text. `soloName: 'Solo'` changes the word shown at the top right. It starts the same game on one device, with no room, no code and no internet needed for the connection. `api.solo` is true, and the top left shows **Leave** in place of the code. In `start(api)`, begin your lesson if `api.solo`.
 
 - Make failing impossible: a flag in the state that stops timers and losses works well (`startPractice` in Short Order's rules).
 - Work out each hint from the state as it is now, not from a fixed script. `games/short-order/practice.js` does this, and `tools/test_practice.mjs` checks that a player who does random things first can still finish.
