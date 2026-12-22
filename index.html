@@ -245,7 +245,7 @@ const D = {
   runner: 0.22, runnerW: 0.015, runnerMax: 0.45,   // share of runners (from wave 2)
   brute: 0.05, bruteW: 0.012, bruteMax: 0.22,      // share of brutes (from wave 4)
   special: 0.04, specialW: 0.006, specialMax: 0.09,    // share of each special type once it has appeared
-  bomber: 5, leaper: 6, toxic: 7, splitter: 8,  // the wave each special type first appears in
+  bomber: 5, leaper: 11, toxic: 15, splitter: 21,  // the wave each special type first appears in: something new every 5 waves, with bosses on 10, 20, 30
   blastR: 2.7, blastDmg: 22, blastZ: 5,         // bomber explosion: radius, damage to players, damage to zombies (times their health multiplier)
   crush: 8, poison: 6, bossTeam: 0.9, bossSpawn: 0.3,     // poison per tick, how boss health grows with players, other zombies during a boss fight
   xp: 5, xpL: 2.6, xpL2: 0.3,                   // XP for the next level: base, + per level, + per level squared
@@ -3255,7 +3255,7 @@ function hud(now, V) {
   });
   $('list').replaceChildren(...rows);
 
-  if (V.phase === 'play' && V.wave > lastWave) waveToastUntil = now + (WAVE_NEWS[V.wave] ? 3200 : 2200);
+  if (V.phase === 'play' && V.wave > lastWave && !V.arena) waveToastUntil = Math.max(now, sayT.until) + (WAVE_NEWS[V.wave] ? 3200 : 2200);
   if (V.phase === 'play' || V.phase === 'lobby') lastWave = V.phase === 'play' ? V.wave : 1;
   let title = '', text = '', showStart = false;
   if (V.phase === 'lobby') {
