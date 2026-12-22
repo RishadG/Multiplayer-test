@@ -11,7 +11,16 @@ async def main():
     srv = party.serve()
     try:
         async with async_playwright() as p:
-            b = await party.browser(p); host = await party.host(b, G, "Rishad"); nivi = await party.join(b, G, host, "Nivi"); await asyncio.sleep(.6)
+            b = await party.browser(p); host = await party.page(b, G, "Rishad"); nivi = await party.page(b, G, "Nivi")
+            for pg, n in ((host, 3), (nivi, 8)): await pg.click(f"#pets button:nth-child({n})")
+            check("lobby shows the chosen chef", await nivi.inner_text("#pet figcaption") == "Shiba")
+            await nivi.wait_for_function("() => document.querySelectorAll('#pets img').length === 12", timeout=30000)
+            box = await nivi.evaluate("() => { const o = document.querySelector('[data-lobby]'), j = document.querySelector('[data-join]').getBoundingClientRect(); return o.scrollHeight <= innerHeight && j.bottom < innerHeight && j.right < innerWidth }")
+            check("lobby fits on a phone without scrolling", box)
+            await host.click("[data-host]"); await host.wait_for_function("() => window.game?.role === 'host'", timeout=30000)
+            await nivi.fill("#pk-code", await host.evaluate("() => game.code")); await nivi.click("[data-join]"); await nivi.wait_for_function("() => window.game?.role === 'client'", timeout=40000); await asyncio.sleep(.6)
+            looks = "() => [...game.players.values()].sort((a, b) => a.slot - b.slot).map(p => p.look)"
+            check("both screens show the same chefs", await host.evaluate(looks) == [2, 7] and await nivi.evaluate(looks) == [2, 7], str(await nivi.evaluate(looks)))
             await host.click(".pk-banner button"); await asyncio.sleep(.5)
             check("day 1 opens on the guest", await nivi.evaluate("() => game.state.phase === 1 && game.state.day === 1 && !document.querySelector('#grab').hidden"))
             quiet = "() => { const s = game.state; s.arrive = s.arrive.map(() => 1e9) }"
@@ -27,6 +36,14 @@ async def main():
             async def place(x, z, ry):
                 await host.evaluate("([x, z, ry]) => { Object.assign([...game.players.values()][1], { x, z, ry }) }", [x, z, ry]); await follow()
             async def label(i="grab"): return (await nivi.inner_text(f"#{i} span")).strip()
+            async def says(want, i="grab"):               # allows a slow screen two seconds to catch up
+                for _ in range(20):
+                    if await label(i) == want: return True
+                    await asyncio.sleep(.1)
+                return False
+            async def soon(js):
+                try: await nivi.wait_for_function(js, timeout=2000); return True
+                except Exception: return False
             async def tap(i="grab"): await nivi.click(f"#{i}"); await asyncio.sleep(.4)
             item = "() => game.me.item"
             await host.wait_for_function("() => game.state.tables.some(t => t.st === 2)", timeout=30000); t = await host.evaluate("() => game.state.tables.find(t => t.st === 2).id")
@@ -35,14 +52,14 @@ async def main():
             check("order taken", await nivi.evaluate("(t) => game.state.tables[t].st === 3 && game.state.wants.length === 1", t))
             await stand(1); await tap(); check("took bread", await nivi.evaluate(item) == 1)
             await stand(3); await tap(); check("bread is on the board", await nivi.evaluate("() => game.state.stations.some(b => b.kind === 3 && b.item === 1)")); check("process button says Chop", await label("work") == "Chop")
-            await tap("work"); check("chopping shows progress", await nivi.evaluate("() => game.me.work > 0 && game.state.stations.some(b => b.prog > 0)")); await nivi.screenshot(path="/tmp/chop.png")
+            await tap("work"); check("chopping shows progress", await soon("() => game.me.work > 0 && game.state.stations.some(b => b.prog > 0)")); await nivi.screenshot(path="/tmp/chop.png")
             await host.wait_for_function("() => game.state.stations.some(b => b.kind === 3 && b.item === 2)", timeout=8000)
             await asyncio.sleep(.2); await tap(); await stand(2); check("can add cheese in the hand", await label() == "Add cheese", await label()); await tap()
             await stand(5); check("can plate from the rack", await label() == "Plate it", await label()); await tap(); check("sandwich is ready", await nivi.evaluate(item) == 262)
             m0 = await host.evaluate("() => game.state.money"); await stand(100 + t); check("button says Serve", await label() == "Serve"); await tap(); check("served, customer eats", await nivi.evaluate("(t) => game.state.tables[t].st === 4 && game.state.served === 1", t)); await nivi.screenshot(path="/tmp/eat.png")
             await host.evaluate("() => { const s = game.state; s.toCome = 5; s.arrive = [1e9, 1e9, 1e9, 1e9, 1e9] }")
             await host.wait_for_function("(t) => game.state.tables[t].st === 5", arg=t, timeout=20000); check("paid, dirty plate left", await host.evaluate("() => game.state.money") > m0, await host.evaluate("() => game.state.money"))
-            check("button says Clear", await label() == "Clear", await label()); await tap(); check("table is free again", await nivi.evaluate("(t) => game.state.tables[t].st === 0", t) and await nivi.evaluate(item) == 512)
+            check("button says Clear", await says("Clear"), await label()); await tap(); check("table is free again", await nivi.evaluate("(t) => game.state.tables[t].st === 0", t) and await nivi.evaluate(item) == 512)
             plates = "() => game.state.stations.find(b => b.kind === 5).n"; n0 = await nivi.evaluate(plates)
             await stand(4); await tap(); check("process button says Wash", await label("work") == "Wash", await label("work")); await tap("work")
             await host.wait_for_function("(n) => game.state.stations.find(b => b.kind === 5).n === n + 1", arg=n0, timeout=9000); check("plate is clean again", True)
@@ -54,7 +71,7 @@ async def main():
             await host.evaluate("() => { [...game.players.values()][1].item = 262 }"); await asyncio.sleep(.2); await stand(3); check("tomato goes onto a plated sandwich", await label() == "Plate it", await label()); await tap(); check("tomato sandwich is ready", await nivi.evaluate("() => rules.recipeOf(game.me.item) === 1"), await nivi.evaluate(item))
             serve = "() => { const s = game.state; s.tables[0].st = 3; s.parties = [{ members: [], table: 0, st: 'seated', bill: 0, eat: 0, dishes: [], pat: 50, max: 50 }]; s.wants = [{ id: 9, t: 0, r: 2, done: false }] }"
             await host.evaluate(serve); await stand(100); check("wrong dish can't be served", await nivi.evaluate("() => rules.grabPlan(game.me, 100, game.state)") is None)
-            await host.evaluate("() => { game.state.wants[0].r = 1 }"); await asyncio.sleep(.2); check("right dish can", await label() == "Serve", await label()); await tap(); check("tomato sandwich served", await nivi.evaluate("() => game.state.wants[0].done"))
+            await host.evaluate("() => { game.state.wants[0].r = 1 }"); await asyncio.sleep(.2); check("right dish can", await says("Serve"), await label()); await tap(); check("tomato sandwich served", await nivi.evaluate("() => game.state.wants[0].done"))
             await host.evaluate("() => { game.state.parties = []; game.state.wants = []; [...game.players.values()][1].item = 6 }"); await stand(8); check("button says Toast it", await label() == "Toast it", await label()); await tap()
             check("nothing to take while it toasts", await nivi.evaluate("() => game.state.stations[5].item === 6 && rules.grabPlan(game.me, 5, game.state) === null")); await host.wait_for_function("() => game.state.stations[5].item === 32", timeout=12000); await asyncio.sleep(.3)
             await tap(); check("toastie taken out", await nivi.evaluate(item) == 32); await stand(5); await tap(); check("toastie is ready to serve", await nivi.evaluate("() => rules.recipeOf(game.me.item) === 2"))

@@ -13,6 +13,7 @@ One device hosts and the others join with a 6-digit code. No server and no build
 - `games/short-order/rules.js`: every rule and number in Short Order. Tuning values are in `T` at the top, food in `RECIPES`, the shop in `BLUEPRINTS`, cards in `CARDS`, and the starting layout in `START`.
 - `games/short-order/index.html`: Short Order's screen, animation, buttons and sound.
 - `games/short-order/food.js` and `furniture.js`: models for food and for everything you can place. `fx.js`: particles such as crumbs, bubbles, steam and smoke.
+- `games/short-order/animals.js`: the twelve cat and dog chefs. `picker.js` is the lobby screen where players choose one.
 - Add `?day=5` to the address before hosting to start Short Order just before a later day, with coins to spend.
 - `kit/kit.js`: the shared multiplayer code used by Short Order. See [KIT.md](KIT.md).
 - `tools/`: tests. Run `npm install` in that folder first.

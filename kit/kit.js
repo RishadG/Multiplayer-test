@@ -128,7 +128,7 @@ export function createGame(def) {
   // ---------- messages ----------
   const send = (c, m) => { if (c?.open) try { c.send(m instanceof ArrayBuffer ? m : JSON.stringify(m)); } catch {} };
   const repeat = f => { for (const ms of [0, 120, 350, 800]) setTimeout(f, ms); };   // the channel is fast but can lose messages
-  const sendRoster = () => { const m = { t: 'r', p: [...players.values()].map(p => [p.slot, p.id, p.name]) }; for (const c of conns.values()) send(c, m); };
+  const sendRoster = () => { const m = { t: 'r', p: [...players.values()].map(p => [p.slot, p.id, p.name, p.look]) }; for (const c of conns.values()) send(c, m); };
   function peerOptions() {
     const o = { debug: 1 };
     if (q.get('peerHost')) Object.assign(o, { host: q.get('peerHost'), port: +(q.get('peerPort') || 443), path: q.get('peerPath') || '/', secure: q.get('secure') !== '0' });
@@ -139,8 +139,9 @@ export function createGame(def) {
     : e.type === 'browser-incompatible' ? "This browser doesn't support WebRTC." : e.message || String(e);
 
   // ---------- host ----------
-  function addPlayer(id, name, slot) {
-    const p = { id, name, slot, color: COLORS[slot % COLORS.length], x: 0, z: 0, ry: 0, drawX: 0, drawZ: 0, input: { x: 0, z: 0 }, seenAt: performance.now(), seenAct: new Set() };
+  const cleanLook = n => Number.isInteger(n) && n >= 0 && n < 256 ? n : 0;       // guests can send anything
+  function addPlayer(id, name, slot, look) {
+    const p = { id, name, slot, look: cleanLook(look), color: COLORS[slot % COLORS.length], x: 0, z: 0, ry: 0, drawX: 0, drawZ: 0, input: { x: 0, z: 0 }, seenAt: performance.now(), seenAct: new Set() };
     cfg.newPlayer?.(p, api);
     p.drawX = p.x; p.drawZ = p.z;
     players.set(id, p); return p;
@@ -158,7 +159,7 @@ export function createGame(def) {
       if (role) return;                  // reconnected to the matchmaking server
       role = 'host'; myId = id; state = cfg.state?.() ?? {};
       cfg.setup?.(api);
-      addPlayer(id, ui.name(), 0);
+      addPlayer(id, ui.name(), 0, cfg.look?.());
       peer.on('connection', onGuest);
       tickAt = performance.now();
       setInterval(hostTick, 1000 / cfg.tickRate);
@@ -177,7 +178,7 @@ export function createGame(def) {
     conn.on('open', () => {
       if (players.size >= cfg.maxPlayers) { repeat(() => send(conn, { t: 'full' })); setTimeout(() => conn.close(), 1500); return; }
       const used = new Set([...players.values()].map(p => p.slot)); let slot = 0; while (used.has(slot)) slot++;
-      conns.set(conn.peer, conn); addPlayer(conn.peer, String(conn.metadata?.name || 'Player').slice(0, 12), slot); sendRoster();
+      conns.set(conn.peer, conn); addPlayer(conn.peer, String(conn.metadata?.name || 'Player').slice(0, 12), slot, conn.metadata?.look); sendRoster();
     });
     conn.on('data', d => {
       const p = players.get(conn.peer); if (!p || typeof d !== 'string') return;
@@ -215,7 +216,7 @@ export function createGame(def) {
     peer.on('open', id => {
       if (hostConn) return;
       myId = id; code = c;
-      hostConn = peer.connect(prefix + c, { reliable: false, serialization: 'raw', metadata: { name: ui.name() } });
+      hostConn = peer.connect(prefix + c, { reliable: false, serialization: 'raw', metadata: { name: ui.name(), look: cleanLook(cfg.look?.()) } });
       hostConn.on('open', () => {
         ui.status('Joining…');
         setInterval(() => send(hostConn, { t: 'i', x: +input.x.toFixed(2), z: +input.z.toFixed(2) }), 66);
@@ -237,10 +238,10 @@ export function createGame(def) {
     else if (m.t === 'e') { if (started && !seenEv.has(m.n)) { seenEv.add(m.n); if (seenEv.size > 300) seenEv.delete(seenEv.values().next().value); cfg.events[m.k]?.(m.d, api); } }
     else if (m.t === 'r') {
       slots.clear(); const ids = new Set();
-      for (const [slot, id, name] of m.p) {
+      for (const [slot, id, name, look] of m.p) {
         slots.set(slot, id); ids.add(id);
         if (!players.has(id)) players.set(id, { id, x: 0, z: 0, ry: 0, drawX: 0, drawZ: 0, known: false, input: { x: 0, z: 0 } });
-        Object.assign(players.get(id), { slot, name, color: COLORS[slot % COLORS.length] });
+        Object.assign(players.get(id), { slot, name, look, color: COLORS[slot % COLORS.length] });
       }
       for (const [id, p] of [...players]) if (!ids.has(id)) { players.delete(id); cfg.playerLeft?.(p, api); }
     }
@@ -340,7 +341,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
 <div class="pk-touch" hidden></div><div class="pk-stick" hidden><i></i></div>
 <div class="pk-top" hidden><div class="pk-chip">Room <b></b><button data-copy>Copy link</button></div><div class="pk-chip"><span class="pk-net"></span><button data-fs aria-label="Full screen">⛶</button></div></div>
 <div class="pk-banner" hidden><h2></h2><p></p><button class="main"></button></div><div class="pk-toast" role="status" hidden></div>
-<div class="pk-over" data-lobby><div class="pk-card"><div class="pk-title"><h1></h1><p data-tag></p></div><div class="pk-form">
+<div class="pk-over" data-lobby><div class="pk-card"><div class="pk-title"><h1></h1><p data-tag></p><div data-extra></div></div><div class="pk-form">
 <label for="pk-name">Your name</label><input id="pk-name" maxlength="12" placeholder="Player" autocomplete="off"><button class="main" data-host style="margin-top:14px">Host a game</button>
 <div class="pk-or">or join one</div><div class="pk-row"><input class="pk-code" id="pk-code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" aria-label="6-digit room code"><button data-join>Join</button></div>
 <p class="pk-status" role="status"></p></div></div></div>
@@ -348,7 +349,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
 <div class="pk-over" data-notice hidden><div class="pk-card"><h1></h1><p></p><button class="main">Back to lobby</button></div></div>`;
   document.body.append(root);
   const $ = s => root.querySelector(s), nameEl = $('#pk-name'), codeEl = $('#pk-code'), statusEl = $('.pk-status');
-  $('[data-lobby] h1').textContent = cfg.title || cfg.id; $('[data-tag]').textContent = cfg.tagline || '';
+  $('[data-lobby] h1').textContent = cfg.title || cfg.id; $('[data-tag]').textContent = cfg.tagline || ''; cfg.lobby?.($('[data-extra]'));
   try { nameEl.value = localStorage.getItem('pk-name') || ''; } catch {}
   const linked = new URLSearchParams(location.search).get('code'); if (/^\d{6}$/.test(linked || '')) codeEl.value = linked;
   codeEl.oninput = () => { codeEl.value = codeEl.value.replace(/\D/g, '').slice(0, 6); };
@@ -394,7 +395,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
     name() { const n = (nameEl.value.trim() || 'Player').slice(0, 12); try { localStorage.setItem('pk-name', n); } catch {} return n; },
     code: () => codeEl.value,
     status(t, bad) { statusEl.textContent = t; statusEl.classList.toggle('bad', !!bad); },
-    busy(b) { $('[data-host]').disabled = $('[data-join]').disabled = b; },
+    busy(b) { $('[data-host]').disabled = $('[data-join]').disabled = b; $('[data-extra]').inert = b; },
     onHost(f) { $('[data-host]').onclick = () => { enterFS(); f(); }; },
     onJoin(f) { $('[data-join]').onclick = () => { enterFS(); f(); }; codeEl.onkeydown = e => { if (e.key === 'Enter') { enterFS(); f(); } }; },
     enter(c) { roomCode = c; $('[data-lobby]').hidden = true; $('.pk-top').hidden = touch.hidden = false; $('.pk-chip b').textContent = `${c.slice(0, 3)} ${c.slice(3)}`; document.activeElement?.blur(); },

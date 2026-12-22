@@ -52,6 +52,14 @@ body.prepping .pk-toast{top:auto;bottom:74px;font-size:14px;text-align:center;ma
 #goods .buy{width:100%;height:42px;background:#1f9d6b;font-size:17px}#goods .buy:disabled{background:#b9b09c}#goods .keep{position:absolute;right:4px;top:4px;width:40px;height:40px;background:#e5dcc6;color:#8a7f68;display:grid;place-items:center;border-radius:10px;padding:0}#goods .keep.on{background:#2f6fae;color:#fff}#goods .keep svg{width:20px;height:20px}
 #goods>div.gone{opacity:.35}#goods>div.up{box-shadow:0 0 0 3px #ffc94a}#mine{color:var(--pk-muted);font-size:13px;font-weight:600;max-width:92vw;text-align:center}
 @media (max-width:760px){#goods p{font-size:12px}#goods img,#goods .pic{height:54px}#shop .top{font-size:17px;gap:8px}#shop .top button{padding:0 11px}}
+[data-lobby] .pk-card{width:min(800px,95vw);padding:20px 24px;display:grid;grid-template-columns:1.35fr 1fr;column-gap:28px;align-items:center}
+[data-lobby] .pk-title{grid-column:1;grid-row:1}[data-lobby] .pk-form{grid-column:2;grid-row:1}[data-lobby] [data-tag]{margin:0 0 10px;font-size:15px;line-height:1.3}
+#pet{display:flex;gap:12px;align-items:center}#pet figure{margin:0;width:128px;flex:none;text-align:center;font-weight:800;font-size:16px;line-height:1.2}#pet canvas{display:block;width:128px;height:160px}
+#pet>div{flex:1}#who{margin:0 0 5px;font-weight:600;line-height:1.2}#pets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pk #pets button{position:relative;height:auto;aspect-ratio:1;padding:0;border:3px solid transparent;border-radius:12px;background:#2c5f5c;overflow:hidden}
+.pk #pets button[aria-checked=true]{border-color:#ffc94a;background:#4c8580}#pets img{display:block;width:100%;height:100%}
+@media (max-height:480px){[data-lobby] .pk-card{padding:12px 18px!important;column-gap:22px!important;grid-template-columns:1.35fr 1fr!important}[data-lobby] h1{font-size:28px}#who{font-size:14px;margin-bottom:4px}[data-lobby] [data-tag]{display:none}.pk-over[data-lobby]{padding:8px}}
+@media (max-height:350px){#pet figure{width:104px}#pet canvas{width:104px;height:130px}#pets{gap:4px}}
+@media (max-width:700px){#pet figure{width:92px;font-size:14px}#pet canvas{width:92px;height:115px}#pet{gap:8px}#pets{gap:4px}}
 #pick{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:10px;padding:52px 12px 12px;background:rgba(15,38,39,.8);text-align:center}
 #pick h2{margin:0;font-size:26px;line-height:1.1;color:var(--pk-accent)}#pick p{margin:0;color:var(--pk-muted);font-size:15px}
 #cards{display:flex;gap:12px}
@@ -78,15 +86,18 @@ import * as THREE from 'three';
 import { createGame, collide, keyed, wrapAngle } from '../../kit/kit.js';
 import * as R from './rules.js';
 import * as FX from './fx.js';
+import { makeAnimal } from './animals.js';
+import { makePicker } from './picker.js';
 import { Model, itemModel, slot } from './food.js';
 import { still, stationView, tableView, photo } from './furniture.js';
 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let obs = [], obsKey = '';                   // solid things; changes when furniture moves
+let picker, obs = [], obsKey = '';                   // solid things; changes when furniture moves
 
 const game = createGame({
-  id: 'short-order', version: 3, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
+  id: 'short-order', version: 4, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
   tagline: 'Run a sandwich shop together. Take orders, chop, plate and serve before anyone loses patience.',
+  lobby(el) { picker = makePicker(el); }, look: () => picker.value,       // which cat or dog this player is
   sync: {
     world: { phase: 'u8', day: 'u8', hearts: 'u8', money: 'u16', left: 'f32', toCome: 'u8', spd: 'f32', rev: 'u8', served: 'u16', reroll: 'u16', researched: 'bool' },
     player: { item: 'u16', n: 'u8', work: 'u8', vote: 'u8', carry: 'u8', dir: 'u8', ready: 'bool' },
@@ -115,8 +126,8 @@ const game = createGame({
     if (input.x || input.z) p.ry = Math.atan2(input.x, input.z);
   },
   events: { fx: d => effect(d) },
-  start() { initScene(); for (const id of ['hud', 'work', 'grab']) $(id).hidden = false; },
-  playerLeft(p, api) { if (api.isHost) R.dropCarry(p, api.state); const m = chefs.get(p.id); if (m) { scene.remove(m.g); chefs.delete(p.id); } dropTag('p' + p.id); },
+  start() { picker.stop(); initScene(); for (const id of ['hud', 'work', 'grab']) $(id).hidden = false; },
+  playerLeft(p, api) { if (api.isHost) R.dropCarry(p, api.state); const m = chefs.get(p.id); if (m) { scene.remove(m.g); for (const o of [m.body, m.head, m.tail, m.L, m.R]) o.geometry.dispose(); chefs.delete(p.id); } dropTag('p' + p.id); },
   frame(dt, api) { draw(dt, api); hud(api); },
 });
 window.game = game; window.rules = R;        // handy in the browser console
@@ -209,13 +220,10 @@ function person(M, skin, shirt, trousers) {
   for (const x of [-0.085, 0.085]) M.ball(0.034, '#1d1b1b', x, 1.0, 0.215); return M;
 }
 function makeChef(p) {
-  const g = new THREE.Group(), M = person(new Model(), SKINS[p.slot % 4], '#ffffff', '#39464c');
-  M.add(new THREE.CapsuleGeometry(0.243, 0.16, 5, 14), p.color, 0, 0.5, 0.012); M.cyl(0.2, 0.2, 0.07, p.color, 0, 0.77, 0); M.cyl(0.2, 0.19, 0.16, '#ffffff', 0, 1.2, 0); M.ball(0.26, '#ffffff', 0, 1.34, 0, 0, 0, 0, 1, 0.6, 1);
-  const body = M.mesh(); g.add(body);
-  const hand = x => { const h = new Model().add(new THREE.CapsuleGeometry(0.065, 0.2, 4, 8), '#ffffff', 0, 0, 0.1, Math.PI / 2).ball(0.075, SKINS[p.slot % 4], 0, 0, 0.25).mesh(); h.position.set(x, 0.66, 0.1); g.add(h); return h; };
-  const L = hand(-0.25), Rr = hand(0.25), knife = new Model().box(0.035, 0.2, 0.42, '#eef3f5', 0, 0.03, 0.5).box(0.037, 0.03, 0.42, '#a9b6bb', 0, 0.13, 0.5).box(0.04, 0.05, 0.14, '#4a2f22', 0, 0, 0.26).mesh(); knife.visible = false; Rr.add(knife);
+  const { g, body, head, tail, L, R: Rr } = makeAnimal(p.look, p.color);
+  const knife = new Model().box(0.035, 0.2, 0.42, '#eef3f5', 0, 0.03, 0.5).box(0.037, 0.03, 0.42, '#a9b6bb', 0, 0.13, 0.5).box(0.04, 0.05, 0.14, '#4a2f22', 0, 0, 0.26).mesh(); knife.visible = false; Rr.add(knife);
   const sponge = new Model().box(0.17, 0.09, 0.13, '#ffd23f', 0, 0, 0.3).box(0.17, 0.035, 0.13, '#3f9d5c', 0, -0.06, 0.3).mesh(); sponge.visible = false; Rr.add(sponge);
-  scene.add(g); return { g, body, L, R: Rr, knife, sponge, held: slot(g, 0, 0.62, 0.46, 1.15), step: 0, lx: p.drawX, lz: p.drawZ, beat: 0, scrub: 0, wet: 0, load: 0 };
+  scene.add(g); return { g, body, head, tail, L, R: Rr, knife, sponge, held: slot(g, 0, 0.62, 0.46, 1.15), step: 0, lx: p.drawX, lz: p.drawZ, beat: 0, scrub: 0, wet: 0, load: 0 };
 }
 function makeGuest(look) {
   const M = person(new Model(), SKINS[look & 3], SHIRT[(look >> 1) & 7], ['#3c4a63', '#5a4a3c', '#3f3f46'][look % 3]), hair = HAIR[(look >> 2) & 3];
@@ -342,6 +350,7 @@ function draw(dt, api) {
     }
     if (wash) m.held.set(b.prog < 0.6 ? R.DIRTY : R.PLATE, 1, dt); else m.held.set(p.item, p.item & R.DIRTY ? p.n : 0, dt);
     const hot = p.item & R.TOASTIE, black = p.item & R.BURNT; if ((hot || black) && FX.often(5, dt)) FX.steam(p.drawX + Math.sin(ry) * 0.5, 0.95, p.drawZ + Math.cos(ry) * 0.5, hot ? '#ffffff' : '#3a3433', 0.45, 0.22);
+    m.head.rotation.set(m.body.rotation.x * 0.8 + Math.sin(now / 700 + p.slot * 2) * 0.03, Math.sin(now / 1300 + p.slot) * 0.08, m.body.rotation.z * -0.6); m.tail.rotation.y = Math.sin(now / (go > 0.2 || w ? 75 : 210) + p.slot) * (go > 0.2 || w ? 0.45 : 0.25);      // nod and wag, faster when busy
     if (p.carry !== m.load) { m.load = p.carry; if (m.box) m.g.remove(m.box); m.box = null; if (p.carry) { m.box = still(p.carry - 1); m.box.scale.setScalar(0.62); m.g.add(m.box); } }
     if (m.box) { m.box.position.set(0, 1.5 + Math.sin(m.step) * 0.03, 0); m.box.rotation.y = -m.g.rotation.y + (p.carry - 1 === R.GRABBER ? [Math.PI, Math.PI / 2, 0, -Math.PI / 2][p.dir] : 0); m.L.rotation.set(-2.6, 0.2, 0); m.R.rotation.set(-2.6, -0.2, 0); }
     if (s.phase === R.PREP && p.ready) tag('r' + p.id, p.drawX, 1.75, p.drawZ, '<div class="ic" style="font-weight:800;font-size:13px;color:#157a50">Ready</div>', 'bub');

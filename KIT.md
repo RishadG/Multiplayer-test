@@ -21,6 +21,9 @@ const game = createGame({
     lists:  { coins: { id: 'u16', x: 'pos', z: 'pos' } },
   },
 
+  lobby(el) {},                              // optional, every device: add your own choices to the lobby
+  look: () => 0,                             // optional, every device: the choice as a whole number, 0 to 255
+
   setup(api) {},                             // every device: build the map from api.seed
   state: () => ({ phase: 0, left: 60, coins: [] }),   // host
   newPlayer(p, api) { p.score = 0; },        // host
@@ -57,7 +60,11 @@ Order at the start: `state` (host), `setup`, `newPlayer` (host), `start`, then `
 | `api.banner({ title, text, button, onClick })` | Centre message. Call it every frame, or with `null` to hide it |
 | `api.toast(text)` | Short message at the top |
 
-Each player has `id`, `slot` (0 to 5), `name`, `color`, `x`, `z`, `ry` (facing), and `drawX`, `drawZ`. **Draw players at `drawX`, `drawZ`:** those are smoothed.
+Each player has `id`, `slot` (0 to 5), `name`, `color`, `look`, `x`, `z`, `ry` (facing), and `drawX`, `drawZ`. **Draw players at `drawX`, `drawZ`:** those are smoothed.
+
+### Choosing a character before joining
+
+`lobby(el)` gets an empty box under the game's title to fill with buttons or pictures. `look()` is read once, when the player hosts or joins, and everyone then sees it as `p.look`. Check it's in range before using it. `games/short-order/picker.js` is a full example.
 
 ## What to sync
 
