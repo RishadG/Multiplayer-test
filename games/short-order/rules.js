@@ -107,7 +107,7 @@ const cardMul = (s, key) => s.cards.reduce((m, c) => m * (CARDS[c.id][key] ?? 1)
 export const menu = (s, day = s.day) => RECIPES.map((r, i) => i).filter(i => RECIPES[i].from <= day || s.cards.some(c => CARDS[c.id].dish === i));
 
 // ================= A run =================
-export const newState = () => ({ phase: LOBBY, day: 1, hearts: T.hearts, money: 0, left: 0, toCome: 0, spd: T.speed, rev: 0, served: 0, lost: 0, reroll: T.reroll, plateN: 0, knifeN: 0, shoesN: 0,
+export const newState = () => ({ phase: LOBBY, day: 1, hearts: T.hearts, money: 0, left: 0, toCome: 0, spd: T.speed, rev: 0, practice: 0, served: 0, lost: 0, reroll: T.reroll, plateN: 0, knifeN: 0, shoesN: 0,
   stations: START.map(([kind, x, z], id) => ({ id, kind, x, z, dir: 2, item: 0, n: 0, prog: 0 })),
   tables: START_TABLES.slice(0, 3).map(([x, z], id) => ({ id, x, z, fancy: false, st: FREE, pat: 0, dirty: 0 })),
   wants: [], guests: [], offers: [], choices: [], cards: [],
@@ -119,6 +119,14 @@ export function startRun(s, players, day = 1) {
   if (n > 2) { at(s, 4, 0).kind = BOARD; for (let i = 3; i < Math.min(5, n + 1); i++) s.tables.push({ id: i, x: START_TABLES[i][0], z: START_TABLES[i][1], fancy: false, st: FREE, pat: 0, dirty: 0 }); }     // bigger teams start with more
   for (let d = 2; d <= day; d++) newDishes(s, d);
   if (day > 1) { s.money = 80 * (day - 1); startPrep(s, players); } else startDay(s, players);
+}
+// Practice: a day with no clock and no patience. Customers come when callCustomer asks, or by themselves once practice is 2 (free practice).
+export function startPractice(s, players) { startRun(s, players); Object.assign(s, { practice: 1, toCome: 0, arrive: [], pairFrom: 99 }); }
+export function callCustomer(s) { s.toCome = 1; s.arrive = [0]; }
+function stepPractice(s, players) {
+  if (s.practice === 2 && !s.toCome && s.parties.filter(p => p.st !== 'gone').length < 2) { s.toCome = 1; s.arrive = [s.clock + 3]; }
+  const rack = s.stations.find(b => b.kind === RACK); const spare = i => i === PLATE || i === DIRTY;
+  if (!rack.n && !s.stations.some(b => spare(b.item) || (WASH[b.kind] && b.n)) && !s.tables.some(t => t.dirty) && ![...players.values()].some(p => p.item & (PLATE | DIRTY))) rack.n = 1;      // never stuck without a plate
 }
 export const crowd = (s, day = s.day) => (T.parties + T.partiesDay * (day - 1) + T.partiesLate * (day - 1) ** 2) * cardMul(s, 'crowd');
 export const partiesOn = (s, players, day = s.day) => Math.max(2, Math.round(crowd(s, day) * (1 + T.perPlayer * (players - 1))));
@@ -416,7 +424,7 @@ export function step(s, players, dt, emit) {
   if (s.phase === CARD) return stepCard(s, players, dt, emit);
   if (s.phase === PREP) return stepPrep(s, players, dt, emit);
   if (s.phase !== DAY) return;
-  s.clock += dt; const knife = 1 + 0.3 * s.knifeN;
+  s.clock += dt; if (s.practice) stepPractice(s, players); const wait = s.practice ? 0 : dt, knife = 1 + 0.3 * s.knifeN;
   for (const p of players.values()) {          // two people at one board are twice as fast
     if (!p.work) continue;
     const id = p.work - 1, b = s.stations.find(b => b.id === id);
@@ -440,7 +448,7 @@ export function step(s, players, dt, emit) {
   if (queue.length && queue[0].members.every(g => g.z > 0)) {            // the first in line takes a free, clean table
     const free = s.tables.filter(t => t.st === FREE);
     if (free.length) {
-      const t = free.find(t => t.fancy) || free[Math.floor(Math.random() * free.length)], party = queue.shift(); t.st = COMING; t.pat = 0; Object.assign(party, { st: 'walk', table: t.id });
+      const t = free.find(t => t.fancy) || free[s.practice ? 0 : Math.floor(Math.random() * free.length)], party = queue.shift(); t.st = COMING; t.pat = 0; Object.assign(party, { st: 'walk', table: t.id });
       party.members.forEach((g, i) => { g.pat = 0; g.path = [[W + 1.15, 4.5], ...route(s, t, i ? 1 : -1)]; });
     }
   }
@@ -448,15 +456,15 @@ export function step(s, players, dt, emit) {
   for (const party of [...s.parties]) {
     let there = true; for (const g of party.members) if (!walk(g, dt)) there = false;
     if (party.st === 'gone') { if (there) { s.guests = s.guests.filter(g => !party.members.includes(g)); s.parties.splice(s.parties.indexOf(party), 1); } continue; }
-    if (party.st === 'queue') { party.pat -= dt; party.members[0].pat = Math.max(0.004, party.pat / party.max); for (const g of party.members) if (!g.path.length) g.ry = -Math.PI / 2; }
+    if (party.st === 'queue') { party.pat -= wait; party.members[0].pat = Math.max(0.004, party.pat / party.max); for (const g of party.members) if (!g.path.length) g.ry = -Math.PI / 2; }
     else {
       const t = s.tables.find(t => t.id === party.table);
       if (party.st === 'walk') { if (there) { party.st = 'seated'; party.members.forEach((g, i) => { g.sit = true; g.ry = i ? -Math.PI / 2 : Math.PI / 2; }); t.st = ORDER; party.max = party.pat = patience(s, 'order'); emit('sat', t.id + TABLE); } continue; }
       if (t.st === EAT) { t.pat = 0; for (const g of party.members) g.eat = true; if ((party.eat -= dt) <= 0) leave(s, party, false, emit); continue; }
-      party.pat -= dt; t.pat = Math.max(0, party.pat / party.max);
+      party.pat -= wait; t.pat = Math.max(0, party.pat / party.max);
     }
     if (party.pat <= 0) leave(s, party, true, emit);
   }
   if (s.hearts <= 0) { s.hearts = 0; s.phase = OVER; emit('over', -2); return; }
-  if (!s.toCome && s.parties.every(p => p.st === 'gone') && (s.endT += dt) > 1.6) endDay(s, players, emit);
+  if (!s.practice && !s.toCome && s.parties.every(p => p.st === 'gone') && (s.endT += dt) > 1.6) endDay(s, players, emit);
 }

@@ -29,6 +29,17 @@ async def main():
             await phone.add_init_script("delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen;"); await phone.goto("http://127.0.0.1:8080/games/short-order/" + party.QUERY); await phone.click(".pk-rotate button")
             check("iPhone gets the Home Screen steps", "Add to Home Screen" in await phone.inner_text(".hs-in")); await phone.click(".hs-x"); await phone.context.close()
             check("other browsers don't", await host.locator(".hs-open").count() == 0)
+            solo = await party.page(b, G, "Solo"); await solo.route("**/peerjs*", lambda r: r.abort()); await solo.click("[data-solo]"); await solo.wait_for_selector("#teach")
+            check("practice starts without a room or a connection", await solo.evaluate("() => game.solo && game.state.practice === 1 && !window.Peer") and not await solo.is_visible(".inv") and "Walk" in await solo.inner_text("#teach b"))
+            await solo.keyboard.down("ArrowRight"); await solo.wait_for_function("() => document.querySelector('#teach b').textContent.includes('customer')", timeout=20000); await solo.keyboard.up("ArrowRight"); check("walking to the spot brings the first customer", True)
+            for _ in range(150):
+                if await solo.locator("#learned").count(): break
+                l = await solo.evaluate("async () => { const m = await import('/games/short-order/practice.js'), l = m.lesson(game.state, game.me); if (l?.id === undefined || game.me.work) return null; const t = rules.targetPos(l.id, game.state), p = game.me; p.x = t.x; p.z = t.z + (l.id >= 100 ? 1.1 : t.z > 4 ? -.95 : .95); p.ry = Math.atan2(t.x - p.x, t.z - p.z); return l }")
+                await asyncio.sleep(.35)
+                if l: await solo.keyboard.press("e" if l["b"] == "work" else "Space")
+                await asyncio.sleep(.25)
+            check("the lesson can be finished", await solo.locator("#learned").count() == 1 and await solo.evaluate("() => game.state.served === 1 && game.state.hearts === 3"))
+            await solo.click("[data-more]"); await solo.click("[data-leave]"); await solo.wait_for_selector("[data-host]"); check("leaving practice goes back to the start", True); await solo.context.close()
             guest = await party.page(b, G, "Late"); await guest.goto(await host.evaluate("() => shared[0].url")); check("shared link fills in the code", await guest.input_value("#pk-code") == await host.evaluate("() => game.code")); await guest.context.close()
             await host.click(".pk-banner button"); await asyncio.sleep(.5)
             await asyncio.sleep(2); near = "() => { const t = [...document.querySelectorAll('.nm')].find(e => e.offsetWidth && e.textContent === '%s'); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y] }"

@@ -90,16 +90,18 @@ import * as R from './rules.js';
 import * as FX from './fx.js';
 import { makeAnimal } from './animals.js';
 import { makePicker } from './picker.js';
+import { makePractice } from './practice.js';
 import { notch } from '../../kit/homescreen.js';
 import { Model, itemModel, slot } from './food.js';
 import { still, stationView, tableView, photo } from './furniture.js';
 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let picker, obs = [], obsKey = '';                   // solid things; changes when furniture moves
+let picker, coach = null, obs = [], obsKey = '';                   // solid things; changes when furniture moves
 
 const game = createGame({
   id: 'short-order', version: 4, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
   tagline: 'Run a sandwich shop together. Take orders, chop, plate and serve before anyone loses patience.',
+  practice: 'Practice (learn to play)',
   lobby(el) { picker = makePicker(el); }, look: () => picker.value,       // which cat or dog this player is
   sync: {
     world: { phase: 'u8', day: 'u8', hearts: 'u8', money: 'u16', left: 'f32', toCome: 'u8', spd: 'f32', rev: 'u8', served: 'u16', reroll: 'u16', researched: 'bool' },
@@ -129,9 +131,12 @@ const game = createGame({
     if (input.x || input.z) p.ry = Math.atan2(input.x, input.z);
   },
   events: { fx: d => effect(d) },
-  start() { picker.stop(); initScene(); for (const id of ['hud', 'work', 'grab']) $(id).hidden = false; },
+  start(api) {
+    picker.stop(); initScene(); for (const id of ['hud', 'work', 'grab']) $(id).hidden = false;
+    if (api.solo) coach = makePractice(api, { ICON, sound, ring: markSpot, project: (x, y, z) => { V3.set(x, y, z).project(camera); return [(V3.x * 0.5 + 0.5) * innerWidth, (0.5 - V3.y * 0.5) * innerHeight]; } });
+  },
   playerLeft(p, api) { if (api.isHost) R.dropCarry(p, api.state); const m = chefs.get(p.id); if (m) { scene.remove(m.g); for (const o of [m.body, m.head, m.tail, m.L, m.R]) o.geometry.dispose(); chefs.delete(p.id); } dropTag('p' + p.id); },
-  frame(dt, api) { draw(dt, api); hud(api); },
+  frame(dt, api) { draw(dt, api); hud(api); coach?.frame(aim); },
 });
 window.game = game; window.rules = R;        // handy in the browser console
 const FIRST_DAY = Math.max(1, Math.min(30, parseInt(new URLSearchParams(location.search).get('day')) || 1));     // add ?day=3 to the host's address to start later
@@ -163,7 +168,7 @@ const ICON = {
 // ================= Buttons =================
 let aim = -1;                                 // what my chef is facing
 function press(kind) {
-  const me = game.me; if (!me || (game.state.phase !== R.DAY && game.state.phase !== R.PREP) || !$('shop').hidden) return;
+  const me = game.me; if (!me || (game.state.phase !== R.DAY && game.state.phase !== R.PREP) || !$('shop').hidden || coach?.busy) return;
   aim = R.target(me, game.state);
   if (kind === 'grab' ? R.grabPlan(me, aim, game.state) : R.workPlan(me, aim, game.state)) { game.act(kind, aim); if (kind === 'grab') sound('tap'); try { navigator.vibrate?.(12); } catch {} }
 }
@@ -211,7 +216,7 @@ const drawMute = () => { $('mute').innerHTML = `<svg width="18" height="18" view
 $('mute').onclick = () => { muted = !muted; try { localStorage.setItem('so-mute', muted ? '1' : '0'); } catch {} drawMute(); }; drawMute();
 
 // ================= 3D building blocks =================
-let scene, camera, renderer, aimBox, ghostBox, guestViews;
+let scene, camera, renderer, aimBox, ghostBox, guideRing, guestViews;
 const chefs = new Map();
 const TOP = FX.TOP;
 
@@ -257,6 +262,7 @@ function initScene() {
   scene.add(F.mesh(false), S.mesh());
   ghostBox = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.04, 0.94), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })); ghostBox.visible = false; scene.add(ghostBox);
   aimBox = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.05, 1.08), new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0.6, depthWrite: false })); aimBox.visible = false; scene.add(aimBox);
+  guideRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.8, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.9, depthWrite: false })); guideRing.visible = false; scene.add(guideRing);
   guestViews = keyed({
     add: g => makeGuest(g.look), remove(m, g) { scene.remove(m); m.children[0].geometry.dispose(); dropTag('g' + g.id); },
     update(m, g, v, dt) {
@@ -268,6 +274,7 @@ function initScene() {
   FX.initFx(scene);
   addEventListener('resize', fit); fit();
 }
+function markSpot(at) { guideRing.visible = !!at; if (!at) return; guideRing.position.set(at.x, 0.03, at.z); const k = calm ? 1 : 1 + Math.sin(performance.now() / 220) * 0.1; guideRing.scale.set(k, 1, k); }     // practice: where to go
 const V3 = new THREE.Vector3();
 const ZOOM = 1.28, view = { w: 0, h: 0, z: 1, x: 0, y: 0, base: new THREE.Matrix4(), l: 0, r: 0 };      // how much closer the camera is while you play
 function fit() {                              // place the camera so the whole restaurant fits the screen, whatever its shape; follow() then moves in

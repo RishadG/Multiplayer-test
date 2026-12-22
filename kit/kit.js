@@ -104,13 +104,13 @@ export function createGame(def) {
   const codec = makeCodec(cfg.sync), q = new URLSearchParams(location.search);
   const players = new Map(), conns = new Map();                     // id -> player, id -> connection (host only)
   const input = { x: 0, z: 0 }, dt1 = 1 / cfg.tickRate;
-  let role = null, peer = null, hostConn = null, myId = null, code = '', state = null, started = false, ended = false;
+  let alone = false, role = null, peer = null, hostConn = null, myId = null, code = '', state = null, started = false, ended = false;
   let seq = 0, lastSeq = null, lastRecv = 0, evN = 0, actN = 0, ping = null, tickAt = 0, acc = 0, lastFrame = 0;
   const slots = new Map(), seenEv = new Set(), ui = buildUI(cfg);
 
   const api = {
     get state() { return state; }, players, input,
-    get isHost() { return role === 'host'; }, get role() { return role; }, get code() { return code; }, get myId() { return myId; },
+    get isHost() { return role === 'host'; }, get solo() { return alone; }, get role() { return role; }, get code() { return code; }, get myId() { return myId; },
     get me() { return players.get(myId); }, get ping() { return ping; },
     get seed() { return +code; },
     act(name, data) {                    // a one-off request from this player, such as "dash" or "pick card 2"
@@ -125,6 +125,7 @@ export function createGame(def) {
       cfg.events[name]?.(data, api);
     },
     banner: ui.banner, toast: ui.toast,
+    leave() { try { peer?.destroy(); } catch {} location.reload(); },          // back to the start screen; a code in the link stays filled in
   };
 
   // ---------- messages ----------
@@ -152,6 +153,16 @@ export function createGame(def) {
     const p = players.get(id); if (!p) return;
     conns.get(id)?.close(); conns.delete(id); players.delete(id); sendRoster(); cfg.playerLeft?.(p, api);
   }
+  function open(id) {                    // this device now runs the game
+    role = 'host'; myId = id; state = cfg.state?.() ?? {};
+    cfg.setup?.(api);
+    addPlayer(id, ui.name(), 0, cfg.look?.());
+    tickAt = performance.now();
+    setInterval(hostTick, 1000 / cfg.tickRate);
+  }
+  function solo() {                      // practice: the same game on one device, with no room and no connection
+    if (role) return; alone = true; code = '000000'; open('solo'); begin();
+  }
   async function host(attempt = 0) {
     ui.busy(true); ui.status('Opening a room…');
     if (!await loadPeer()) { ui.busy(false); return ui.status("Couldn't load the connection library. Check your internet connection.", true); }
@@ -159,12 +170,8 @@ export function createGame(def) {
     peer = new Peer(prefix + code, peerOptions());
     peer.on('open', id => {
       if (role) return;                  // reconnected to the matchmaking server
-      role = 'host'; myId = id; state = cfg.state?.() ?? {};
-      cfg.setup?.(api);
-      addPlayer(id, ui.name(), 0, cfg.look?.());
+      open(id);
       peer.on('connection', onGuest);
-      tickAt = performance.now();
-      setInterval(hostTick, 1000 / cfg.tickRate);
       setInterval(() => { if (conns.size) { const s = codec.encode(seq = seq + 1 & 65535, state, [...players.values()]); for (const c of conns.values()) send(c, s); } }, 1000 / cfg.sendRate);
       setInterval(() => { sendRoster(); for (const [gid] of conns) if (performance.now() - players.get(gid).seenAt > 20000) removePlayer(gid); }, 1000);
       begin();
@@ -270,7 +277,7 @@ export function createGame(def) {
 
   // ---------- running ----------
   function begin() {
-    started = true; ui.enter(code); keepAwake(); cfg.start?.(api);
+    started = true; ui.enter(code, alone && api.leave); keepAwake(); cfg.start?.(api);
     lastFrame = performance.now(); requestAnimationFrame(frame);
   }
   function frame(now) {
@@ -288,14 +295,14 @@ export function createGame(def) {
       const quiet = now - lastRecv;
       ui.net(quiet > 2500 ? 'Connection lost. Trying again…' : `${ping ?? '–'} ms`, quiet > 2500);
       if (quiet > 15000) return endGame();
-    } else ui.net('Hosting');
+    } else ui.net(alone ? 'Practice' : 'Hosting');
     cfg.frame?.(dt, api);
     requestAnimationFrame(frame);
   }
   let wake; const keepAwake = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) keepAwake(); });
   addEventListener('pagehide', () => { try { peer?.destroy(); } catch {} });
-  ui.onHost(host); ui.onJoin(join);
+  ui.onHost(host); ui.onJoin(join); ui.onSolo(solo);
   return api;
 }
 let peerLoad;
@@ -323,6 +330,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
 .pk-card p{margin:0 0 16px;color:var(--pk-muted)}.pk-card label{display:block;margin:0 0 6px;font-weight:600}
 .pk-row{display:flex;gap:10px}.pk-code{font-size:22px!important;letter-spacing:.3em;text-align:center;font-weight:600}
 .pk-or{margin:14px 0 10px;text-align:center;color:var(--pk-muted);font-size:14px}
+.pk [data-solo]{width:100%;margin-top:10px;background:none;border:2px solid var(--pk-line)}.pk [data-leave]{height:44px;padding:0 14px;background:var(--pk-panel);font-size:15px}
 .pk-status{min-height:24px;margin:12px 0 0!important}.pk-status.bad{color:#ff9d96}
 .pk-top{position:fixed;z-index:10;top:calc(10px + var(--st));left:max(10px,var(--sl));right:max(10px,var(--sr));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .pk-chip{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-radius:12px;background:rgba(15,22,30,.78);white-space:nowrap}
@@ -343,12 +351,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
   const root = document.createElement('div'); root.className = 'pk';
   root.innerHTML = `
 <div class="pk-touch" hidden></div><div class="pk-stick" hidden><i></i></div>
-<div class="pk-top" hidden><div data-invite></div><div class="pk-chip"><span class="pk-net"></span><button data-fs aria-label="Full screen">⛶</button></div></div>
+<div class="pk-top" hidden><div data-invite></div><button data-leave hidden>Leave</button><div class="pk-chip"><span class="pk-net"></span><button data-fs aria-label="Full screen">⛶</button></div></div>
 <div class="pk-banner" hidden><h2></h2><p></p><button class="main"></button></div><div class="pk-toast" role="status" hidden></div>
 <div class="pk-over" data-lobby><div class="pk-card"><div class="pk-title"><div class="pk-head"><h1></h1></div><p data-tag></p><div data-extra></div></div><div class="pk-form">
 <label for="pk-name">Your name</label><input id="pk-name" maxlength="12" placeholder="Player" autocomplete="off"><button class="main" data-host style="margin-top:14px">Host a game</button>
 <div class="pk-or">or join one</div><div class="pk-row"><input class="pk-code" id="pk-code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" aria-label="6-digit room code"><button data-join>Join</button></div>
-<p class="pk-status" role="status"></p></div></div></div>
+<button data-solo hidden></button><p class="pk-status" role="status"></p></div></div></div>
 <div class="pk-over pk-rotate" hidden><div class="pk-card" style="text-align:center"><svg width="96" height="72" viewBox="0 0 96 72" fill="none" stroke="var(--pk-accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="6" width="26" height="46" rx="5" opacity=".45"/><rect x="42" y="38" width="46" height="26" rx="5"/><path d="M46 14c12 0 18 6 18 16m-6-5 6 6 6-6"/></svg><h1>Turn your phone sideways</h1><p>This game is played in landscape.</p><button class="main">Go full screen</button></div></div>
 <div class="pk-over" data-notice hidden><div class="pk-card"><h1></h1><p></p><button class="main">Back to lobby</button></div></div>`;
   document.body.append(root);
@@ -394,10 +402,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
     name() { const n = (nameEl.value.trim() || 'Player').slice(0, 12); try { localStorage.setItem('pk-name', n); } catch {} return n; },
     code: () => codeEl.value,
     status(t, bad) { statusEl.textContent = t; statusEl.classList.toggle('bad', !!bad); },
-    busy(b) { $('[data-host]').disabled = $('[data-join]').disabled = b; $('[data-extra]').inert = b; },
+    busy(b) { $('[data-host]').disabled = $('[data-join]').disabled = $('[data-solo]').disabled = b; $('[data-extra]').inert = b; },
     onHost(f) { $('[data-host]').onclick = () => { enterFS(); f(); }; },
     onJoin(f) { $('[data-join]').onclick = () => { enterFS(); f(); }; codeEl.onkeydown = e => { if (e.key === 'Enter') { enterFS(); f(); } }; },
-    enter(c) { invite.code(c); $('[data-lobby]').hidden = true; $('.pk-top').hidden = touch.hidden = false; document.activeElement?.blur(); },
+    onSolo(f) { const b = $('[data-solo]'); b.hidden = !cfg.practice; b.textContent = cfg.practice || ''; b.onclick = () => { enterFS(); f(); }; },
+    enter(c, leave) { invite.code(c); $('[data-invite]').hidden = !!leave; $('[data-leave]').hidden = !leave; $('[data-leave]').onclick = leave || null; $('[data-lobby]').hidden = true; $('.pk-top').hidden = touch.hidden = false; document.activeElement?.blur(); },
     net(t, bad) { const n = $('.pk-net'); if (n.textContent !== t) n.textContent = t; n.classList.toggle('bad', !!bad); },
     read(input) {
       let x = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft')), z = (keys.has('s') || keys.has('arrowdown')) - (keys.has('w') || keys.has('arrowup'));

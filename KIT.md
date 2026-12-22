@@ -85,6 +85,13 @@ Android and computers go full screen from a tap. Safari on iPhone never allows i
 - Don't add `apple-mobile-web-app-status-bar-style`: on recent iOS versions it can leave a strip of the screen unpainted.
 - Links open in the browser, not in the icon. Someone using the icon joins by typing the code.
 
+### Practice mode
+
+Set `practice: 'Practice (learn to play)'` and the start screen gets a button with that text. It starts the same game on one device, with no room, no code and no internet needed for the connection. `api.solo` is true, and the top left shows **Leave** in place of the code. In `start(api)`, begin your lesson if `api.solo`.
+
+- Make failing impossible: a flag in the state that stops timers and losses works well (`startPractice` in Short Order's rules).
+- Work out each hint from the state as it is now, not from a fixed script. `games/short-order/practice.js` does this, and `tools/test_practice.mjs` checks that a player who does random things first can still finish.
+
 ### Choosing a character before joining
 
 `lobby(el)` gets an empty box under the game's title to fill with buttons or pictures. `look()` is read once, when the player hosts or joins, and everyone then sees it as `p.look`. Check it's in range before using it. `games/short-order/picker.js` is a full example.
