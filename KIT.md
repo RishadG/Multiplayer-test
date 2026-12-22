@@ -1,0 +1,118 @@
+# Party Kit guide
+
+## The idea
+
+- **The host runs the game.** Only the host's device decides what happens: scores, damage, spawns, who wins.
+- **Guests send wishes, not facts.** They send a move direction and one-off requests such as "dash". They never send positions or scores, so a guest can't cheat by sending false values.
+- **The host sends the whole visible state 20 times a second.** If one message is lost, the next replaces it.
+- **Your own player moves instantly.** Each guest predicts their own movement, and the host's answer gently corrects it.
+
+## A game in one call
+
+```js
+import { createGame, collide, keyed, seededRandom } from '../../kit/kit.js';
+
+const game = createGame({
+  id: 'my-game', version: 1, title: 'My Game', tagline: 'One line about it.', maxPlayers: 6,
+
+  sync: {                                    // what guests can see
+    world:  { phase: 'u8', left: 'f32' },
+    player: { score: 'u16' },                // x, z and ry are always included
+    lists:  { coins: { id: 'u16', x: 'pos', z: 'pos' } },
+  },
+
+  setup(api) {},                             // every device: build the map from api.seed
+  state: () => ({ phase: 0, left: 60, coins: [] }),   // host
+  newPlayer(p, api) { p.score = 0; },        // host
+  step(dt, api) {},                          // host, 30 times a second: the rules
+  actions: { dash(p, data, api) {} },        // host: requests from players
+  move(p, input, dt, api) {},                // every device: how a player moves
+  events: { boom(data, api) {} },            // every device: one-off effects
+  start(api) {},                             // every device: create the scene
+  frame(dt, api) {},                         // every device, every frame: draw
+  playerLeft(p, api) {},                     // every device
+});
+```
+
+### Where code runs
+
+| Function | Runs on | Use it for |
+|---|---|---|
+| `state`, `newPlayer`, `step`, `actions` | Host only | Rules, scores, spawns, randomness |
+| `setup`, `move`, `events`, `start`, `frame`, `playerLeft` | Every device | Map, movement, effects, drawing |
+
+Order at the start: `state` (host), `setup`, `newPlayer` (host), `start`, then `frame` repeatedly.
+
+### The `api`
+
+| | |
+|---|---|
+| `api.state` | The game state. Full on the host. On guests, only what `sync` lists |
+| `api.players` | Map of id → player |
+| `api.me`, `api.myId` | This device's player |
+| `api.isHost` | True on the host |
+| `api.seed`, `api.code` | The room code, as a number and as text |
+| `api.act(name, data)` | Ask the host to do something |
+| `api.event(name, data)` | Host only: play an effect on every device |
+| `api.banner({ title, text, button, onClick })` | Centre message. Call it every frame, or with `null` to hide it |
+| `api.toast(text)` | Short message at the top |
+
+Each player has `id`, `slot` (0 to 5), `name`, `color`, `x`, `z`, `ry` (facing), and `drawX`, `drawZ`. **Draw players at `drawX`, `drawZ`:** those are smoothed.
+
+## What to sync
+
+| Type | Holds | Bytes |
+|---|---|---|
+| `u8` | Whole number, 0–255 | 1 |
+| `u16` | Whole number, 0–65,535 | 2 |
+| `f32` | Any number, such as a timer | 4 |
+| `pos` | Metres, from −327 to 327, to the centimetre | 2 |
+| `angle` | Direction in radians | 1 |
+| `unit` | 0 to 1, such as a health bar | 1 |
+| `bool` | True or false | 1 |
+
+- Text isn't supported here. Send a number and look the text up, or use an event.
+- Give list items an `id` that isn't reused soon, so `keyed` can follow them.
+- Keep one snapshot under about 16 KB. A thousand items of 6 bytes is fine.
+
+## State, action or event?
+
+| Use | For | Example |
+|---|---|---|
+| **State** (`sync`) | Anything still true a moment later | Score, position, phase, who is frozen |
+| **Action** (`api.act`) | A player asks for something | Dash, jump, pick a card, buy |
+| **Event** (`api.event`) | It happened, show it once | Explosion, sound, "Nivi scored" |
+
+Actions and events are each sent four times to survive message loss, and run only once. They can arrive slightly out of order, and someone who joins later won't see old events. So never keep important facts only in an event.
+
+Always check in the action whether it's allowed (cooldown, alive, right phase), and treat `data` as untrusted.
+
+## Landscape games
+
+Add `orientation: 'landscape'` to `createGame`. The kit then goes full screen and turns the screen sideways where the phone allows it (Android does, iPhone browsers don't), asks the player to turn an upright phone, and returns to full screen on the next touch. See `games/short-order`.
+
+## Helpers
+
+- `collide(entity, radius, obstacles, halfSize)` pushes a round thing out of circles `{ x, z, r }` and boxes `{ x, z, hx, hz }`, and keeps it inside the field.
+- `keyed({ add, update, remove })` keeps one visual per list item and glides it between updates. Call `.sync(list, dt)` every frame.
+- `seededRandom(api.seed)` gives the same random numbers on every device. Use it in `setup` for the map.
+- `wrapAngle(a)` keeps an angle between −π and π, for smooth turning.
+- `COLORS` is the list of player colours.
+
+## Mistakes to avoid
+
+- **Changing rules in `frame` or `events`.** Guests would each decide for themselves and drift apart. Rules go in `step` and `actions`.
+- **Using `Math.random()` in `setup` or `move`.** Each device gets a different answer. Use `seededRandom`, or decide on the host.
+- **Using something in `move` that isn't synced.** The guest predicts wrongly and the player jitters. In Coin Rush, `dash` is synced for this reason.
+- **Reusing an `id`.** Two games with the same id could land in each other's rooms. When you change `sync` or the rules, raise `version`, so an old cached page can't join a new game.
+- **Many moving things as separate meshes.** Over about 50 of the same thing, use `THREE.InstancedMesh` and set `frustumCulled = false`. Otherwise the whole batch can vanish at the screen edge.
+- **Trusting one device's look.** Check phone landscape, phone portrait and desktop.
+
+## Limits
+
+- If the host leaves, the game ends for everyone.
+- The host's page must stay visible. Browsers slow down hidden tabs.
+- Devices on the same Wi-Fi should connect. Some mobile and office networks block direct connections; that needs a TURN relay server in `ICE_SERVERS`.
+- PeerJS's free public server introduces the devices, so starting a game needs internet.
+- It suits 2–8 players. The host sends to each guest separately, so its upload grows with every player.
+- Movement is top-down (`x`, `z`). For a side-view game, use `z` as height.

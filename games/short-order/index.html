@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Short Order</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--pk-bg:#17393a;--pk-panel:#1f4a49;--pk-line:#3b6a67;--pk-ink:#fff8ea;--pk-muted:#b9d1c8;--pk-main:#e8562f;--pk-accent:#ffc94a;--cream:#fff8ea;--dark:#17393a}
+html,body{font-family:'Baloo 2',system-ui,sans-serif!important}
+canvas{display:block}
+#hud{position:fixed;z-index:8;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;height:40px;padding:0 14px;border-radius:12px;background:var(--cream);color:var(--dark);font-weight:800;font-size:17px;white-space:nowrap;pointer-events:none}
+#hearts{letter-spacing:1px;color:#e0382b}#hearts i{font-style:normal;color:#d9cdb6}
+#money::before{content:"";display:inline-block;width:14px;height:14px;margin-right:5px;border-radius:50%;background:#f0a91b;box-shadow:inset 0 0 0 3px #ffd768;vertical-align:-1px}
+#togo{font-size:14px;font-weight:600;color:#54706b}
+#mute{pointer-events:auto;width:30px;height:30px;padding:0;border:0;border-radius:8px;background:#ece0c8;color:inherit;display:grid;place-items:center}
+#tags{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+.tag{position:absolute;left:0;top:0;will-change:transform}
+.tag>div{position:absolute;transform:translate(-50%,-100%)}
+.bub{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 6px 5px;border-radius:11px;background:var(--cream);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--cream)}
+.bub .ic{display:flex;gap:2px}.bub svg{display:block;width:26px;height:26px}
+.bub.call{background:#ffc94a}.bub.call::after{border-top-color:#ffc94a}
+.bub.hurry{animation:hurry .28s infinite alternate}
+@keyframes hurry{from{margin-left:-2px}to{margin-left:2px}}
+.bar{width:34px;height:6px;border-radius:3px;background:rgba(23,57,58,.25);overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:#2fa866}
+.prog{width:44px;height:9px;border-radius:5px;border:2px solid var(--dark);background:var(--cream);overflow:hidden}.prog i{display:block;height:100%;background:#f0a91b}
+.nm{padding:0 6px;border-radius:7px;font-size:11px;font-weight:800;line-height:15px;color:#fff;white-space:nowrap}
+.pay{font-size:20px;font-weight:800;color:#ffd768;text-shadow:0 2px 0 #17393a,0 0 5px #17393a;animation:pay 1.3s ease-out forwards}
+@keyframes pay{to{transform:translate(-50%,-260%);opacity:0}}
+.btn{position:fixed;z-index:8;border:0;border-radius:50%;color:#fff;font:800 13px/1.05 'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:transform .06s,opacity .15s,background .15s}
+.btn svg{width:32px;height:32px}.btn.down{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.btn.idle{opacity:.5}
+#grab{right:calc(8px + env(safe-area-inset-right));bottom:14px;width:94px;height:94px;background:#1f9d6b}
+#work{right:calc(16px + env(safe-area-inset-right));bottom:118px;width:80px;height:80px;background:#e8562f}
+#recipe{position:fixed;z-index:6;left:50%;bottom:5px;transform:translateX(-50%);padding:1px 14px;border-radius:10px;background:rgba(23,57,58,.9);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
+#recipe b{color:var(--pk-accent)}
+#pick{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:10px;padding:52px 12px 12px;background:rgba(15,38,39,.8);text-align:center}
+#pick h2{margin:0;font-size:26px;line-height:1.1;color:var(--pk-accent)}#pick p{margin:0;color:var(--pk-muted);font-size:15px}
+#cards{display:flex;gap:12px}
+#cards button{width:min(210px,29vw);min-height:142px;padding:12px;border:4px solid transparent;border-radius:16px;background:var(--cream);color:var(--dark);font:600 15px/1.25 'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:4px}
+#cards button.mine{border-color:#f0a91b}#cards b{font-size:19px;line-height:1.1}#cards .v{margin-top:auto;height:18px;display:flex;gap:5px}#cards .v i{width:16px;height:16px;border-radius:50%}
+body.over .pk-toast{display:none}.playing [data-copy]{display:none}.playing .pk-chip{padding-right:12px}
+.pk-banner{background:rgba(23,57,58,.94)!important}
+@media (max-width:700px){#togo{display:none}#hud{gap:10px;padding:0 10px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){.bub.hurry{animation:none}}
+</style>
+</head>
+<body>
+<div id="tags"></div>
+<div id="hud" hidden><span id="hearts" role="img"></span><span id="day"></span><span id="money"></span><span id="togo"></span><button id="mute" aria-label="Sound on or off"></button></div>
+<div id="recipe" hidden><b>Cheese sandwich:</b> chop bread, add cheese, put it on a plate</div>
+<button id="work" class="btn" hidden></button><button id="grab" class="btn" hidden></button>
+<div id="pick" hidden><h2></h2><p></p><div id="cards"></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createGame, collide, keyed, wrapAngle } from '../../kit/kit.js';
+import * as R from './rules.js';
+
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let obs = [], obsN = -1;                     // solid things; changes when a table is added
+
+const game = createGame({
+  id: 'short-order', version: 1, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
+  tagline: 'Run a sandwich shop together. Take orders, chop, plate and serve before anyone loses patience.',
+  sync: {
+    world: { phase: 'u8', day: 'u8', hearts: 'u8', money: 'u16', left: 'f32', toCome: 'u8', spd: 'f32', tableN: 'u8', served: 'u16' },
+    player: { item: 'u16', n: 'u8', work: 'u8', vote: 'u8' },
+    lists: {
+      stations: { id: 'u8', kind: 'u8', item: 'u16', n: 'u8', prog: 'unit' }, tables: { id: 'u8', st: 'u8', pat: 'unit', dirty: 'u8' },
+      wants: { id: 'u16', t: 'u8', r: 'u8', done: 'bool' }, offers: { id: 'u8' }, ups: { id: 'u8', n: 'u8' },
+      guests: { id: 'u16', x: 'pos', z: 'pos', ry: 'angle', look: 'u8', sit: 'bool', eat: 'bool', mad: 'bool', pat: 'unit' },
+    },
+  },
+  state: R.newState,
+  newPlayer: p => R.resetPlayer(p),
+  step(dt, api) { R.step(api.state, api.players, dt, emit); },
+  actions: {
+    grab(p, id, api) { if (valid(id)) R.grab(p, id, api.state, emit); },
+    work(p, id, api) { if (valid(id)) R.work(p, id, api.state); },
+    vote(p, n, api) { R.vote(p, n, api.state); },
+  },
+  move(p, input, dt, api) {
+    const s = api.state; if (s.phase === R.PICK || s.phase === R.OVER) return;
+    if (obsN !== s.tableN) obs = R.obstacles(obsN = s.tableN);
+    p.x += input.x * s.spd * dt; p.z += input.z * s.spd * dt;
+    collide(p, 0.3, obs);
+    p.x = Math.max(0.32, Math.min(R.W - 0.32, p.x)); p.z = Math.max(0.32, Math.min(R.H - 0.32, p.z));
+    if (input.x || input.z) p.ry = Math.atan2(input.x, input.z);
+  },
+  events: { fx: d => effect(d) },
+  start() { initScene(); for (const id of ['hud', 'work', 'grab']) $(id).hidden = false; },
+  playerLeft(p) { const m = chefs.get(p.id); if (m) { scene.remove(m.g); chefs.delete(p.id); } dropTag('p' + p.id); },
+  frame(dt, api) { draw(dt, api); hud(api); },
+});
+window.game = game; window.rules = R;        // handy in the browser console
+const emit = (k, id, v) => game.event('fx', { k, id, v });
+const valid = id => Number.isInteger(id) && (id >= 0 && id < R.STATIONS.length || id >= R.TABLE && id < R.TABLE + R.TABLES.length);
+
+// ================= Icons =================
+const svg = (inner, vb = 32) => `<svg viewBox="0 0 ${vb} ${vb}" aria-hidden="true">${inner}</svg>`;
+const ICON = {
+  dish: [svg('<path d="M4 25h24" stroke="#8fa9a4" stroke-width="3" stroke-linecap="round"/><path d="M5 12c0-5 22-5 22 0 0 2-1 3-2 3H7c-1 0-2-1-2-3z" fill="#d9964a"/><path d="M4 15h24l-5 5-4-3-5 3-4-3-3 2z" fill="#ffc21f"/><rect x="6" y="18" width="20" height="5" rx="2" fill="#e8b26a"/>')],
+  call: svg('<path d="M16 5v13" stroke="#17393a" stroke-width="6" stroke-linecap="round"/><circle cx="16" cy="26" r="3.6" fill="#17393a"/>'),
+  seat: svg('<path d="M10 4v13h12v11M10 17v11" fill="none" stroke="#17393a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
+  hand: svg('<path d="M9 16V8a2 2 0 0 1 4 0v6-9a2 2 0 0 1 4 0v9-8a2 2 0 0 1 4 0v9-5a2 2 0 0 1 4 0v9c0 6-4 9-9 9-4 0-6-2-8-5l-4-6c-1-2 1-4 3-2z" fill="#fff"/>'),
+  knife: svg('<path d="M4 20 22 4c4 3 4 8 1 11l-8 8-3-3-4 4z" fill="#fff"/><path d="m17 23 8 6" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'),
+  wash: svg('<circle cx="14" cy="18" r="10" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="14" cy="18" r="4" fill="#fff"/><circle cx="25" cy="8" r="4" fill="#fff"/><circle cx="28" cy="16" r="2.4" fill="#fff"/>'),
+};
+
+// ================= Buttons =================
+let aim = -1;                                 // what my chef is facing
+function press(kind) {
+  const me = game.me; if (!me || game.state.phase !== R.DAY) return;
+  aim = R.target(me, game.state);
+  if (kind === 'grab' ? R.grabPlan(me, aim, game.state) : R.workPlan(me, aim, game.state)) { game.act(kind, aim); if (kind === 'grab') sound('tap'); try { navigator.vibrate?.(12); } catch {} }
+}
+for (const id of ['grab', 'work']) {
+  const b = $(id), up = () => b.classList.remove('down');
+  b.addEventListener('pointerdown', e => { e.preventDefault(); wakeSound(); b.classList.add('down'); press(id); });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+addEventListener('keydown', e => {
+  if (e.repeat || e.target.tagName === 'INPUT' || !game.role) return;
+  if (e.key === ' ' || e.key.toLowerCase() === 'j') { e.preventDefault(); press('grab'); }
+  else if (e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'k') press('work');
+  else if ('123'.includes(e.key) && game.state?.phase === R.PICK) game.act('vote', +e.key);
+});
+
+// ================= Sound: small synthesised blips, so there are no files to load =================
+let ac = null, muted = false; try { muted = localStorage.getItem('so-mute') === '1'; } catch {}
+function wakeSound() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {} }
+addEventListener('pointerup', wakeSound); addEventListener('keydown', wakeSound);
+function tone(f, at, len, vol = 0.12, type = 'triangle', to = f) {
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+}
+const SOUNDS = {
+  tap: () => tone(420, 0, 0.06, 0.07), chop: () => tone(210, 0, 0.05, 0.13, 'square', 90), splash: () => tone(700, 0, 0.09, 0.03, 'sine', 1100), sat: () => { tone(1180, 0, 0.35, 0.09, 'sine'); tone(1570, 0.09, 0.4, 0.07, 'sine'); },
+  order: () => { tone(660, 0, 0.1); tone(880, 0.08, 0.14); }, serve: () => { tone(660, 0, 0.1); tone(880, 0.07, 0.1); tone(1320, 0.14, 0.22); }, chopped: () => { tone(520, 0, 0.08); tone(780, 0.06, 0.12); },
+  paid: () => { tone(1320, 0, 0.09, 0.08, 'square'); tone(1760, 0.07, 0.25, 0.06, 'square'); }, mad: () => { tone(240, 0, 0.22, 0.14, 'sawtooth', 150); tone(180, 0.2, 0.32, 0.14, 'sawtooth', 100); },
+  dayend: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.25)), upgrade: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.2)), over: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.2, 0.35)),
+};
+SOUNDS.washed = SOUNDS.chopped;
+function sound(k) { if (ac && !muted && ac.state === 'running') SOUNDS[k]?.(); }
+const drawMute = () => { $('mute').innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${muted ? '<path d="m17 9 5 6m0-6-5 6"/>' : '<path d="M17 8.5c2 2 2 5 0 7"/>'}</svg>`; };
+$('mute').onclick = () => { muted = !muted; try { localStorage.setItem('so-mute', muted ? '1' : '0'); } catch {} drawMute(); }; drawMute();
+
+// ================= 3D building blocks =================
+let scene, camera, renderer, aimBox, guestViews;
+const chefs = new Map(), VC = new THREE.MeshLambertMaterial({ vertexColors: true });
+class Model {                                 // collects coloured shapes and merges them into one mesh
+  constructor() { this.list = []; }
+  add(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)));
+    const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); this.list.push(g); return this;
+  }
+  box(w, h, d, c, x, y, z, ...r) { return this.add(new THREE.BoxGeometry(w, h, d), c, x, y, z, ...r); }
+  cyl(r1, r2, h, c, x, y, z, ...r) { return this.add(new THREE.CylinderGeometry(r1, r2, h, 18), c, x, y, z, ...r); }
+  ball(rad, c, x, y, z, ...r) { return this.add(new THREE.SphereGeometry(rad, 14, 10), c, x, y, z, ...r); }
+  mesh(shadow = true) { const m = new THREE.Mesh(mergeGeometries(this.list), VC); m.castShadow = shadow; m.receiveShadow = true; return m; }
+}
+const TOP = 0.86;                             // height of counters and tables
+
+// ---------- food ----------
+const itemCache = new Map();
+function itemModel(item, n) {
+  const key = item + ':' + (item & R.DIRTY ? n : 0); let m = itemCache.get(key); if (m) return m.clone();
+  const M = new Model(), crust = '#b26a2c', crumb = '#ffe3ae'; let y = 0;
+  const plate = (yy, c = '#ffffff') => { M.cyl(0.3, 0.2, 0.05, c, 0, yy + 0.03, 0); M.cyl(0.2, 0.2, 0.02, '#dfe9ea', 0, yy + 0.056, 0); };
+  if (item & R.DIRTY) for (let i = 0; i < Math.max(1, n); i++) { plate(i * 0.07, '#e6e2d6'); if (i === Math.max(1, n) - 1) { M.ball(0.07, '#8a5a2c', 0.05, i * 0.07 + 0.065, 0.04, 0, 0, 0, 1, 0.3, 1); M.ball(0.05, '#d9a521', -0.09, i * 0.07 + 0.065, -0.05, 0, 0, 0, 1, 0.3, 1); M.ball(0.035, '#8a5a2c', -0.03, i * 0.07 + 0.065, 0.11, 0, 0, 0, 1, 0.3, 1); } }
+  if (item & R.PLATE) { plate(0); y = 0.07; }
+  const slice = yy => { M.box(0.36, 0.07, 0.34, crust, 0, yy + 0.035, 0); M.box(0.31, 0.075, 0.29, crumb, 0, yy + 0.038, 0); M.cyl(0.18, 0.18, 0.07, crust, 0, yy + 0.035, -0.15, 0, 0, 0, 1, 1, 0.5); };
+  if (item & R.BREAD) { M.add(new THREE.CapsuleGeometry(0.17, 0.32, 5, 14), '#cf8138', 0, 0.16, 0, 0, 0, Math.PI / 2, 1, 1, 1.05); for (const x of [-0.14, 0, 0.14]) M.box(0.03, 0.03, 0.2, '#f3c27c', x, 0.325, 0, 0, 0.5, 0); }
+  const both = (item & R.SLICED) && (item & R.CHEESE);
+  if (both) { slice(y); M.box(0.42, 0.045, 0.4, '#ffc21f', 0, y + 0.095, 0.02, 0, 0.18, 0); slice(y + 0.118); }
+  else if (item & R.SLICED) { slice(y); const L = M.list.length; slice(y + 0.07); for (const g of M.list.slice(L)) g.applyMatrix4(new THREE.Matrix4().makeRotationY(0.35).setPosition(0.07, 0, 0.05)); }
+  else if (item & R.CHEESE) { const w = new THREE.CylinderGeometry(0.36, 0.36, 0.2, 10, 1, false, 0, 1.05); M.add(w, '#ffc21f', -0.12, y + 0.1, -0.16); M.box(0.36, 0.2, 0.02, '#f3a90f', 0.06 - 0.12, y + 0.1, 0.02 - 0.02, 0, -1.05 + Math.PI / 2, 0, 0.01); M.ball(0.045, '#e79a0c', 0.02, y + 0.2, 0.05, 0, 0, 0, 1, 0.3, 1); M.ball(0.03, '#e79a0c', 0.09, y + 0.2, -0.02, 0, 0, 0, 1, 0.3, 1); }
+  m = M.mesh(); itemCache.set(key, m); return m.clone();
+}
+function slot(parent, x, y, z, scale = 1.25) {     // shows whatever item is in one place
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale); parent.add(g); let key = '', pop = 0;
+  return { g, set(item, n = 0, dt = 0) { const k = item ? item + ':' + n : ''; if (k !== key) { key = k; g.clear(); if (item) { g.add(itemModel(item, n)); pop = 1; } } if (pop > 0) { pop = Math.max(0, pop - dt * 6); g.scale.setScalar(scale * (1 + 0.28 * Math.sin(pop * Math.PI))); } } };
+}
+
+// ---------- people ----------
+const SKINS = ['#f3c7a0', '#d99b6c', '#a86a43', '#7c4a2d'], HAIR = ['#2b211c', '#5b3520', '#b5742e', '#8b8f94'], SHIRT = ['#4f8fc0', '#c65b7c', '#7a6bb8', '#e39a3b', '#4d9b7a', '#c94f3d', '#5c6b7a', '#d9b64a'];
+function person(M, skin, shirt, trousers) {
+  for (const x of [-0.11, 0.11]) M.cyl(0.085, 0.085, 0.3, trousers, x, 0.17, 0), M.box(0.14, 0.08, 0.22, '#2b2b2f', x, 0.04, 0.03);
+  M.add(new THREE.CapsuleGeometry(0.235, 0.24, 5, 14), shirt, 0, 0.54, 0); M.ball(0.235, skin, 0, 0.98, 0);
+  for (const x of [-0.085, 0.085]) M.ball(0.034, '#1d1b1b', x, 1.0, 0.215); return M;
+}
+function makeChef(p) {
+  const g = new THREE.Group(), M = person(new Model(), SKINS[p.slot % 4], '#ffffff', '#39464c');
+  M.add(new THREE.CapsuleGeometry(0.243, 0.16, 5, 14), p.color, 0, 0.5, 0.012); M.cyl(0.2, 0.2, 0.07, p.color, 0, 0.77, 0); M.cyl(0.2, 0.19, 0.16, '#ffffff', 0, 1.2, 0); M.ball(0.26, '#ffffff', 0, 1.34, 0, 0, 0, 0, 1, 0.6, 1);
+  const body = M.mesh(); g.add(body);
+  const hand = x => { const h = new Model().add(new THREE.CapsuleGeometry(0.065, 0.2, 4, 8), '#ffffff', 0, 0, 0.1, Math.PI / 2).ball(0.075, SKINS[p.slot % 4], 0, 0, 0.25).mesh(); h.position.set(x, 0.66, 0.1); g.add(h); return h; };
+  const L = hand(-0.25), Rr = hand(0.25), knife = new Model().box(0.03, 0.12, 0.34, '#dfe6ea', 0, 0.02, 0.45).box(0.04, 0.05, 0.14, '#4a2f22', 0, 0, 0.26).mesh(); knife.visible = false; Rr.add(knife);
+  scene.add(g); return { g, body, L, R: Rr, knife, held: slot(g, 0, 0.62, 0.46, 1.15), step: 0, lx: p.drawX, lz: p.drawZ, beat: 0 };
+}
+function makeGuest(look) {
+  const M = person(new Model(), SKINS[look & 3], SHIRT[(look >> 1) & 7], ['#3c4a63', '#5a4a3c', '#3f3f46'][look % 3]), hair = HAIR[(look >> 2) & 3];
+  if (look % 5 === 0) { M.cyl(0.25, 0.25, 0.1, SHIRT[(look >> 3) & 7], 0, 1.13, 0); M.box(0.3, 0.03, 0.2, SHIRT[(look >> 3) & 7], 0, 1.1, 0.24); } else { M.ball(0.25, hair, 0, 1.03, -0.035, 0, 0, 0, 1, 0.95, 0.92); if (look % 2) M.ball(0.13, hair, 0, 1.25, -0.12); else if (look % 3 === 0) M.box(0.4, 0.34, 0.12, hair, 0, 0.86, -0.17); }
+  const g = new THREE.Group(); g.add(M.mesh()); scene.add(g); return g;
+}
+
+// ================= The restaurant =================
+const stationViews = [], tableViews = [];
+function initScene() {
+  renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true;
+  document.body.prepend(renderer.domElement); scene = new THREE.Scene(); scene.background = new THREE.Color('#5d8f86'); camera = new THREE.PerspectiveCamera(32, 2, 1, 80);
+  scene.add(new THREE.HemisphereLight('#fff6e6', '#8a7a68', 1.75)); const sun = new THREE.DirectionalLight('#ffe9c4', 2); sun.position.set(3, 16, 11); sun.target.position.set(8.5, 0, 4.5); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 1024); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 8, bottom: -8, near: 1, far: 40 }); sun.shadow.bias = -0.0006; scene.add(sun, sun.target);
+
+  const F = new Model(), S = new Model();
+  F.box(60, 0.1, 40, '#5d8f86', 8, -0.2, 4); F.box(3.4, 0.12, 16, '#b9b7ab', 17.7, -0.1, 4.5); for (let i = -3; i < 6; i++) F.box(3.4, 0.005, 0.04, '#9d9b90', 17.7, -0.035, i * 2);
+  for (let x = 0; x < 7; x++) for (let z = 0; z < R.H; z++) F.box(1, 0.1, 1, (x + z) % 2 ? '#e9e1d0' : '#c9d8d2', x + 0.5, -0.05, z + 0.5);
+  for (let i = 0; i < 18; i++) F.box(9, 0.1, 0.49, ['#c08a55', '#b98250', '#c7935f'][i % 3], 11.5, -0.05, i * 0.5 + 0.25);
+  F.box(1.4, 0.02, 1.6, '#a5382b', 15.1, 0.005, 4.5);
+  // walls: tall at the back, low at the front so nothing is hidden
+  S.box(R.W + 0.5, 1.7, 0.25, '#f4e3bf', R.W / 2, 0.85, -0.13); S.box(R.W + 0.5, 0.5, 0.27, '#c8553a', R.W / 2, 0.25, -0.12); S.box(R.W + 0.6, 0.1, 0.35, '#8c3a28', R.W / 2, 1.74, -0.13);
+  for (const [x, w] of [[8.4, 1.6], [11.4, 1.6], [14.4, 1.6]]) S.box(w, 0.75, 0.05, '#ffffff', x, 1.12, 0.02), S.box(w - 0.14, 0.61, 0.06, '#9fd3dc', x, 1.12, 0.03), S.box(0.05, 0.62, 0.07, '#ffffff', x, 1.12, 0.03);
+  for (const x of [1.2, 3, 4.8]) S.box(1.3, 0.06, 0.24, '#8a5a36', x, 1.3, 0.1), S.cyl(0.09, 0.09, 0.22, ['#4d9b7a', '#e39a3b', '#c94f3d'][x | 0 % 3] || '#e39a3b', x - 0.35, 1.44, 0.12), S.cyl(0.08, 0.1, 0.18, '#ffffff', x, 1.42, 0.12), S.cyl(0.1, 0.08, 0.2, '#4f8fc0', x + 0.35, 1.43, 0.12);
+  S.box(0.25, 0.5, R.H + 0.25, '#c8553a', -0.13, 0.25, R.H / 2); S.box(R.W + 0.5, 0.34, 0.25, '#c8553a', R.W / 2, 0.17, R.H + 0.13);
+  S.box(0.25, 0.5, 3.6, '#c8553a', R.W + 0.13, 0.25, 1.8); S.box(0.25, 0.5, 3.6, '#c8553a', R.W + 0.13, 0.25, 7.2);
+  for (const z of [3.65, 5.35]) S.box(0.3, 1.5, 0.2, '#8c3a28', R.W + 0.13, 0.75, z);
+  // stations
+  for (const [i, c] of R.STATIONS.entries()) {
+    const pass = c.x > 6, body = pass ? '#b9764a' : '#4f8a86', top = pass ? '#e7c08c' : '#f2ede2';
+    if (c.kind === R.BIN) { S.cyl(0.36, 0.3, 0.72, '#5b676b', c.x, 0.36, c.z); S.cyl(0.39, 0.39, 0.07, '#3e484b', c.x, 0.75, c.z); S.cyl(0.24, 0.24, 0.02, '#22292b', c.x, 0.79, c.z); }
+    else { S.box(1, TOP - 0.1, 0.96, body, c.x, (TOP - 0.1) / 2, c.z); S.box(1.02, 0.1, 1.02, top, c.x, TOP - 0.05, c.z); S.box(0.3, 0.04, 0.03, '#e8dcc0', c.x, 0.58, c.z + 0.49); }
+    if (c.kind === R.BREADBOX || c.kind === R.CHEESEBOX) {
+      S.box(0.84, 0.2, 0.74, '#a86f3c', c.x, TOP + 0.1, c.z); S.box(0.74, 0.21, 0.64, c.kind === R.BREADBOX ? '#6e4524' : '#7a5a1e', c.x, TOP + 0.105, c.z);
+      if (c.kind === R.BREADBOX) for (const [x, z, y] of [[-0.18, -0.12, 0], [0.18, -0.1, 0], [0, 0.14, 0], [0.02, -0.04, 0.16]]) S.add(new THREE.CapsuleGeometry(0.12, 0.2, 4, 10), '#cf8138', c.x + x, TOP + 0.26 + y, c.z + z, Math.PI / 2, 0, 0.2);
+      else for (const [x, z, y, a] of [[-0.16, 0.06, 0, 0.3], [0.18, 0, 0, 2], [0, -0.08, 0.13, 4]]) S.add(new THREE.CylinderGeometry(0.26, 0.26, 0.15, 8, 1, false, 0, 1.2), '#ffc21f', c.x + x, TOP + 0.26 + y, c.z + z, 0, a, 0);
+    }
+    if (c.kind === R.SINK) { S.box(0.74, 0.03, 0.66, '#9fb3b8', c.x, TOP + 0.01, c.z); S.box(0.62, 0.03, 0.54, '#5fb6cf', c.x, TOP + 0.02, c.z); S.cyl(0.04, 0.04, 0.4, '#d8e0e2', c.x, TOP + 0.2, c.z + 0.4); S.cyl(0.035, 0.035, 0.28, '#d8e0e2', c.x, TOP + 0.4, c.z + 0.27, Math.PI / 2); }
+    if (c.kind === R.RACK) { S.box(0.8, 0.04, 0.7, '#8a5a36', c.x, TOP + 0.02, c.z); for (const x of [-0.36, 0.36]) S.box(0.04, 0.2, 0.7, '#8a5a36', c.x + x, TOP + 0.1, c.z); }
+    const g = new THREE.Group(); g.position.set(c.x, TOP, c.z); scene.add(g);
+    const board = new Model().box(0.8, 0.05, 0.62, '#d9a263', 0, 0.025, 0).box(0.8, 0.052, 0.05, '#b57d42', 0, 0.026, 0.28).box(0.05, 0.03, 0.3, '#dfe6ea', 0.3, 0.07, 0.02).box(0.06, 0.05, 0.14, '#4a2f22', 0.3, 0.07, 0.22).mesh(); board.visible = false; g.add(board);
+    stationViews.push({ board, slot: slot(g, 0, 0, 0), stack: c.kind === R.RACK || c.kind === R.SINK ? Array.from({ length: 6 }, (_, k) => { const m = itemModel(c.kind === R.RACK ? R.PLATE : R.DIRTY, 1); m.position.set(c.kind === R.RACK ? 0 : (k % 2 - 0.5) * 0.12, 0.04 + k * 0.065, 0); m.visible = false; g.add(m); return m; }) : null, kind: c.kind });
+  }
+  scene.add(F.mesh(false), S.mesh());
+  // tables
+  for (const t of R.TABLES) {
+    const M = new Model().cyl(0.07, 0.07, TOP - 0.08, '#6b3f26', 0, TOP / 2 - 0.04, 0).cyl(0.3, 0.34, 0.06, '#6b3f26', 0, 0.03, 0).box(1.05, 0.08, 1.05, '#fff8ea', 0, TOP - 0.04, 0).box(1.07, 0.05, 0.3, '#d8573c', 0, TOP - 0.022, 0);
+    for (const s of [-1, 1]) { const x = s * R.SEAT; M.box(0.5, 0.07, 0.5, '#a8643a', x, 0.42, 0); M.box(0.07, 0.5, 0.5, '#a8643a', x + s * 0.24, 0.68, 0); for (const a of [-0.2, 0.2]) for (const b of [-0.2, 0.2]) M.box(0.06, 0.4, 0.06, '#7c4526', x + a, 0.2, b); }
+    const g = new THREE.Group(); g.position.set(t.x, 0, t.z); g.add(M.mesh()); g.visible = false; scene.add(g);
+    tableViews.push({ g, in: 0, dishes: [[-0.27, 0.2], [0.27, 0.2], [-0.27, -0.24], [0.27, -0.24]].map(([x, z]) => slot(g, x, TOP, z, 0.95)) });
+  }
+  aimBox = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.05, 1.08), new THREE.MeshBasicMaterial({ color: '#fff3a8', transparent: true, opacity: 0.6, depthWrite: false })); aimBox.visible = false; scene.add(aimBox);
+  guestViews = keyed({
+    add: g => makeGuest(g.look), remove(m, g) { scene.remove(m); m.children[0].geometry.dispose(); dropTag('g' + g.id); },
+    update(m, g, v, dt) {
+      const moving = Math.hypot(g.x - v.x, g.z - v.z) > 0.01; v.t = (v.t || g.id) + dt; v.up = (v.up || 0) + ((g.sit ? 0.16 : 0) - (v.up || 0)) * Math.min(1, dt * 10);
+      m.position.set(v.x, v.up + (moving ? Math.abs(Math.sin(v.t * 10)) * 0.07 : 0), v.z); m.rotation.y += wrapAngle(g.ry - m.rotation.y) * Math.min(1, dt * 12);
+      m.rotation.x = g.eat ? 0.1 + Math.sin(v.t * 9) * 0.09 : 0; m.rotation.z = moving ? Math.sin(v.t * 10) * 0.05 : g.pat && g.pat < 0.25 ? Math.sin(v.t * 22) * 0.04 : 0;
+    },
+  });
+  parts = Array.from({ length: 70 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial()); m.visible = false; m.userData.life = 0; scene.add(m); return m; });
+  addEventListener('resize', fit); fit();
+}
+const V3 = new THREE.Vector3();
+function fit() {                              // move the camera so the whole restaurant fills the screen, whatever its shape
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const pts = []; for (const x of [-0.25, R.W + 1.9]) for (const [y, z] of [[1.25, -0.2], [0, -0.2], [0, R.H + 0.3]]) pts.push([x, y, z]);
+  const top = 1 - 2 * 50 / h, bot = -1 + 2 * 4 / h, tilt = 0.98; let lo = 8, hi = 70, cz = 4.5;
+  for (let i = 0; i < 26; i++) {
+    const d = (lo + hi) / 2; let y0, y1, xm;
+    for (let k = 0; k < 8; k++) {
+      camera.position.set(R.W / 2 + 0.82, Math.sin(tilt) * d, cz + Math.cos(tilt) * d); camera.lookAt(R.W / 2 + 0.82, 0, cz); camera.updateMatrixWorld(); y0 = 9; y1 = -9; xm = 0;
+      for (const p of pts) { V3.set(...p).project(camera); y0 = Math.min(y0, V3.y); y1 = Math.max(y1, V3.y); xm = Math.max(xm, Math.abs(V3.x)); }
+      cz -= ((y0 + y1) / 2 - (top + bot) / 2) * -1 * d * 0.3 * -1;
+    }
+    if (y1 - y0 > top - bot || xm > 1) lo = d; else hi = d;
+  }
+}
+
+// ================= Labels that float over the room =================
+const tags = new Map();
+function tag(key, x, y, z, html, cls = 'bub') {
+  let t = tags.get(key); if (!t) { const el = document.createElement('div'); el.className = 'tag'; el.innerHTML = '<div></div>'; $('tags').append(el); tags.set(key, t = { el, in: el.firstChild, html: null, cls: '' }); }
+  if (t.html !== html) { t.html = html; t.in.innerHTML = html; } if (t.cls !== cls) { t.cls = cls; t.in.className = cls; }
+  V3.set(x, y, z).project(camera); const px = Math.round((V3.x * 0.5 + 0.5) * innerWidth), py = Math.max(cls.startsWith('bub') && y < 1.45 ? 102 : 0, Math.round((0.5 - V3.y * 0.5) * innerHeight));      // never under the top bar
+  if (px !== t.px || py !== t.py) { t.px = px; t.py = py; t.el.style.transform = `translate(${px}px,${py}px)`; } t.seen = true; return t;
+}
+function dropTag(key) { const t = tags.get(key); if (t) { t.el.remove(); tags.delete(key); } }
+function bar(t, v) { const b = t.in.querySelector('.bar i'); if (!b || t.v === v) return; t.v = v; b.style.width = v * 100 + '%'; b.style.background = v > 0.5 ? '#2fa866' : v > 0.25 ? '#f0a91b' : '#e0382b'; }
+
+// ================= Small effects =================
+let parts = [], partI = 0;
+function burst(x, y, z, colors, n) { for (let i = 0; i < n; i++) { const m = parts[partI++ % parts.length], a = Math.random() * TAU, v = 0.8 + Math.random() * 1.6; m.position.set(x, y, z); m.material.color.set(colors[i % colors.length]); Object.assign(m.userData, { life: 0.55, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 2 + Math.random() * 1.6 }); } }
+let paidN = 0;
+function effect({ k, id, v }) {
+  sound(k === 'pick' || k === 'put' || k === 'add' ? '' : k); const c = id >= 0 && k !== 'upgrade' ? R.targetPos(id) : null;
+  if (k === 'chopped') burst(c.x, TOP + 0.2, c.z, ['#ffe3ae', '#b26a2c'], 10);
+  if (k === 'serve') burst(c.x, TOP + 0.3, c.z, ['#ffc94a', '#ffffff', '#2fa866'], 16);
+  if (k === 'washed') burst(c.x, TOP + 0.3, c.z, ['#ffffff', '#9fdcf0'], 8);
+  if (k === 'add') burst(c.x, TOP + 0.3, c.z, ['#ffffff'], 5);
+  if (k === 'paid') { const key = 'pay' + paidN++; const t = tag(key, c.x, 1.7, c.z, `+${+v || 0}`, 'pay'); t.keep = true; setTimeout(() => dropTag(key), 1300); }
+  if (k === 'mad') { shake = calm ? 0 : 0.35; game.toast('A customer gave up and left. You lost a heart.', 2600); try { navigator.vibrate?.([60, 40, 60]); } catch {} }
+  if (k === 'upgrade') game.toast(`New: ${R.UPGRADES[id]?.name}`, 2600);
+}
+
+// ================= Every frame =================
+let shake = 0, workT = 0;
+function draw(dt, api) {
+  const s = api.state, now = performance.now(), me = api.me; for (const t of tags.values()) t.seen = !!t.keep;
+  // players
+  let chopping = false, washing = false;
+  for (const p of api.players.values()) {
+    if (p.known === false) continue;
+    let m = chefs.get(p.id); if (!m) chefs.set(p.id, m = makeChef(p));
+    const v = Math.hypot(p.drawX - m.lx, p.drawZ - m.lz) / Math.max(dt, 0.001); m.lx = p.drawX; m.lz = p.drawZ; m.step += Math.min(v, 6) * dt * 3.4;
+    const go = Math.min(1, v / 2); m.g.position.set(p.drawX, Math.abs(Math.sin(m.step)) * 0.07 * go, p.drawZ);
+    const w = p.work ? R.targetPos(p.work - 1) : null, ry = w ? Math.atan2(w.x - p.drawX, w.z - p.drawZ) : p.ry; m.g.rotation.y += wrapAngle(ry - m.g.rotation.y) * Math.min(1, dt * 16); m.body.rotation.z = Math.sin(m.step) * 0.05 * go;
+    const board = w && s.stations[p.work - 1]?.kind === R.BOARD; m.knife.visible = !!board; m.beat += dt * 17; chopping ||= board; washing ||= w && !board;
+    const hold = p.item ? 1 : 0; m.L.rotation.x = hold || w ? -0.05 : 0.9 + Math.sin(m.step) * 0.6 * go; m.R.rotation.x = board ? -0.55 + Math.sin(m.beat) * 0.5 : hold || w ? -0.05 : 0.9 - Math.sin(m.step) * 0.6 * go;
+    if (w && !board) { m.L.rotation.y = Math.sin(m.beat) * 0.4; m.R.rotation.y = Math.sin(m.beat) * 0.4; } else m.L.rotation.y = hold ? 0.35 : 0, m.R.rotation.y = hold ? -0.35 : 0;
+    m.held.set(p.item, p.item & R.DIRTY ? p.n : 0, dt);
+    if (api.players.size > 1) { const t = tag('p' + p.id, p.drawX, -0.02, p.drawZ + 0.4, '', 'nm'); if (t.name !== p.name) { t.name = p.name; t.in.textContent = p.name; t.html = ''; t.in.style.background = p.color; t.in.style.transform = 'translate(-50%,0)'; } }
+  }
+  if ((workT -= dt) <= 0 && (chopping || washing)) { workT = chopping ? 0.37 : 0.5; sound(chopping ? 'chop' : 'splash'); }
+  // stations
+  for (const b of s.stations) {
+    const v = stationViews[b.id], c = R.STATIONS[b.id]; v.board.visible = b.kind === R.BOARD; v.slot.g.position.y = b.kind === R.BOARD ? 0.05 : 0; v.slot.set(b.item, b.item & R.DIRTY ? b.n : 0, dt);
+    v.stack?.forEach((m, i) => { m.visible = i < b.n; });
+    if (v.stack && b.n > 0) tag('n' + b.id, c.x + 0.36, TOP + 0.15, c.z + 0.6, `×${b.n}`, 'nm').in.style.background = '#17393a';
+    if (b.prog > 0) tag('s' + b.id, c.x, TOP - 0.12, c.z + 0.5, '<i></i>', 'prog').in.firstChild.style.width = b.prog * 100 + '%';
+  }
+  // tables
+  for (const t of s.tables) {
+    const v = tableViews[t.id], c = R.TABLES[t.id], here = t.id < s.tableN; v.in += ((here ? 1 : 0) - v.in) * Math.min(1, dt * 7); v.g.visible = v.in > 0.02; v.g.scale.setScalar(Math.max(0.01, v.in));
+    if (!here) continue;
+    const mine = s.wants.filter(w => w.t === t.id), done = mine.filter(w => w.done), clear = t.st === R.CLEAR;
+    v.dishes.forEach((d, i) => { const it = clear ? (i < t.dirty ? R.DIRTY : 0) : i < done.length ? R.RECIPES[done[i].r].parts | R.PLATE : 0; d.set(it, it & R.DIRTY ? 1 : 0, dt); });
+    const calling = t.st === R.ORDER; if (!calling && t.st !== R.FOOD) continue;
+    const icons = calling ? ICON.call : mine.filter(w => !w.done).map(w => ICON.dish[w.r]).join('');
+    bar(tag('t' + t.id, c.x, TOP + (c.z < 2 ? 0.55 : 0.9), c.z - 0.2, `<div class="ic">${icons}</div><div class="bar"><i></i></div>`, 'bub' + (calling ? ' call' : '') + (t.pat < 0.25 ? ' hurry' : '')), t.pat);
+  }
+  // customers
+  guestViews.sync(s.guests, dt);
+  for (const g of s.guests) {
+    if (g.mad) tag('g' + g.id, g.x, 1.55, g.z, '😠', 'bub');
+    else if (g.pat > 0 && g.z > -0.6) bar(tag('g' + g.id, g.x, 1.5, g.z, `<div class="bar"><i></i></div>`, 'bub' + (g.pat < 0.25 ? ' hurry' : '')), g.pat);
+  }
+  // what I'm facing
+  aim = me && s.phase === R.DAY ? R.target(me, s) : -1; const plan = me ? R.grabPlan(me, aim, s) : null, wk = me ? R.workPlan(me, aim, s) : null;
+  aimBox.visible = aim >= 0 && !!(plan || wk); if (aimBox.visible) { const c = R.targetPos(aim); aimBox.position.set(c.x, TOP + 0.03, c.z); aimBox.material.opacity = 0.5 + 0.2 * Math.sin(now / 130); }
+  button('grab', plan?.label || 'Pick up', !!plan, ICON.hand); button('work', wk || 'Chop', !!wk, wk === 'Wash' ? ICON.wash : ICON.knife);
+  for (const m of parts) { const u = m.userData; if (u.life <= 0) continue; u.life -= dt; u.vy -= 9 * dt; m.position.x += u.vx * dt; m.position.y += u.vy * dt; m.position.z += u.vz * dt; m.scale.setScalar(Math.max(0.01, u.life * 1.8)); m.visible = u.life > 0; }
+  for (const [k, t] of tags) if (!t.seen) dropTag(k);
+  shake = Math.max(0, shake - dt); const sx = Math.sin(now / 17) * shake * 0.3; camera.position.x += sx; renderer.render(scene, camera); camera.position.x -= sx;
+}
+function button(id, label, on, icon) {
+  const b = $(id), key = label + on; if (b.key === key) return; b.key = key; b.innerHTML = icon + `<span>${label}</span>`; b.classList.toggle('idle', !on);
+}
+let hudKey = '', pickKey = '';
+function text(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
+function hud(api) {
+  const s = api.state, key = `${s.hearts}`;
+  if (key !== hudKey) { hudKey = key; $('hearts').innerHTML = '♥'.repeat(s.hearts) + (s.hearts < 3 ? `<i>${'♥'.repeat(3 - s.hearts)}</i>` : ''); $('hearts').setAttribute('aria-label', `${s.hearts} hearts left`); }
+  text('day', `Day ${s.day}`); text('money', `${s.money}`); text('togo', s.phase === R.DAY ? (s.toCome ? `${s.toCome} to come` : 'Last customers') : '');
+  document.body.classList.toggle('playing', s.phase === R.DAY); document.body.classList.toggle('over', s.phase === R.OVER);
+  $('recipe').hidden = !(s.phase === R.DAY && s.day === 1);
+  api.banner(s.phase === R.LOBBY ? { title: api.isHost ? 'Ready to open?' : 'Waiting for the host', text: api.isHost ? `Share code ${api.code} (1 to 4 players). Three hearts: each customer who gives up costs one.` : 'The host opens the restaurant when everyone is in.', button: api.isHost && 'Open the restaurant', onClick: () => R.startRun(api.state, api.players) }
+    : s.phase === R.OVER ? { title: `Closed on day ${s.day}`, text: `${s.served} dish${s.served === 1 ? '' : 'es'} served, ${s.money} coins earned.${api.isHost ? '' : '\nWaiting for the host to start again.'}`, button: api.isHost && 'Play again', onClick: () => R.startRun(api.state, api.players) } : null);
+  const show = s.phase === R.PICK; $('pick').hidden = !show; if (!show) { pickKey = ''; return; }
+  const me = api.me, list = [...api.players.values()], d = s.day + 1;
+  $('pick').children[0].textContent = `Day ${s.day} done! Pick an upgrade`;
+  text2($('pick').children[1], `${me?.vote ? 'Most votes wins' : 'Tap a card to vote'} · ${Math.ceil(s.left)}s · Tomorrow: ${R.partiesOn(d, list.length)} groups${d === R.T.doubleDay ? ', and some people want two dishes' : ''}`);
+  const pk = JSON.stringify([s.offers, list.map(p => [p.id, p.vote]), s.ups]); if (pk === pickKey) return; pickKey = pk;
+  $('cards').replaceChildren(...s.offers.map((o, i) => {
+    const u = R.UPGRADES[o.id], b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'), v = document.createElement('div'); n.textContent = u.name; t.textContent = u.text; v.className = 'v';
+    for (const p of list) if (p.vote === i + 1) { const dot = document.createElement('i'); dot.style.background = p.color; dot.title = p.name; v.append(dot); }
+    b.append(n, t, v); b.classList.toggle('mine', me?.vote === i + 1); b.onclick = () => { sound('tap'); api.act('vote', i + 1); }; return b;
+  }));
+}
+function text2(el, t) { if (el.textContent !== t) el.textContent = t; }
+</script>
+</body>
+</html>
