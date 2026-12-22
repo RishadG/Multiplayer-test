@@ -161,38 +161,81 @@ label{display:block;font-weight:600;margin:0 0 6px}
 <div id="stick" hidden><div id="knob"></div></div>
 <div id="vig" hidden></div><div id="hurt"></div><div id="flash"></div>
 <div id="inds"></div>
+<div id="lvls"></div>
 <div id="boss" class="hud" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div></div>
 <div id="toast" class="hud pill" hidden><div id="toastTitle"></div><div id="toastText"></div></div>
 <div id="specials" class="hud"></div>
 
 <style>
-#pick{background:rgba(14,18,13,.72)}
-#pickBox{width:min(860px,100%)}
-#pickBox h2{color:var(--weapon);text-align:center;margin:0}
-#pickSub{text-align:center;margin:2px 0 14px}
-#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-@media (max-width:620px){#cards{grid-template-columns:minmax(0,1fr)}}
-.pc{height:auto;min-height:150px;padding:14px 14px 16px;border-radius:16px;background:var(--panel);text-align:left;display:flex;flex-direction:column;gap:4px;border:3px solid transparent;border-top:6px solid var(--k);font-weight:400}
-.pc:hover:not(:disabled){border-color:var(--k)}
-.pc.chosen{border-color:var(--k);background:#2a3524;opacity:1}
-.pc .kind{font-size:12px;font-weight:600;color:var(--k)}
+#pick{background:rgba(14,18,13,.76);animation:pkIn .28s ease-out both}
+#pick.closing{pointer-events:none;opacity:0;transition:opacity .2s}
+#pickBox{width:min(560px,100%)}
+#pickBox h2{color:var(--gold);text-align:center;margin:0;animation:pkPop .45s cubic-bezier(.2,1.6,.4,1) both}
+#pickSub{text-align:center;margin:2px 0 12px}
+#cards{display:grid;gap:10px}
+.pc{--i:0;display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:14px;align-items:center;position:relative;overflow:hidden;width:100%;height:auto;min-height:94px;padding:9px 14px 9px 9px;border-radius:20px;border:3px solid var(--line);background:linear-gradient(90deg,var(--kd),transparent 62%) var(--panel);text-align:left;font-weight:400;animation:pcIn .42s cubic-bezier(.2,1.35,.4,1) calc(var(--i)*.11s + .08s) both}
+@media (hover:hover){.pc:hover:not(:disabled){border-color:var(--k)}}
+.hud{transition:opacity .2s}.picking .hud:not(#xp){opacity:0}
+.pc:active:not(:disabled){transform:scale(.98)}
+.pc .ic{width:72px;height:72px;display:grid;place-items:center;border-radius:15px;background:#11170f;box-shadow:inset 0 0 0 2.5px var(--k);animation:icIn .4s cubic-bezier(.2,1.9,.4,1) calc(var(--i)*.11s + .3s) both}
+.pc .ic svg{width:56px;height:56px}
+.pc .tx{min-width:0;display:grid;gap:2px}
+.pc .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pc .nm{font-size:19px;font-weight:800;line-height:1.15}
-.pc .lv{font-size:13px;color:var(--muted)}
-.pc .ds{font-size:14px;line-height:1.35;margin-top:4px}
-.pc .stars{color:var(--k);letter-spacing:2px;font-size:13px}
-#team{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 0}
+.pc .lv{flex:none;font-size:12px;font-weight:800;line-height:1;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.09);color:var(--ink)}
+.pc .lv.new{background:var(--k);color:#14190f}
+.pc .ds{font-size:14.5px;line-height:1.3;color:#dfe2d2}
+.pc .pips{display:flex;gap:4px;margin-top:4px}
+.pc .pips i{flex:0 1 26px;height:5px;border-radius:3px;background:rgba(255,255,255,.16)}
+.pc .pips i.on{background:var(--k)}
+.pc .pips i.next{background:var(--k);animation:pip .5s infinite alternate}
+.pc .tip{font-size:12.5px;line-height:1.25;color:#ff9aac}
+.pc.k-gun{--kd:rgba(255,210,63,.2)}.pc.k-weapon{--kd:rgba(76,201,240,.22)}.pc.k-survival{--kd:rgba(6,214,160,.2)}.pc.k-evo{--kd:rgba(255,77,109,.38);border-color:var(--evo);box-shadow:0 0 22px rgba(255,77,109,.45)}
+.pc.k-evo::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);transform:translateX(-100%);animation:shine 1.8s .7s infinite}
+.pc:disabled{opacity:.28;animation:pcOut .25s ease-in both}
+.pc.chosen:disabled{opacity:1;border-color:var(--k);animation:pcPick .42s cubic-bezier(.2,1.7,.4,1) both;box-shadow:0 0 26px var(--k)}
+@keyframes pkIn{from{opacity:0}}
+@keyframes pkPop{from{opacity:0;transform:translateY(-26px) scale(.6)}}
+@keyframes pcIn{from{opacity:0;transform:translateX(70vw) rotate(3deg)}}
+@keyframes icIn{from{transform:scale(.2) rotate(-50deg)}}
+@keyframes pip{from{opacity:.35}}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+@keyframes pcOut{from{opacity:1}to{opacity:.28;transform:scale(.95)}}
+@keyframes pcPick{0%{transform:scale(1)}40%{transform:scale(1.05)}100%{transform:scale(1.02)}}
+#team{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 0}
 #team span{background:var(--panel);border-radius:10px;padding:4px 10px;font-size:13px}
 #team .ok{color:var(--survival)}
 #build{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0 0}
-#build span{font-size:12px;border-radius:8px;padding:2px 8px;background:rgba(255,255,255,.06);border-left:3px solid var(--k)}
+#build span{display:inline-flex;align-items:center;gap:4px;height:30px;font-size:13px;font-weight:800;border-radius:9px;padding:0 8px 0 4px;background:#11170f;box-shadow:inset 0 0 0 1.5px var(--k)}
+#build span.sp{padding:0 8px;font-weight:600;font-size:12px}
+#build svg{width:24px;height:24px}
+@media (orientation:landscape) and (max-height:560px){   /* a phone on its side: title and team on the left, cards on the right */
+#pick{padding-top:8px;padding-bottom:max(8px,var(--sb))}
+#pickBox{width:min(800px,100%);display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2.5fr);grid-template-rows:auto auto auto auto;align-content:center;column-gap:20px}
+#pickBox h2{align-self:end;font-size:30px}#cards{grid-column:2;grid-row:1/5;gap:8px}
+#pickSub{margin:2px 0 6px;font-size:14px;line-height:1.35}#team{margin:0;gap:5px;align-content:start;align-items:start}#team span{padding:2px 8px;font-size:12px}#build{margin:8px 0 0;align-content:start}
+.pc{min-height:84px;padding:6px 12px 6px 6px;grid-template-columns:66px minmax(0,1fr)}.pc .ic{width:66px;height:66px}.pc .ic svg{width:52px;height:52px}
+}
+/* the moment before the cards: LEVEL UP! over every player */
+#lvls{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.lvup{position:absolute;left:0;top:0;width:0;height:0}
+.lvup div{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;text-align:center;font-family:Bungee,Rubik,sans-serif;line-height:1}
+.lvup b{display:block;font-weight:400;font-size:19px;color:#fff3c0;-webkit-text-stroke:5px #6b3a00;paint-order:stroke fill;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.lvup.me b{font-size:clamp(34px,10vmin,58px);-webkit-text-stroke-width:9px;color:var(--gold)}
+.lvup b i{display:inline-block;font-style:normal;animation:lvIn .5s cubic-bezier(.2,2.1,.4,1) calc(var(--i)*.045s + .12s) both,lvHop .5s ease-in-out calc(var(--i)*.045s + .72s) 1}
+.lvup span{display:inline-block;margin-top:5px;padding:4px 12px;border-radius:10px;background:var(--gold);color:#2a1a00;font-size:17px;animation:lvIn .4s cubic-bezier(.2,1.8,.4,1) .62s both}
+.lvup:not(.me) span{display:none}
+#lvls.out{opacity:0;transform:translateY(-24px);transition:opacity .22s,transform .22s}
+@keyframes lvIn{from{opacity:0;transform:translateY(40px) scale(.1)}}
+@keyframes lvHop{50%{transform:translateY(-14px)}}
 </style>
 <div id="pick" class="overlay" hidden>
   <div id="pickBox">
     <h2 id="pickTitle" class="big">Level up</h2>
     <p id="pickSub">Choose a power-up</p>
-    <div id="cards"></div>
     <div id="team"></div>
     <div id="build"></div>
+    <div id="cards"></div>
   </div>
 </div>
 <div id="over" class="overlay" hidden>
@@ -215,6 +258,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 <script type="module">
 import * as THREE from 'three';
 import { needsIcon, showHowTo, addHowTo } from './kit/homescreen.js';     // full screen on iPhone, and the space around the notch
+import { icon } from './dead-acre/icons.js';           // the power-up pictures
 import { makeInvite } from './kit/invite.js';     // room code, Copy code and Share code, the same in every game
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -228,8 +272,9 @@ const SPEED = 5.2, P_R = 0.45, MAX_HP = 100, RESPAWN_S = 10, INVULN_S = 2.5;
 const GUN = { range: 10.5, cooldown: 0.26, speed: 28, dmg: 1 };
 const MAX_ZOMBIES = 120, WAVE_S = 30, MAX_BULLETS = 260, MAX_GEMS = 200, MAX_FX = 120;
 const CHESTS = 6, CHEST_EVERY = 40;   // chests on the field at the start of a night, and a new one every 40s
-const PICK_S = 20;
-const GEM_R = 0.95;                    // you have to walk over a gem to collect it                     // seconds to choose a power-up before one is picked at random
+const PICK_S = 20;                     // seconds to choose a power-up before one is picked at random
+const LEVEL_S = 1.75, PICKED_S = 0.45;  // the level-up celebration before the cards, and the moment that shows your choice
+const GEM_R = 0.95;                    // you have to walk over a gem to collect it
 const ZTYPES = [   // pale skin and non-green clothes so they stand out against the grass
   { hp: 3,  speed: 2.1, dmg: 8,  r: 0.45, scale: 1.0,  skin: '#c3d49a', shirt: null,      xp: 1 }, // walker: shirt varies
   { hp: 2,  speed: 3.6, dmg: 6,  r: 0.4,  scale: 0.9,  skin: '#e6d8a8', shirt: '#c2452d', xp: 1 }, // runner (wave 2+)
@@ -346,7 +391,6 @@ const SP = {
   mines:   l => ({ cd: 2.2 - 0.4 * (l - 1), dmg: 8 + 4 * (l - 1), rad: 2.2, max: 6 + 2 * (l - 1) }),
 };
 const ROMAN = ['', 'I', 'II', 'III'];
-const KIND_LABEL = { gun: 'Gun upgrade', weapon: 'Extra weapon', survival: 'Survival', evo: 'Evolution' };
 function stats(c = {}) {
   const L = k => c[k] || 0;
   return {
@@ -669,8 +713,9 @@ function applyCard(p, id) {
   p.st = stats(p.cards);
   if (id === 'vitality' && p.alive) p.hp = Math.min(p.st.maxHp, p.hp + 20);
 }
-function startPick() {
-  G.phase = 'pick'; G.pickSeq++; G.pickEnd = performance.now() + PICK_S * 1000;
+const pickLevel = () => G.level - Math.max(0, G.pending - 1);      // two levels at once: the first cards are for the first one
+function startPick(first) {
+  G.phase = 'pick'; G.pickSeq++; G.pickedAt = 0; G.pickEnd = performance.now() + (PICK_S + (first ? LEVEL_S : 0)) * 1000;      // the timer starts when the cards are up
   for (const p of players.values()) { p.offer = rollOffer(p); p.picked = false; }
   sendOffers(); sendRoster();
 }
@@ -683,8 +728,9 @@ function checkPick() {
   const list = [...players.values()];
   if (performance.now() > G.pickEnd) for (const p of list) if (!p.picked) choose(p, rnd1(p.offer), G.pickSeq); // too slow: random pick
   if (list.every(p => p.picked)) {
+    if (!G.pickedAt) G.pickedAt = performance.now(); if (performance.now() - G.pickedAt < PICKED_S * 1000) return;
     G.pending--;
-    if (G.pending > 0) startPick(); else { G.phase = 'play'; G.tickAt = performance.now(); sendRoster(); }
+    if (G.pending > 0) startPick(false); else { G.phase = 'play'; G.tickAt = performance.now(); sendRoster(); }
   }
 }
 function sendOffers() {
@@ -692,7 +738,7 @@ function sendOffers() {
   const left = Math.max(0, (G.pickEnd - performance.now()) / 1000);
   for (const [id, c] of conns) {
     const p = players.get(id);
-    if (p && !p.picked && c.open) try { c.send(JSON.stringify({ t: 'offer', seq: G.pickSeq, lv: G.level, cards: p.offer, left })); } catch {}
+    if (p && !p.picked && c.open) try { c.send(JSON.stringify({ t: 'offer', seq: G.pickSeq, lv: pickLevel(), cards: p.offer, left })); } catch {}
   }
 }
 
@@ -771,7 +817,7 @@ function simStep(dt) {
   settle();
   updateGems(dt, list);
   if (G.phase === 'play' && list.length && list.every(p => !p.alive)) { G.phase = 'over'; sendRoster(); }
-  if (G.phase === 'play' && G.pending > 0) startPick();
+  if (G.phase === 'play' && G.pending > 0) startPick(true);
 }
 
 // ---------- special zombies, telegraphed attacks and bosses ----------
@@ -2217,7 +2263,7 @@ function beam(ax, ay, az, bx, by, bz, wa, wb, col, alphaA, alphaB, core = 1) {
 const lightPool = (x, z, size, col, alpha) => quad(x, 0.11, z, size, rgb(col), alpha, T_GLOW, 0, 0.85, 1);   // fake light on the ground
 
 // particles that live on their own once emitted
-const PDEF = { vx: 0, vy: 0, vz: 0, grav: 0, drag: 0, s0: 1, s1: 1, c0: '#ffffff', c1: null, a: 1, fi: 0.05, fo: 1, e0: 0, e1: 0, tile: T_GLOW, rot: 0, vr: 0, add: 1, flat: 0, hot: 0, sharp: 0, st: 1, layer: 2, swirl: 0, cx: 0, cz: 0 };
+const PDEF = { vx: 0, vy: 0, vz: 0, grav: 0, drag: 0, s0: 1, s1: 1, c0: '#ffffff', c1: null, a: 1, fi: 0.05, fo: 1, e0: 0, e1: 0, tile: T_GLOW, rot: 0, vr: 0, add: 1, flat: 0, hot: 0, sharp: 0, st: 1, layer: 2, keep: 0, swirl: 0, cx: 0, cz: 0 };
 const parts = Array.from({ length: PART_N }, () => ({ life: 0 }));
 let partI = 0;
 function emit(o) {
@@ -2245,7 +2291,7 @@ function renderParts(dt) {
     for (let i = 0; i < 3; i++) colMix[i] = p.r0[i] + (p.r1[i] - p.r0[i]) * f;
     let al = p.a * Math.min(1, f / p.fi) * Math.pow(1 - f, p.fo);
     const size = p.s0 + (p.s1 - p.s0) * e;
-    if (own && !p.flat && size > 0.45) {                    // thin out whatever would cover my own character on screen
+    if (own && !p.flat && !p.keep && size > 0.45) {                    // thin out whatever would cover my own character on screen
       const d = Math.hypot(p.x - own.rx, p.z - p.y * 0.76 - oz) - size * 0.3;
       if (d < 1.3) al *= 0.16 + 0.84 * Math.max(0, d / 1.3) ** 1.5;
     }
@@ -2979,7 +3025,8 @@ function renderJuice(dt, now, V) {
   decalM.instanceMatrix.needsUpdate = true;
 
   // screen-level: level-up flash, XP pulse, damage vignette, low-HP pulse, grey screen while down
-  if (lastPhase === 'play' && V.phase === 'pick') { screenFlash('#7fd8ff', 0.4); for (const m of pMeshes.values()) { spark(m.rx, 1, m.rz, 18, '#8fe3ff', 7, 0.5, 0.9); beacon(m.rx, m.rz, '#6fd6ff'); } }
+  if (lastPhase === 'play' && V.phase === 'pick') startLevelUp(now);
+  levelUpFx(dt, now, V);
   if (V.phase === 'play' && lastPhase !== 'play' && lastPhase !== 'pick') addTrauma(0.25);   // the night starts
   lastPhase = V.phase;
   if (V.xp > lastXp || V.level > lastLevel) { const x = $('xp'); x.classList.remove('pulse'); void x.offsetWidth; x.classList.add('pulse'); }
@@ -3033,6 +3080,49 @@ function beacon(x, z, col) {                             // rising column of lig
   emit({ x, y: 1.9, z, life: 0.55, s0: 1.7, s1: 1.1, c0: col, a: 0.55, st: 3.2, fo: 1.2 });
   for (let i = many(12); i > 0; i--) { const a = rr(0, TAU); emit({ x: x + Math.sin(a) * 0.75, y: rr(0.1, 0.8), z: z + Math.cos(a) * 0.75, vy: rr(2.5, 6), life: rr(0.45, 0.8), s0: 0.3, s1: 0.08, c0: col, hot: 1, sharp: 0.5, st: 2.4, swirl: 3, cx: x, cz: z }); }
 }
+// ---------- level up: a beam of light, a jump and LEVEL UP! over every player; the cards wait until it is over ----------
+let lvlAt = -1e9, revealAt = 0, lvlTags = [];
+const PARTY = ['#ffd23f', '#ff4d6d', '#4cc9f0', '#06d6a0', '#ffffff', '#c58bff'];
+const lvlAge = now => (now - lvlAt) / 1000;
+function startLevelUp(now) {
+  lvlAt = now; revealAt = now + LEVEL_S * 1000; $('lvls').className = '';
+  screenFlash('#fff0b0', 0.35); addTrauma(0.22); buzz([30, 50, 60]);
+  lvlTags = [...pMeshes].map(([id, m]) => {
+    const el = document.createElement('div'); el.className = 'lvup' + (id === myId ? ' me' : ''); el.innerHTML = `<div><b aria-label="Level up!">${[...'LEVEL UP!'].map((c, i) => `<i style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</i>`).join('')}</b><span></span></div>`; return { id, m, el, lv: el.querySelector('span'), burst: 0 };
+  });
+  $('lvls').replaceChildren(...lvlTags.map(t => t.el));
+}
+function levelPose(m, now) {                  // everyone jumps for joy and spins once
+  const t = lvlAge(now), u = (t - 0.18) / 0.62, on = !calm && m.wasAlive && u > 0 && u < 1;
+  m.tag.s.visible = t > LEVEL_S || t < 0;                    // the big text takes the name's place
+  m.root.position.y = on ? Math.sin(Math.PI * u) * 1.15 : 0; m.root.rotation.y = on ? (1 - (1 - u) ** 2) * TAU : 0;
+}
+function levelUpFx(dt, now, V) {
+  const t = lvlAge(now), end = LEVEL_S + 0.35; if (t > end) { if (lvlTags.length) { lvlTags = []; $('lvls').replaceChildren(); } return; }
+  if (V.phase !== 'pick' && t < LEVEL_S) lvlAt = now - LEVEL_S * 1000;         // everyone already chose, or the run ended
+  $('lvls').classList.toggle('out', t > LEVEL_S - 0.12);
+  const lv = `Level ${myPick()?.lv || V.level}`, fall = Math.min(1, t / 0.16), env = Math.min(1, t / 0.1) * Math.max(0, Math.min(1, (end - t) / 0.45)), wob = 1 + Math.sin(now / 45) * 0.06;
+  for (const g of lvlTags) {
+    if (!players.has(g.id)) { g.el.hidden = true; continue; }
+    const m = g.m, x = m.rx, z = m.rz, own = g.id === myId, col = COLORS[players.get(g.id).slot], a = own ? 1 : 0.75, y0 = 0.05 + (1 - fall) * 14;
+    // the beam: a wide soft column in the player's colour with a bright golden heart, dropping from the sky
+    for (let k = 0; k < 2; k++) beam(x, y0, z, x, 14, z, 1.7 * wob, 2.3 * wob, rgb(col), 0.75 * env * a, 0.55 * env * a, 0);
+    for (let k = 0; k < 2; k++) beam(x, y0, z, x, 14, z, 1.05 * wob, 1.45 * wob, rgb('#ffc53a'), 0.95 * env * a, 0.7 * env * a, 0);
+    beam(x, y0, z, x, 14, z, 0.5 * wob, 0.7 * wob, rgb('#fff0b8'), 0.85 * env * a, 0.6 * env * a, 0.7);
+    for (let k = 0; k < 4; k++) { const d = k * TAU / 4 + t * 3.2, bx = x + Math.sin(d) * 0.95, bz = z + Math.cos(d) * 0.95; beam(bx, y0, bz, bx, 14, bz, 0.07, 0.1, rgb('#fff3c0'), 0.8 * env * a, 0.3 * env * a, 1); }      // thin rays circling it
+    if (fall >= 1) { quad(x, 0.14, z, 7 * wob, rgb('#ffd45a'), 0.75 * env * a, T_RAYS, t * 1.1, 1, 1); quad(x, 0.15, z, 5, rgb(col), 0.6 * env * a, T_RAYS, -t * 0.8, 1, 1); lightPool(x, z, 6.5, '#ffe28a', 0.5 * env * a); }
+    if (g.burst === 0 && fall >= 1) {          // it lands
+      g.burst = 1; shockRing(x, z, 3.2, '#ffe28a', 0.6); shockRing(x, z, 2, col, 0.45); spark(x, 0.4, z, many(own ? 22 : 12), '#ffe9a8', 8, 0.5, 0.9); puff(x, 0.1, z, 4, '#e8d9a8', 0.8, 1, 0.6);
+    }
+    if (g.burst === 1 && t > 0.5) {            // confetti at the top of the jump
+      g.burst = 2; shockRing(x, z, 2.6, '#ffffff', 0.5, 0.6);
+      for (let i = own ? 60 : 26; i > 0; i--) { const d = rr(0, TAU), v = rr(1.5, 6.5); emit({ x, y: 2.2, z, vx: Math.sin(d) * v, vz: Math.cos(d) * v, vy: rr(4, 10), grav: 13, drag: 0.7, life: rr(0.9, 1.6), s0: rr(0.3, 0.5), s1: 0.28, keep: 1, c0: PARTY[Math.floor(Math.random() * PARTY.length)], add: 0.15, sharp: 1, fo: 0.35, st: rr(0.45, 1), rot: rr(0, TAU), vr: rr(-9, 9) }); }
+    }
+    if (t < LEVEL_S - 0.2 && chance(own ? 55 : 28)) { const d = rr(0, TAU), r = rr(0.5, 1.5); emit({ x: x + Math.sin(d) * r, y: rr(0, 0.6), z: z + Math.cos(d) * r, vy: rr(3, 7), life: rr(0.5, 1), s0: rr(0.3, 0.6), s1: 0.1, c0: Math.random() < 0.5 ? '#ffe28a' : col, tile: T_STAR, rot: rr(0, 1), vr: 2, swirl: 2.5, cx: x, cz: z, keep: 1 }); }
+    V3.set(x, 3.3, z).project(camera); const px = (V3.x * 0.5 + 0.5) * innerWidth, py = (0.5 - V3.y * 0.5) * innerHeight; if (g.lv.textContent !== lv) g.lv.textContent = lv;
+    g.el.style.transform = `translate(${Math.round(px)}px,${Math.round(own ? Math.max(150, py) : py)}px)`;
+  }
+}
 function onPlayerBack(p, m) { beacon(m.rx, m.rz, COLORS[p.slot]); }
 function onPlayerHurt(p, m, dmg, isMe) {
   m.hurtT = 0.16;
@@ -3080,7 +3170,7 @@ function frame(now) {
     if (isMe) { m.rx = tx; m.rz = tz; } else { m.rx += (tx - m.rx) * k; m.rz += (tz - m.rz) * k; }
     const facing = role === 'host' ? (p.aiming ? p.aim : p.mry) : isMe && !p.aiming ? (me?.mry ?? p.ry) : p.ry;
     m.body.rotation.y += wrapAngle(facing - m.body.rotation.y) * (isMe ? 0.5 : k);
-    m.root.position.set(m.rx, 0, m.rz);
+    m.root.position.set(m.rx, 0, m.rz); levelPose(m, now);
     const sp = Math.hypot(m.rx - ox, m.rz - oz) / Math.max(dt, 1e-3);
     m.walk += sp * vdt * 2.6;
     if (sp > 2.5 && p.alive && (m.stepT -= dt) <= 0) { m.stepT = 0.26; if (near(m.rx, m.rz, 24)) puff(m.rx, 0.1, m.rz, 1, '#b9a57a', 0.45, 0.5, 0.5); }   // footstep dust
@@ -3132,7 +3222,7 @@ function frame(now) {
     if (bs) { cx += (bs.rx - cx) * 0.4; cz += (bs.rz - cz) * 0.45 - 1.2; }     // frame the boss and the player together
     camTarget.x += (cx - camTarget.x) * ck; camTarget.z += (cz - camTarget.z) * ck;
     const zoom = camera.aspect < 1 ? 1.45 : camera.aspect > 1.6 ? 0.82 : 1;
-    camZoom += ((mine?.locked && mine.alive && V.arena === 2 ? 1.28 : 1) - camZoom) * (1 - Math.exp(-dt * 2.5));   // step back for boss fights
+    if (lvlAge(now) < LEVEL_S && !calm) camZoom += (0.8 - camZoom) * (1 - Math.exp(-dt * 5)); else camZoom += ((mine?.locked && mine.alive && V.arena === 2 ? 1.28 : 1) - camZoom) * (1 - Math.exp(-dt * 2.5));   // step back for boss fights
     camera.position.set(camTarget.x, 17 * zoom * camZoom, camTarget.z + 13 * zoom * camZoom); camera.lookAt(camTarget.x, 0, camTarget.z);
     applyShake(dt, now);
     sun.position.set(camTarget.x + 12, 26, camTarget.z + 8); sun.target.position.set(camTarget.x, 0, camTarget.z);
@@ -3146,35 +3236,28 @@ function frame(now) {
 }
 
 // ================= Power-up picker =================
-let shownSeq = -1;
+let shownSeq = -1, cardsAt = 0, closeAt = 0, teamKey = '', buildKey = '';
 function myPick() {      // what this device should show: { seq, lv, cards, until, picked }
   if (role === 'host') {
     const p = players.get(myId);
-    return { seq: G.pickSeq, lv: G.level, cards: p.offer, until: G.pickEnd, picked: p.picked ? p.choice : null };
+    return { seq: G.pickSeq, lv: pickLevel(), cards: p.offer, until: G.pickEnd, picked: p.picked ? p.choice : null };
   }
   return myOffer && myOffer.seq ? myOffer : null;
 }
-function cardEl(id, owner, picked) {
-  const c = CARDS[id], cur = owner.cards?.[c.of || id] || 0;
-  const b = document.createElement('button');
-  b.className = 'pc'; b.style.setProperty('--k', `var(--${c.kind})`);
-  const kind = document.createElement('div'); kind.className = 'kind'; kind.textContent = KIND_LABEL[c.kind];
-  const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.name;
-  const lv = document.createElement('div'); lv.className = 'lv';
-  const next = c.kind === 'evo' ? EVO : cur + 1;
-  lv.textContent = c.kind === 'evo' ? `Evolves your ${CARDS[c.of].name}` : c.filler ? 'Restore' : cur ? `Level ${next} of ${c.max}` : 'New';
-  const stars = document.createElement('div'); stars.className = 'stars';
-  if (c.kind !== 'evo' && !c.filler) stars.textContent = '★'.repeat(Math.min(next, c.max)) + '☆'.repeat(Math.max(0, c.max - next));
-  const ds = document.createElement('div'); ds.className = 'ds'; ds.textContent = c.d(next);
-  b.append(kind, nm, lv, stars, ds);
-  if (c.evo && next === 5) { const h = document.createElement('div'); h.className = 'lv'; h.textContent = `Max it out and add ${CARDS[CARDS[c.evo].needs].name} to evolve`; b.append(h); }
-  b.dataset.id = id;
-  b.onclick = () => pickCard(id);
-  return b;
+const node = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+function cardEl(id, owner, i) {                // a wide card: picture on the left, name, level and effect on the right
+  const c = CARDS[id], cur = owner.cards?.[c.of || id] || 0, evo = c.kind === 'evo', next = evo ? EVO : cur + 1;
+  const b = node('button', `pc k-${c.kind}`), ic = node('span', 'ic'), tx = node('span', 'tx'), hd = node('span', 'hd'); b.style.setProperty('--k', `var(--${c.kind})`); b.style.setProperty('--i', i); ic.innerHTML = icon(id);
+  hd.append(node('span', 'nm', c.name), node('span', 'lv' + (evo || (!cur && !c.filler) ? ' new' : ''), evo ? 'EVOLUTION' : c.filler ? 'Restore' : cur ? `Level ${next}` : 'NEW'));
+  tx.append(hd, node('span', 'ds', c.d(next)));
+  if (evo) tx.append(node('span', 'tip', `Evolves your ${CARDS[c.of].name}`));
+  else if (!c.filler) { const pips = node('span', 'pips'); pips.setAttribute('aria-label', `level ${next} of ${c.max}`); for (let k = 1; k <= c.max; k++) pips.append(node('i', k < next ? 'on' : k === next ? 'next' : '')); tx.append(pips); }
+  if (c.evo && next === 5) tx.append(node('span', 'tip', `Max it out and add ${CARDS[CARDS[c.evo].needs].name} to evolve`));
+  b.append(ic, tx); b.dataset.id = id; b.onclick = () => pickCard(id); return b;
 }
 function pickCard(id) {
   const pk = myPick();
-  if (!pk || pk.picked) return;
+  if (!pk || pk.picked || performance.now() < cardsAt) return;      // not while they are still sliding in: a thumb may be on the screen
   if (role === 'host') choose(players.get(myId), id, G.pickSeq);
   else {
     myOffer.picked = id;
@@ -3187,36 +3270,33 @@ function showPicked(id) {
 }
 function renderPick(now, V) {
   const pk = myPick();
-  if (V.phase !== 'pick' || !pk || !pk.cards?.length) { $('pick').hidden = true; return; }
-  $('pick').hidden = false;
+  const open = V.phase === 'pick' && !!pk?.cards?.length && now >= revealAt; document.body.classList.toggle('picking', open);
+  if (!open) {
+    if ($('pick').hidden) return; if (!closeAt) closeAt = now + 210;
+    $('pick').classList.add('closing'); if (now >= closeAt) $('pick').hidden = true; return;
+  }
+  $('pick').hidden = false; closeAt = 0; $('pick').classList.remove('closing');
   const owner = players.get(myId) || { cards: {} };
   if (shownSeq !== pk.seq) {
     shownSeq = pk.seq;
-    $('cards').replaceChildren(...pk.cards.map(id => cardEl(id, owner)));
-    $('pickTitle').textContent = `Level ${pk.lv}`;
+    $('cards').replaceChildren(...pk.cards.map((id, i) => cardEl(id, owner, i))); cardsAt = now + (calm ? 200 : 520);
+    const h = $('pickTitle'); h.textContent = `Level ${pk.lv}`; h.style.animation = 'none'; void h.offsetWidth; h.style.animation = '';
   }
   const mineChoice = role === 'host' ? pk.picked
     : (myOffer.picked || (owner.picked && CG.rosterSeq === myOffer.seq && pk.cards.includes(owner.choice) ? owner.choice : null));  // host may have auto-picked for me
   if (mineChoice) showPicked(mineChoice);
-  const left = Math.max(0, Math.ceil(((role === 'host' ? G.pickEnd : pk.until) - now) / 1000));
+  const left = Math.min(PICK_S, Math.max(0, Math.ceil(((role === 'host' ? G.pickEnd : pk.until) - now) / 1000)));
   const waiting = [...players.values()].filter(p => !p.picked && p.id !== myId).map(p => p.name);
   $('pickSub').textContent = mineChoice
     ? (waiting.length ? `Waiting for ${waiting.join(', ')} · ${left}s` : 'Back to the fight…')
     : `Choose a power-up · random pick in ${left}s`;
-  $('team').replaceChildren(...[...players.values()].sort((a, b) => a.slot - b.slot).map(p => {
-    const sp = document.createElement('span'), done = p.id === myId ? !!mineChoice : p.picked;
-    sp.textContent = `${p.name}: ${done ? 'ready' : 'choosing…'}`; if (done) sp.className = 'ok';
-    return sp;
-  }));
+  const team = [...players.values()].sort((a, b) => a.slot - b.slot).map(p => [p.name, p.id === myId ? !!mineChoice : p.picked]), tk = JSON.stringify(team);
+  if (tk !== teamKey) { teamKey = tk; $('team').replaceChildren(...(team.length > 1 ? team : []).map(([name, done]) => node('span', done ? 'ok' : '', `${name}: ${done ? 'ready' : 'choosing…'}`))); }
+  const bk = JSON.stringify([owner.cards, owner.sp]); if (bk === buildKey) return; buildKey = bk;
+  const chip = (k, label) => { const e = node('span', ''); e.style.setProperty('--k', `var(--${k})`); e.title = label; e.setAttribute('aria-label', label); return e; };
   $('build').replaceChildren(...Object.entries(owner.cards || {}).map(([id, l]) => {
-    const c = CARDS[id], sp = document.createElement('span');
-    sp.style.setProperty('--k', `var(--${l === EVO ? 'evo' : c.kind})`);
-    sp.textContent = l === EVO ? CARDS[c.evo].name : `${c.name} ${l}`;
-    return sp;
-  }), ...Object.entries(owner.sp || {}).map(([id, l]) => {
-    const sp = document.createElement('span'); sp.style.setProperty('--k', 'var(--gold)');
-    sp.textContent = `${SPECIALS[id].name} ${ROMAN[l]}`; return sp;
-  }));
+    const c = CARDS[id], evo = l === EVO, e = chip(evo ? 'evo' : c.kind, evo ? CARDS[c.evo].name : `${c.name}, level ${l}`); e.innerHTML = icon(evo ? c.evo : id); e.append(evo ? 'MAX' : l); return e;
+  }), ...Object.entries(owner.sp || {}).map(([id, l]) => { const e = chip('gold', SPECIALS[id].name); e.className = 'sp'; e.textContent = `${SPECIALS[id].name} ${ROMAN[l]}`; return e; }));
 }
 
 // ================= HUD =================

@@ -3,7 +3,7 @@
 Dead Acre is a co-op zombie survival game that runs in the browser. One device hosts and up to 5 more join with a 6-digit code. Guns fire by themselves; players only move, pick power-ups and stay alive for as many waves as they can.
 
 - **Play:** https://rishadg.github.io/Multiplayer-test/
-- **Code:** everything is in `index.html`, except two parts every game shares: the Copy code and Share code buttons (`kit/invite.js`) and full screen on iPhone (`kit/homescreen.js`)
+- **Code:** everything is in `index.html`, except the power-up pictures (`dead-acre/icons.js`) and two parts every game shares: the Copy code and Share code buttons (`kit/invite.js`) and full screen on iPhone (`kit/homescreen.js`)
 - **Built with:** Three.js 0.170 (graphics) and PeerJS 1.5.4 (device-to-device connection), both loaded from a CDN. There is no build step.
 
 All numbers below come from the code as of 22 December 2026. If the two ever disagree, trust the code.
@@ -31,7 +31,7 @@ All numbers below come from the code as of 22 December 2026. If the two ever dis
 1. The host opens a room and shares the code. Everyone can walk around while waiting.
 2. The host presses **Start the night**. Zombies start coming from every side.
 3. Zombies drop gems. Walking over gems fills one XP bar shared by the whole team.
-4. When the bar fills, the game pauses and each player picks one of three power-ups.
+4. When the bar fills, the game pauses, everyone gets a short level-up celebration, and each player picks one of three power-ups.
 5. A new wave starts every 30 seconds. Every 10th wave brings a boss.
 6. A player who goes down comes back after a delay. The run ends only when **everyone is down at the same time**.
 
@@ -107,6 +107,8 @@ XP needed to finish a level (`L` = current level, `n` = players):
 
 ### Picking a card
 
+- The game freezes the moment the bar fills. A beam of light and LEVEL UP! appear over every player for 1.75 seconds (`LEVEL_S`), then the cards slide in. The 20-second timer (`PICK_S`) starts with the cards. After the last choice, it stays on screen for 0.45 seconds (`PICKED_S`) before play resumes. If the team gains two levels at once, there is one celebration and two rounds of cards.
+- Taps are ignored for the first half second, while the cards slide in, so a thumb that was steering can't choose by accident.
 - Each player gets their own three random cards. There is no limit on how many different power-ups you can hold.
 - The world is frozen until everyone has picked.
 - After 20 seconds, anyone still choosing gets one of their three cards at random.
@@ -398,6 +400,7 @@ A zombie takes 10 bytes in a snapshot, a player 9 and a bullet 9.
 1. Add an entry to `CARDS`.
 2. If it changes a player stat, use it in `stats`. If it's a weapon, add its logic to `updateWeapons`.
 3. Weapons also need drawing code in the power-up visuals section.
+4. Add a picture with the same id to `ART` in `dead-acre/icons.js`. Without one, the card shows a star.
 
 **Add an enemy**
 
