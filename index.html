@@ -104,6 +104,16 @@ label{display:block;font-weight:600;margin:0 0 6px}
 @media (max-width:560px){.chip .lbl,#net{display:none}#roomCode{font-size:16px}#copyBtn{padding:0 8px}#timer{font-size:22px}#sub{font-size:12px}#stats{padding:4px 10px}#list{top:70px;font-size:13px}}
 #roomCode,#sub,#net{white-space:nowrap}
 #toast{top:92px;left:50%;transform:translateX(-50%);text-align:center;padding:8px 18px;max-width:92vw;border:2px solid var(--gold)}
+#boss{top:78px;left:50%;transform:translateX(-50%);width:min(440px,52vw);text-align:center}
+#bossName{font-weight:800;font-size:15px;line-height:1.2;color:#ffb3a6;text-shadow:0 1px 3px #000,0 0 6px #000}
+#bossBar{height:12px;border-radius:6px;background:rgba(20,10,8,.85);border:1px solid rgba(255,150,130,.55);overflow:hidden}
+#bossFill{height:100%;width:100%;background:linear-gradient(#ff7a4a,#c1121f);transition:width .15s}
+.bossing #toast{top:118px}
+.bossing #banner{top:calc(34% + 48px)}
+@media (max-width:560px){.bossing #list{top:114px}#boss{width:86vw}}
+.bossInd{position:fixed;left:0;top:0;z-index:2;pointer-events:none}
+.bossInd b{position:absolute;left:0;top:20px;transform:translateX(-50%);font-size:12px;font-weight:800;letter-spacing:.06em;color:#ff8d7d;text-shadow:0 1px 3px #000}
+.bossInd .ind{position:absolute;margin:-15px 0 0 -13px;border-left-width:27px;border-top-width:15px;border-bottom-width:15px}
 #toastTitle{font-weight:800;font-size:17px}
 #toastText{font-size:13px;color:var(--muted)}
 #specials{left:50%;bottom:46px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:90vw}
@@ -145,6 +155,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 <div id="stick" hidden><div id="knob"></div></div>
 <div id="vig" hidden></div><div id="hurt"></div><div id="flash"></div>
 <div id="inds"></div>
+<div id="boss" class="hud" hidden><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div></div>
 <div id="toast" class="hud pill" hidden><div id="toastTitle"></div><div id="toastText"></div></div>
 <div id="specials" class="hud"></div>
 
@@ -201,7 +212,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ================= Config =================
 const MAX_PLAYERS = 6;
-const ID_PREFIX = 'dead-acre-v1-';     // keeps our room codes apart from other apps on the shared PeerJS server
+const ID_PREFIX = 'dead-acre-v2-';     // keeps our room codes apart from other apps on the shared PeerJS server
 const FIELD = 44;                      // half-width of the play field
 const TICK_MS = 1000 / 30;             // host simulation rate
 const SEND_MS = 50;                    // host snapshot rate (20 per second)
@@ -215,6 +226,14 @@ const ZTYPES = [   // pale skin and non-green clothes so they stand out against 
   { hp: 3,  speed: 2.1, dmg: 8,  r: 0.45, scale: 1.0,  skin: '#c3d49a', shirt: null,      xp: 1 }, // walker: shirt varies
   { hp: 2,  speed: 3.6, dmg: 6,  r: 0.4,  scale: 0.9,  skin: '#e6d8a8', shirt: '#c2452d', xp: 1 }, // runner (wave 2+)
   { hp: 14, speed: 1.5, dmg: 20, r: 0.75, scale: 1.6,  skin: '#9aae6c', shirt: '#3e3128', xp: 5 }, // brute (wave 4+)
+  { hp: 4,  speed: 2.9, dmg: 9,  r: 0.42, scale: 0.95, skin: '#a58be0', shirt: '#2b2440', xp: 2, trait: 'leap' },     // leaper: crouches, then lunges
+  { hp: 5,  speed: 2.5, dmg: 0,  r: 0.5,  scale: 1.1,  skin: '#e8924c', shirt: '#8a3a1c', xp: 2, trait: 'bomb', fat: 1.55 },   // bomber: explodes when it reaches you or dies
+  { hp: 6,  speed: 2.2, dmg: 9,  r: 0.48, scale: 1.05, skin: '#8dea3e', shirt: '#37511d', xp: 2, trait: 'toxic' },    // toxic: leaves a poison trail
+  { hp: 9,  speed: 1.9, dmg: 11, r: 0.6,  scale: 1.35, skin: '#62c4cf', shirt: '#1f5560', xp: 2, trait: 'split', fat: 1.25 },  // splitter: bursts into three minis
+  { hp: 1.5, speed: 4,  dmg: 5,  r: 0.3,  scale: 0.6,  skin: '#8fe0e8', shirt: '#2a7380', xp: 0 },                    // mini
+  { hp: 320, speed: 2.4, dmg: 18, r: 1.3, scale: 2.7,  skin: '#c98f7c', shirt: '#6b1f1f', xp: 0, boss: 'The Butcher', atks: ['slam', 'charge', 'cone'] },
+  { hp: 320, speed: 1.9, dmg: 18, r: 1.4, scale: 2.7,  skin: '#a6d86a', shirt: '#4b2f5c', xp: 0, boss: 'Plague Mother', atks: ['barrage', 'summon', 'nova', 'slam'] },
+  { hp: 380, speed: 2.2, dmg: 22, r: 1.5, scale: 3,    skin: '#6f6a68', shirt: '#3b3735', xp: 0, boss: 'The Colossus', atks: ['charge', 'nova', 'cone', 'slam', 'barrage'] },
 ];
 // ================= Difficulty =================
 // Everything that makes the night harder is in this table. w = waves survived so far (0 in wave 1), n = players in the room.
@@ -225,21 +244,30 @@ const D = {
   spdW: 0.013, spdMax: 1.4,                     // speed: +1.3% per wave, up to 1.4x
   runner: 0.22, runnerW: 0.015, runnerMax: 0.45,   // share of runners (from wave 2)
   brute: 0.05, bruteW: 0.012, bruteMax: 0.22,      // share of brutes (from wave 4)
+  special: 0.04, specialW: 0.006, specialMax: 0.09,    // share of each special type once it has appeared
+  bomber: 5, leaper: 6, toxic: 7, splitter: 8,  // the wave each special type first appears in
+  blastR: 2.7, blastDmg: 22, blastZ: 5,         // bomber explosion: radius, damage to players, damage to zombies (times their health multiplier)
+  crush: 8, poison: 6, bossTeam: 0.9, bossSpawn: 0.3,     // poison per tick, how boss health grows with players, other zombies during a boss fight
   xp: 5, xpL: 2.6, xpL2: 0.3,                   // XP for the next level: base, + per level, + per level squared
   teamSpawn: 0.5, teamHp: 0.07, teamXp: 0.42,   // more players: more zombies, tougher zombies, more XP needed
   teamCurve: 0.85,                              // below 1, each extra player adds a little less than the one before
   teamResp: 1.5,                                // seconds added to every respawn per extra player
   surgeHp: 0.3, surgeDmg: 0.1,                  // when the field is full, zombies that can't fit make the rest tougher (per field-full waiting)
 };
+const BOSS_EVERY = 10, BOSS0 = 8;                // a boss every 10 waves; the three bosses start at this index in ZTYPES
 const waves = () => Math.max(0, G.wave - 1), extra = () => Math.max(0, players.size - 1);   // everyone in the room counts, even while down
 const team = k => 1 + k * extra() ** D.teamCurve;
 const spawnRate = () => (D.spawn + D.spawnW * waves() + D.spawnW2 * waves() ** 2) * team(D.teamSpawn);
-const hpMul = () => (1 + D.hpW * waves() + D.hpW2 * waves() ** 2) * team(D.teamHp) * (1 + D.surgeHp * G.surge);
+const waveHp = () => 1 + D.hpW * waves() + D.hpW2 * waves() ** 2;
+const hpMul = () => waveHp() * team(D.teamHp) * (1 + D.surgeHp * G.surge);
 const dmgMul = () => Math.min(D.dmgMax, 1 + D.dmgW * waves()) * (1 + D.surgeDmg * G.surge);
 const spdMul = () => Math.min(D.spdMax, 1 + D.spdW * waves());
 function rollType() {
   const w = waves(), r = Math.random(), b = w >= 3 ? Math.min(D.bruteMax, D.brute + D.bruteW * (w - 3)) : 0, run = w >= 1 ? Math.min(D.runnerMax, D.runner + D.runnerW * (w - 1)) : 0;
-  return r < b ? 2 : r < b + run ? 1 : 0;
+  let a = b + run;
+  if (r < a) return r < b ? 2 : 1;
+  for (const [type, from] of [[3, D.leaper], [4, D.bomber], [5, D.toxic], [6, D.splitter]]) if (G.wave >= from && r < (a += Math.min(D.specialMax, D.special + D.specialW * (G.wave - from)) * Math.min(1, 0.5 + 0.25 * extra()))) return type;   // rarer when you play alone or as a pair
+  return 0;
 }
 const SHIRTS = ['#6a4c93', '#3d5a80', '#a24d72', '#7b5e45', '#52557a', '#2f6f73'];
 const PANTS = '#25283a';
@@ -358,7 +386,7 @@ const WALLS = ['#b8a98f', '#a3907a', '#8e9a8a', '#b5a07e', '#9a8f86', '#c2b49a',
 const ROOFS = ['#6b3f32', '#5a5048', '#4a5568', '#7a4a38', '#3f4a3c'];
 let town = { lights: [], lots: [] }, walls = [];
 function genTown(rnd) {
-  town = { lights: [], lots: [], gas: { x: 15, z: 9.5 }, tower: { x: -27, z: -27 } };
+  town = { lights: [], lots: [], gas: { x: 15, z: 9.5 }, tower: { x: -27, z: -27 }, arena: { x: 29.5, z: 29.5, r: 12.5 } };
   const pick = a => a[Math.floor(rnd() * a.length)];
   const addBld = (x, z, hx, hz, fx, fz, style) => {
     const h = style === 'tall' ? 6.2 : style === 'shop' ? 4 : style === 'ruin' ? 3.4 : 3;
@@ -426,7 +454,7 @@ function genWorld(seed) {
   for (const [k, n] of [['car', 2], ['rock', 9], ['crate', 10], ['tree', 20], ['barrel', 10]]) {
     for (let i = 0; i < n; i++) for (let t = 0; t < 40; t++) {
       const x = (rnd() * 2 - 1) * (FIELD - 4), z = (rnd() * 2 - 1) * (FIELD - 4);
-      if (Math.hypot(x, z) < 9 || onRoad(x, z, 0.5)) continue;   // keep the start area and the streets open
+      if (Math.hypot(x, z) < 9 || onRoad(x, z, 0.5) || Math.hypot(x - town.arena.x, z - town.arena.z) < town.arena.r + 2.5) continue;   // keep the start area and the streets open
       let o;
       if (k === 'tree') o = { k, x, z, r: 0.6, s: 0.8 + rnd() * 0.6 };
       else if (k === 'rock') o = { k, x, z, r: 0.9 + rnd() * 1.1, s: rnd() };
@@ -474,7 +502,12 @@ function blocked(x, z) {
 function movePlayer(p, ix, iz, dt, spd) {                  // one movement rule for host simulation and client prediction
   p.x += ix * spd * dt; p.z += iz * spd * dt;
   collide(p, P_R);
+  if (p.locked) keepIn(p);
   if (ix || iz) p.mry = Math.atan2(ix, iz);
+}
+function keepIn(p) {                                       // the barrier: once a boss fight has you, you stay in
+  const A = town.arena, dx = p.x - A.x, dz = p.z - A.z, d = Math.hypot(dx, dz), m = A.r - 0.7;
+  if (d > m) { p.x = A.x + dx / d * m; p.z = A.z + dz / d * m; }
 }
 
 // ================= Shared state =================
@@ -519,7 +552,7 @@ function errText(e) {
 }
 
 // ================= Host: the game simulation lives here =================
-const G = { phase: 'lobby', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, nextZ: 1, nextB: 1, zombies: [], bullets: [], gems: [], fx: [], chests: [], nextC: 1, chestT: 0, lootN: 0,
+const G = { phase: 'lobby', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, wt: 0, arena: 0, bossW: 0, waitT: 0, blasts: [], births: [], nextZ: 1, nextB: 1, zombies: [], bullets: [], gems: [], fx: [], chests: [], nextC: 1, chestT: 0, lootN: 0,
   level: 1, xp: 0, xpNext: 5, pending: 0, pickSeq: 0, pickEnd: 0, tickAt: 0 };
 const conns = new Map();        // peerId -> DataConnection
 const xpNeed = lvl => Math.round((D.xp + D.xpL * (lvl - 1) + D.xpL2 * (lvl - 1) ** 2) * team(D.teamXp));
@@ -535,6 +568,7 @@ function placeNearTeam(p) {
   const a = Math.random() * TAU;
   p.x = base.x + Math.sin(a) * 1.8; p.z = base.z + Math.cos(a) * 1.8;
   collide(p, P_R);
+  p.locked = !!base.locked; if (p.locked) keepIn(p);
 }
 
 function host(attempt = 0) {
@@ -588,14 +622,15 @@ function onGuest(conn) {
 }
 
 function startRound() {
-  Object.assign(G, { phase: 'play', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, level: 1, xp: 0, pending: 0 });
+  Object.assign(G, { phase: 'play', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, wt: 0, arena: 0, bossW: 0, blasts: [], births: [], level: 1, xp: 0, pending: 0 });
   G.zombies.length = 0; G.bullets.length = 0; G.gems.length = 0; G.fx.length = 0; G.chests.length = 0; G.chestT = CHEST_EVERY;
   G.xpNext = xpNeed(1);
   let i = 0;
   for (const p of players.values()) {
     const a = i++ / players.size * TAU;
+    p.toxAt = 0;
     Object.assign(p, { x: Math.sin(a) * 2, z: Math.cos(a) * 2, hp: MAX_HP, alive: true, inv: INVULN_S, kills: 0, deaths: 0,
-      cards: {}, sp: {}, flameT: 0, st: stats({}), vq: [], tm: {}, offer: [], picked: true });
+      cards: {}, sp: {}, flameT: 0, st: stats({}), vq: [], tm: {}, offer: [], picked: true, locked: false });
     collide(p, P_R);
   }
   for (let i = 0; i < CHESTS; i++) placeChest();
@@ -659,13 +694,17 @@ function hurt(p, dmg) {
   if (p.hp <= 0) { p.hp = 0; p.alive = false; p.deaths++; p.respawnAt = G.t + p.st.resp + D.teamResp * extra(); sendRoster(); }
 }
 function dmgZombie(z, amt, owner) {
-  if (z.dead) return;
+  if (z.dead || (z.boss && (z.dorm || !players.get(owner)?.locked))) return;   // a boss can only be hurt from inside the barrier
   z.hp -= amt;
   if (z.hp > 0) return;
   z.dead = true; G.kills++;
+  const kind = ZTYPES[z.type].trait;
+  if (kind === 'bomb') { G.blasts.push({ x: z.x, z: z.z, owner }); if (z.tele) z.tele.ttl = z.tele.max = 0; }
+  if (kind === 'split') for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + z.ry; G.births.push(makeZombie(7, z.x + Math.sin(a) * 0.6, z.z + Math.cos(a) * 0.6)); }
   const o = players.get(owner);
   if (o) { o.kills++; if (o.st.blood && o.alive) o.hp = Math.min(o.st.maxHp, o.hp + o.st.blood); }
   const v = ZTYPES[z.type].xp;
+  if (!v) return;
   if (G.gems.length < MAX_GEMS) G.gems.push({ x: z.x, z: z.z, v });
   else rnd1(G.gems).v += v;                                // too many on the ground: fold into an existing gem
 }
@@ -679,9 +718,7 @@ function spawnZombie() {
     const x = tgt.x + Math.sin(a) * d, z = tgt.z + Math.cos(a) * d;
     if (Math.abs(x) > FIELD - 1 || Math.abs(z) > FIELD - 1 || blocked(x, z)) continue;
     if (alive.some(p => Math.hypot(p.x - x, p.z - z) < 15)) continue;
-    const type = rollType(), hp = ZTYPES[type].hp * hpMul();
-    G.zombies.push({ id: G.nextZ, type, x, z, ry: 0, hp, max: hp, cd: 0, wa: Math.random() * TAU, burnT: 0, burnDps: 0, burnBy: null, slowT: 0, slow: 0, bcd: 0 });
-    G.nextZ = G.nextZ % 65535 + 1;
+    G.zombies.push(makeZombie(rollType(), x, z));
     return;
   }
 }
@@ -705,8 +742,10 @@ function simStep(dt) {
   }
   if (G.phase === 'play') {
     G.t += dt;
-    G.wave = 1 + Math.floor(G.t / WAVE_S);
-    G.spawnAcc += spawnRate() * dt;
+    if (!G.arena) G.wt += dt;                                 // the wave clock stops while a boss is alive
+    G.wave = 1 + Math.floor(G.wt / WAVE_S);
+    if (G.wave % BOSS_EVERY === 0 && G.bossW !== G.wave) spawnBoss();
+    G.spawnAcc += spawnRate() * dt * (G.arena === 2 ? D.bossSpawn : 1);
     if (G.zombies.length >= MAX_ZOMBIES) G.surge += spawnRate() * dt / MAX_ZOMBIES;
     while (G.spawnAcc >= 1 && G.zombies.length < MAX_ZOMBIES) { G.spawnAcc--; spawnZombie(); }
     G.spawnAcc = Math.min(G.spawnAcc, 2);
@@ -719,10 +758,163 @@ function simStep(dt) {
   if (G.phase === 'play') updateChests(dt, list);
   updateBullets(dt);
   updateFx(dt);
-  if (G.zombies.some(z => z.dead)) G.zombies = G.zombies.filter(z => !z.dead);
+  if (G.phase === 'play') updateArena(dt, list);
+  settle();
   updateGems(dt, list);
   if (G.phase === 'play' && list.length && list.every(p => !p.alive)) { G.phase = 'over'; sendRoster(); }
   if (G.phase === 'play' && G.pending > 0) startPick();
+}
+
+// ---------- special zombies, telegraphed attacks and bosses ----------
+const T_LINE = 1.7, T_CONE = 0.62, T_SAFE = 4.4;        // half-width of a charge lane, half-angle of a cone, safe radius inside a shockwave
+const inArena = (x, z, m = 0) => (x - town.arena.x) ** 2 + (z - town.arena.z) ** 2 < (town.arena.r - m) ** 2;
+const snapA = a => A8(a) / 256 * TAU;                    // same rounding the other players receive, so what they see is what hits
+function tele(k, x, z, r, wind, dmg, a = 0, o = {}) {    // a red warning on the ground; it lands when the timer runs out. k: 8 circle, 9 lane, 10 cone, 11 shockwave
+  const f = { k, x, z, r, ttl: wind, max: wind, a, dmg, ...o };
+  if (G.fx.length < 230) G.fx.push(f);
+  return f;
+}
+function inTele(f, x, z, pad = 0) {
+  const dx = x - f.x, dz = z - f.z, d = Math.hypot(dx, dz);
+  if (f.k === 8) return d < f.r + pad;
+  if (f.k === 9) { const t = dx * Math.sin(f.a) + dz * Math.cos(f.a), s2 = Math.abs(dx * Math.cos(f.a) - dz * Math.sin(f.a)); return t > -pad && t < f.r + pad && s2 < T_LINE + pad; }
+  if (f.k === 10) return d < f.r + pad && Math.abs(wrapAngle(Math.atan2(dx, dz) - f.a)) < T_CONE + pad / Math.max(1, d);
+  return d < f.r + pad && d > T_SAFE - pad;
+}
+function teleHit(f) {
+  if (f.dmg) for (const p of players.values()) if (p.alive && inTele(f, p.x, p.z, -0.3)) hurt(p, f.dmg * dmgMul());   // slightly smaller than drawn: near misses go the player's way
+  if (f.dmg) for (const z of G.zombies) if (!z.boss && inTele(f, z.x, z.z)) dmgZombie(z, D.crush * hpMul(), null);   // a boss crushes its own horde too
+  if (f.pool) addPool(f.x, f.z, f.r * 0.8, 5);
+}
+function addPool(x, z, r, ttl) {                         // poison on the ground; oldest puddles give way to new ones
+  const pools = G.fx.filter(f => f.k === 7);
+  if (pools.length >= 45) pools[0].ttl = 0;
+  G.fx.push({ k: 7, x, z, r, ttl, max: ttl, a: 0 });
+}
+function makeZombie(type, x, z, hp) {
+  const h = hp ?? ZTYPES[type].hp * hpMul(), id = G.nextZ;
+  G.nextZ = G.nextZ % 65535 + 1;
+  return { id, type, x, z, ry: 0, hp: h, max: h, cd: 0, wa: Math.random() * TAU, burnT: 0, burnDps: 0, burnBy: null, slowT: 0, slow: 0, bcd: 0, wind: 0, dash: 0 };
+}
+function trait(z, T, tgt, d, dt) {                       // returns 1 to stand still, [dx, dz, speed] to take over movement, 0 for normal walking
+  if (T.trait === 'bomb') {
+    if (z.wind > 0) {
+      z.wind -= dt;
+      if (z.wind <= 0) { z.dead = true; G.blasts.push({ x: z.x, z: z.z, owner: null }); }
+      return 1;
+    }
+    if (d < 2) { z.wind = 0.85; z.tele = tele(8, z.x, z.z, D.blastR, 0.85, 0, 1); return 1; }
+  } else if (T.trait === 'leap') {
+    if (z.dash > 0) {
+      z.dash -= dt;
+      if (!z.hit && d < T.r + P_R + 0.3) { z.hit = true; hurt(tgt, T.dmg * 1.6 * dmgMul()); }
+      return [Math.sin(z.dir), Math.cos(z.dir), 12.5];
+    }
+    if (z.wind > 0) { z.wind -= dt; z.ry = z.dir; if (z.wind <= 0) { z.dash = 0.42; z.hit = false; } return 1; }
+    z.lcd = (z.lcd ?? Math.random() * 1.5) - dt;
+    if (z.lcd <= 0 && d > 2.6 && d < 6.2 && clearShot(z.x, z.z, tgt.x, tgt.z)) { z.lcd = 3; z.wind = 0.55; z.dir = Math.atan2(tgt.x - z.x, tgt.z - z.z); return 1; }
+  } else if (T.trait === 'toxic') {
+    z.drip = (z.drip ?? 0.5) - dt;
+    if (z.drip <= 0) { z.drip = 0.6; addPool(z.x, z.z, 0.95, 4.2); }
+  }
+  return 0;
+}
+const ATTACKS = {
+  slam(z, on, rage) {                                    // a hammer blow where each player is standing, then a second one nearby
+    for (const p of on) { tele(8, p.x, p.z, 3, 1.25, 30); if (rage) { const a = Math.random() * TAU; tele(8, p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, 2.6, 1.8, 30); } }
+    z.wind = 1.25;
+  },
+  charge(z, on, rage, again) {                           // marks a lane, then runs down it
+    const p = rnd1(on), a = snapA(Math.atan2(p.x - z.x, p.z - z.z)), A = town.arena, lim = A.r - ZTYPES[z.type].r;
+    const ox = z.x - A.x, oz = z.z - A.z, b = ox * Math.sin(a) + oz * Math.cos(a), len = Math.min(21, Math.max(2, -b + Math.sqrt(Math.max(0, b * b - ox * ox - oz * oz + lim * lim))));
+    z.wind = again ? 0.8 : 1.15; z.ry = z.dir = a;
+    tele(9, z.x, z.z, len, z.wind, 0, a);
+    z.next = () => { z.dash = len / 21; z.hits = new Set(); z.again = rage && !again; };
+  },
+  cone(z, on, rage) {                                    // a sweep in front, or three at once when enraged
+    const p = rnd1(on), a = Math.atan2(p.x - z.x, p.z - z.z); z.ry = a; z.wind = 1.1;
+    for (const off of rage ? [0, 2.09, -2.09] : [0]) tele(10, z.x, z.z, 9.5, 1.1, 30, snapA(a + off));
+  },
+  nova(z, on, rage) {                                    // shockwave: the only safe place is right next to the boss… and then it isn't
+    tele(11, z.x, z.z, 14, 2, 34); z.wind = 2;
+    if (rage) z.next = () => { tele(8, z.x, z.z, T_SAFE, 1.05, 30); z.wind = 1.05; };
+  },
+  barrage(z, on, rage) {                                 // lobbed poison that leaves puddles
+    const n = 4 + on.length * 2 + (rage ? 3 : 0); z.wind = 1.2;
+    for (let i = 0; i < n; i++) { const p = on[i % on.length], a = Math.random() * TAU, d = i < on.length ? 0 : 1.5 + Math.random() * 4; tele(8, p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, 1.8, 1.1 + i * 0.13, 20, 0, { pool: true }); }
+  },
+  summon(z, on) {                                        // calls for help from the edge of the arena
+    const A = town.arena, n = 3 + on.length * 2; z.wind = 0.9;
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU; G.births.push(makeZombie(z.type === 9 ? 5 * (i % 4 === 0) || 7 : 0, A.x + Math.sin(a) * (A.r - 1), A.z + Math.cos(a) * (A.r - 1))); }
+  },
+};
+function bossAI(z, T, alive, dt) {
+  if (z.px !== undefined) { z.x = z.px; z.z = z.pz; }    // bosses can't be shoved around
+  const A = town.arena, on = alive.filter(p => p.locked);
+  if (!on.length) {                                      // nobody inside: wait, and slowly recover
+    if (!z.dorm) { z.dorm = true; z.wind = z.dash = 0; z.next = null; z.atk = 2.4; for (const f of G.fx) if (f.k >= 8) f.ttl = f.max = 0; }
+    z.hp = Math.min(z.max, z.hp + z.max * 0.02 * dt); z.ry += dt * 0.4;
+  } else {
+    z.dorm = false;
+    const rage = z.hp < z.max * 0.5;
+    if (z.dash > 0) {                                    // charging down the lane
+      z.dash -= dt; z.x += Math.sin(z.dir) * 21 * dt; z.z += Math.cos(z.dir) * 21 * dt;
+      for (const p of alive) if (!z.hits.has(p.id) && Math.hypot(p.x - z.x, p.z - z.z) < T.r + P_R + 0.15) { z.hits.add(p.id); hurt(p, 34 * dmgMul()); }
+      for (const o of G.zombies) if (!o.boss && Math.hypot(o.x - z.x, o.z - z.z) < T.r + 0.5) dmgZombie(o, D.crush * hpMul(), null);
+      if (z.dash <= 0 && z.again) { z.again = false; ATTACKS.charge(z, on, true, true); }
+    } else if (z.wind > 0) {
+      z.wind -= dt;
+      if (z.wind <= 0 && z.next) { const f = z.next; z.next = null; f(); }
+    } else {
+      let tgt = on[0]; for (const p of on) if (Math.hypot(p.x - z.x, p.z - z.z) < Math.hypot(tgt.x - z.x, tgt.z - z.z)) tgt = p;
+      const dx = tgt.x - z.x, dz = tgt.z - z.z, d = Math.hypot(dx, dz) || 1;
+      z.ry += wrapAngle(Math.atan2(dx, dz) - z.ry) * Math.min(1, dt * 6);
+      if (d < T.r + P_R + 0.4 && z.cd <= 0) { hurt(tgt, T.dmg * dmgMul()); z.cd = 1; }
+      if (d > T.r + 0.6) { const sp = T.speed * spdMul() * (rage ? 1.25 : 1) * (z.slowT > 0 ? 0.8 : 1) * dt; z.x += dx / d * sp; z.z += dz / d * sp; }
+      z.atk -= dt;
+      if (z.atk <= 0) { const k = rnd1(T.atks.filter(n => n !== z.lastAtk)); z.lastAtk = k; z.atk = rage ? 1.3 : 2.1; ATTACKS[k](z, on, rage); }
+    }
+    z.rage = rage;
+  }
+  const ox = z.x - A.x, oz = z.z - A.z, od = Math.hypot(ox, oz), lim = A.r - T.r;
+  if (od > lim) { z.x = A.x + ox / od * lim; z.z = A.z + oz / od * lim; }
+  z.px = z.x; z.pz = z.z;
+}
+function spawnBoss() {
+  G.bossW = G.wave;
+  const type = BOSS0 + (G.force ?? (Math.floor(G.wave / BOSS_EVERY) - 1)) % 3, b = makeZombie(type, town.arena.x, town.arena.z, ZTYPES[type].hp * waveHp() * Math.max(1, players.size) ** D.bossTeam);
+  G.force = undefined;
+  Object.assign(b, { boss: true, dorm: true, atk: 2.4 });
+  if (G.zombies.length >= MAX_ZOMBIES) G.zombies.pop();
+  G.zombies.unshift(b); G.arena = 1; G.waitT = 0;
+}
+function updateArena(dt, list) {                         // who is locked in, and what happens when the boss falls
+  const b = G.zombies.find(z => z.boss);
+  if (b && !b.dead) {
+    for (const p of list) if (p.alive && !p.locked && inArena(p.x, p.z, 1)) p.locked = true;
+    G.arena = list.some(p => p.alive && p.locked) ? 2 : 1;
+    if (G.arena === 1 && (G.waitT += dt) > 45) G.surge += dt * 0.02;      // stalling makes the night tougher
+    return;
+  }
+  if (!G.arena) return;
+  G.arena = 0; G.wt = G.wave * WAVE_S;                   // straight on to the next wave
+  for (const f of G.fx) if (f.k >= 7) f.ttl = f.max = 0;
+  const A = town.arena, v = Math.min(255, Math.ceil(G.xpNext * 1.6 / 12));
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, d = 2 + i % 3; G.gems.push({ x: A.x + Math.sin(a) * d, z: A.z + Math.cos(a) * d, v }); }
+  for (let i = 0; i < Math.min(4, list.length + 1); i++) { const a = i / Math.min(4, list.length + 1) * TAU + 0.5; G.chests.push({ id: G.nextC, x: A.x + Math.sin(a) * 6.5, z: A.z + Math.cos(a) * 6.5, open: false, gone: 0 }); G.nextC = G.nextC % 255 + 1; }
+  for (const p of list) { if (!p.alive) { p.alive = true; p.inv = INVULN_S; placeNearTeam(p); } p.hp = p.st.maxHp; p.locked = false; }
+  sendRoster();
+}
+function settle() {                                      // explosions and splits happen after everyone has moved, so nothing changes mid-loop
+  for (let i = 0; i < G.blasts.length && i < 200; i++) {
+    const b = G.blasts[i];
+    explode(b.x, b.z, D.blastR, D.blastZ * hpMul(), b.owner);
+    for (const p of players.values()) { const d = Math.hypot(p.x - b.x, p.z - b.z); if (p.alive && d < D.blastR) hurt(p, D.blastDmg * dmgMul() * (1 - 0.4 * d / D.blastR)); }
+  }
+  G.blasts.length = 0;
+  if (G.zombies.some(z => z.dead)) G.zombies = G.zombies.filter(z => !z.dead);
+  for (const b of G.births) if (G.zombies.length < MAX_ZOMBIES) G.zombies.push(b);
+  G.births.length = 0;
 }
 
 function updateZombies(dt, list) {
@@ -736,15 +928,19 @@ function updateZombies(dt, list) {
     let dx, dz, spd = T.speed * spdMul() * (z.slowT > 0 ? 1 - z.slow : 1), pathing = false;
     if (z.burnT > 0) { z.burnT -= dt; dmgZombie(z, z.burnDps * dt, z.burnBy); }
     z.cd -= dt;
+    if (T.boss) { bossAI(z, T, alive, dt); continue; }
     if (tgt) {
       dx = tgt.x - z.x; dz = tgt.z - z.z;
       const d = Math.hypot(dx, dz) || 1;
       z.ry = Math.atan2(dx, dz);
-      if (d < T.r + P_R + 0.35 && z.cd <= 0) { hurt(tgt, T.dmg * dmgMul()); z.cd = 0.9; }
+      if (T.dmg && d < T.r + P_R + 0.35 && z.cd <= 0) { hurt(tgt, T.dmg * dmgMul()); z.cd = 0.9; }
       if (d < T.r + P_R * 0.9) spd = 0;
       dx /= d; dz /= d;
-      if (d > 1.5 && !clearPath(z.x, z.z, tgt.x, tgt.z, T.r + 0.15)) z.pathT = 0.7;   // something is in the way…
-      if (z.pathT > 0) {                       // …so follow the path around it, and keep at it for a moment (no flip-flopping at corners)
+      const own = T.trait ? trait(z, T, tgt, d, dt) : 0;     // specials may stop or lunge instead of walking
+      if (own === 1) spd = 0;
+      if (own.length) { [dx, dz, spd] = own; pathing = true; z.ry = z.dir; }
+      else if (d > 1.5 && !clearPath(z.x, z.z, tgt.x, tgt.z, T.r + 0.15)) z.pathT = 0.7;   // something is in the way…
+      if (z.pathT > 0 && !own.length) {                       // …so follow the path around it, and keep at it for a moment (no flip-flopping at corners)
         z.pathT -= dt;
         const fd = flowDir(z.x, z.z);
         if (fd) { [dx, dz] = fd; z.ry = Math.atan2(dx, dz); pathing = true; }
@@ -848,7 +1044,7 @@ function clearPath(x1, z1, x2, z2, pad) {     // like clearShot, but checks ever
 function nearestZombie(x, z, range, skip, los = true) {
   let tgt = null, best = range * range;
   for (const zz of G.zombies) {
-    if (zz.dead || zz === skip) continue;
+    if (zz.dead || zz === skip || (zz.boss && (zz.dorm || !inArena(x, z)))) continue;
     const d = (zz.x - x) ** 2 + (zz.z - z) ** 2;
     if (d < best && (!los || clearShot(x, z, zz.x, zz.z))) { best = d; tgt = zz; }
   }
@@ -912,7 +1108,7 @@ function updateWeapons(dt, list) {
       if (tm.l <= 0) {
         const ev = c.lightning === EVO;
         tm.l = ev ? 1 : 3.4 - 0.35 * c.lightning;
-        const near = G.zombies.filter(z => !z.dead && (z.x - p.x) ** 2 + (z.z - p.z) ** 2 < 144);
+        const near = G.zombies.filter(z => !z.dead && !z.dorm && (z.x - p.x) ** 2 + (z.z - p.z) ** 2 < 144);
         for (let k = ev ? 4 : 1 + Math.floor(c.lightning / 2); k > 0 && near.length; k--) {
           const z = near.splice(Math.floor(Math.random() * near.length), 1)[0];
           dmgZombie(z, ev ? 10 : 3 + 1.5 * c.lightning, p.id);
@@ -942,7 +1138,7 @@ function updateWeapons(dt, list) {
       if (tm.m <= 0) {
         const ev = c.molotov === EVO;
         tm.m = ev ? 2 : 5 - 0.45 * c.molotov;
-        const near = G.zombies.filter(z => !z.dead && (z.x - p.x) ** 2 + (z.z - p.z) ** 2 < 100);
+        const near = G.zombies.filter(z => !z.dead && !z.dorm && (z.x - p.x) ** 2 + (z.z - p.z) ** 2 < 100);
         const z = near.length ? rnd1(near) : null;
         if (z) {
           const f = addFx(2, z.x, z.z, ev ? 3 : 1.5 + 0.2 * c.molotov, ev ? 4 : 3);
@@ -971,6 +1167,11 @@ function addFx(k, x, z, r, ttl, a = 0) {   // k: 1 lightning, 2 fire, 3 pulse, 4
 function updateFx(dt) {
   for (const f of G.fx) {
     f.ttl -= dt;
+    if (f.k >= 8 && f.ttl <= 0 && f.max > 0) teleHit(f);
+    if (f.k === 7 && f.ttl > 0) for (const p of players.values()) {   // poison puddles
+      if (!p.alive || G.t < (p.toxAt || 0) || (p.x - f.x) ** 2 + (p.z - f.z) ** 2 > (f.r + 0.1) ** 2) continue;
+      p.toxAt = G.t + 0.45; hurt(p, D.poison * dmgMul());
+    }
     if (f.k === 2) for (const z of G.zombies) {             // burning ground
       const rr = f.r + ZTYPES[z.type].r * 0.5;
       if (!z.dead && (z.x - f.x) ** 2 + (z.z - f.z) ** 2 < rr * rr) dmgZombie(z, f.dps * dt, f.owner);
@@ -1074,7 +1275,7 @@ function placeChest() {
   for (let t = 0; t < 60; t++) {
     const a = Math.random() * TAU, r = 10 + Math.random() * (FIELD - 14), x = Math.sin(a) * r, z = Math.cos(a) * r;
     if (Math.abs(x) > FIELD - 3 || Math.abs(z) > FIELD - 3) continue;
-    if (obstacles.some(o => Math.hypot(o.x - x, o.z - z) < reach(o) + 1.6)) continue;
+    if (obstacles.some(o => Math.hypot(o.x - x, o.z - z) < reach(o) + 1.6) || inArena(x, z, -1)) continue;
     if (G.chests.some(c => Math.hypot(c.x - x, c.z - z) < 12)) continue;
     if ([...players.values()].some(p => Math.hypot(p.x - x, p.z - z) < 8)) continue;
     G.chests.push({ id: G.nextC, x, z, open: false, gone: 0 });
@@ -1156,10 +1357,10 @@ function encode() {
   const pl = [...players.values()], zs = G.zombies, bs = G.bullets, gs = G.gems, fs = G.fx;
   const left = G.phase === 'pick' ? Math.ceil(Math.max(0, G.pickEnd - performance.now()) / 1000) : 0;
   const cs = G.chests;
-  const buf = new ArrayBuffer(18 + pl.length * 9 + 2 + zs.length * 10 + 2 + bs.length * 9 + 2 + gs.length * 5 + 1 + fs.length * 8 + 1 + cs.length * 6);
+  const buf = new ArrayBuffer(18 + pl.length * 9 + 2 + zs.length * 10 + 2 + bs.length * 9 + 2 + gs.length * 5 + 1 + fs.length * 8 + 1 + cs.length * 6 + 1);
   const v = new DataView(buf);
   let o = 0;
-  v.setUint8(o++, 3); v.setUint8(o++, PHASES.indexOf(G.phase));
+  v.setUint8(o++, 4); v.setUint8(o++, PHASES.indexOf(G.phase));
   v.setFloat32(o, G.t, true); o += 4; v.setUint16(o, G.wave, true); o += 2; v.setUint16(o, G.kills & 65535, true); o += 2;
   v.setUint16(o, G.level, true); o += 2; v.setUint16(o, Math.min(65535, Math.floor(G.xp)), true); o += 2; v.setUint16(o, G.xpNext, true); o += 2;
   v.setUint8(o++, left);
@@ -1167,14 +1368,14 @@ function encode() {
   for (const p of pl) {
     v.setUint8(o++, p.slot); v.setInt16(o, Math.round(p.x * 100), true); o += 2; v.setInt16(o, Math.round(p.z * 100), true); o += 2;
     v.setUint8(o++, A8(p.aiming ? p.aim : p.mry)); v.setUint8(o++, Math.min(255, Math.ceil(p.hp)));
-    v.setUint8(o++, (p.alive ? 1 : 0) | (p.fireT > 0 ? 2 : 0) | (p.inv > 0 ? 4 : 0) | (p.aiming ? 8 : 0) | (p.flameT > 0 ? 16 : 0));
+    v.setUint8(o++, (p.alive ? 1 : 0) | (p.fireT > 0 ? 2 : 0) | (p.inv > 0 ? 4 : 0) | (p.aiming ? 8 : 0) | (p.flameT > 0 ? 16 : 0) | (p.locked ? 32 : 0));
     v.setUint8(o++, p.alive ? 0 : Math.min(255, Math.ceil(Math.max(0, p.respawnAt - G.t) * 10)));
   }
   v.setUint16(o, zs.length, true); o += 2;
   for (const z of zs) {
     v.setUint16(o, z.id, true); o += 2; v.setInt16(o, Math.round(z.x * 100), true); o += 2; v.setInt16(o, Math.round(z.z * 100), true); o += 2;
     v.setUint8(o++, A8(z.ry)); v.setUint8(o++, Math.max(1, Math.round(Math.max(0, z.hp) / z.max * 255))); v.setUint8(o++, z.type);
-    v.setUint8(o++, (z.burnT > 0 ? 1 : 0) | (z.slowT > 0 ? 2 : 0));
+    v.setUint8(o++, (z.burnT > 0 ? 1 : 0) | (z.slowT > 0 ? 2 : 0) | (z.wind > 0 ? 4 : 0) | (z.dash > 0 ? 8 : 0) | (z.dorm ? 16 : 0) | (z.rage ? 32 : 0));
   }
   v.setUint16(o, bs.length, true); o += 2;
   for (const b of bs) {
@@ -1190,6 +1391,7 @@ function encode() {
   }
   v.setUint8(o++, cs.length);
   for (const c of cs) { v.setUint8(o++, c.id); v.setInt16(o, Math.round(c.x * 100), true); o += 2; v.setInt16(o, Math.round(c.z * 100), true); o += 2; v.setUint8(o++, c.open ? 1 : 0); }
+  v.setUint8(o++, G.arena);
   return buf;
 }
 function broadcast() {
@@ -1211,7 +1413,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 addEventListener('pagehide', () => { try { peer?.destroy(); } catch {} });
 
 // ================= Client =================
-const CG = { phase: 'lobby', t: 0, wave: 1, kills: 0, level: 1, xp: 0, xpNext: 5, left: 0, recv: 0, zombies: [], bullets: [], gems: [], fx: [], chests: [], lootN: 0 };
+const CG = { phase: 'lobby', t: 0, wave: 1, kills: 0, level: 1, xp: 0, xpNext: 5, left: 0, recv: 0, zombies: [], bullets: [], gems: [], fx: [], chests: [], arena: 0, lootN: 0 };
 const slotToId = new Map();
 let me = null, pingMs = null, joinTimer = null, started = false, joinFailed = false;
 let myOffer = null;   // client: { seq, lv, cards, until }
@@ -1281,7 +1483,7 @@ function onRoster(list) {
 }
 function decode(buf) {
   const v = new DataView(buf); let o = 0;
-  if (v.getUint8(o++) !== 3) return;
+  if (v.getUint8(o++) !== 4) return;
   const prevPhase = CG.phase, now = performance.now();
   CG.phase = PHASES[v.getUint8(o++)] || 'lobby';
   CG.t = v.getFloat32(o, true); o += 4; CG.wave = v.getUint16(o, true); o += 2; CG.kills = v.getUint16(o, true); o += 2;
@@ -1294,7 +1496,7 @@ function decode(buf) {
     const p = players.get(slotToId.get(slot));
     if (!p) continue;
     const wasAlive = p.alive;
-    Object.assign(p, { x, z, ry, hp, alive: !!(fl & 1), firing: !!(fl & 2), inv: !!(fl & 4), aiming: !!(fl & 8), flame: !!(fl & 16), resp, known: true });
+    Object.assign(p, { x, z, ry, hp, alive: !!(fl & 1), firing: !!(fl & 2), inv: !!(fl & 4), aiming: !!(fl & 8), flame: !!(fl & 16), locked: !!(fl & 32), resp, known: true });
     if (p.id === myId) {
       if (!me || (!wasAlive && p.alive) || (prevPhase !== 'play' && CG.phase === 'play' && prevPhase !== 'pick')) me = { x, z, mry: me?.mry || 0 };
       else if (p.alive) {                       // gently correct my prediction towards the host's answer
@@ -1327,6 +1529,8 @@ function decode(buf) {
   const nc = v.getUint8(o++), cs = new Array(nc);
   for (let i = 0; i < nc; i++) { cs[i] = { id: v.getUint8(o), x: v.getInt16(o + 1, true) / 100, z: v.getInt16(o + 3, true) / 100, open: !!v.getUint8(o + 5) }; o += 6; }
   CG.chests = cs;
+  CG.arena = v.getUint8(o++);
+  if (me) me.locked = !!players.get(myId)?.locked;
   if (!started && me) { started = true; role = 'client'; clearTimeout(joinTimer); startGame(); }
 }
 function endGame(title, text) {
@@ -1489,6 +1693,7 @@ function initScene() {
   initZombieMeshes();
   initBulletsAndFx();
   initVfx();
+  initArena();
   initPowerMeshes();
   initJuice();
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
@@ -1626,6 +1831,18 @@ function buildTown() {
   for (const dx of [-2.5, 2.5]) { S(Bx(0.75, 1.4, 0.55), '#b23a3a', g.x + dx, 0.7, g.z); S(Bx(0.8, 0.28, 0.6), '#e8e4da', g.x + dx, 1.5, g.z); }
   S(new THREE.CylinderGeometry(0.12, 0.12, 5, 6), '#8a8a86', g.x - 6, 2.5, g.z - 3.2); S(Bx(2.2, 1.4, 0.2), '#d99a1e', g.x - 6, 5, g.z - 3.2);   // price sign
 
+  // --- old ballpark: where the bosses wait ---
+  const ar = town.arena;
+  F(new THREE.CylinderGeometry(ar.r + 0.6, ar.r + 0.6, 0.04, 64), '#8d7350', ar.x, 0.03, ar.z);
+  F(Bx(11, 0.045, 11), '#6f7a45', ar.x, 0.034, ar.z, 0, Math.PI / 4);
+  F(new THREE.CylinderGeometry(2.2, 2.2, 0.05, 32), '#a0835a', ar.x, 0.04, ar.z);
+  F(new THREE.TorusGeometry(ar.r - 0.15, 0.09, 4, 72), '#e9e2cf', ar.x, 0.04, ar.z, Math.PI / 2);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, bx = ar.x + Math.sin(a) * 7.8, bz = ar.z + Math.cos(a) * 7.8;
+    F(Bx(0.9, 0.09, 0.9), '#f1ecdd', bx, 0.06, bz, 0, Math.PI / 4);
+    F(Bx(0.14, 0.05, 11), '#e9e2cf', ar.x + Math.sin(a + Math.PI / 4) * 5.5, 0.045, ar.z + Math.cos(a + Math.PI / 4) * 5.5, 0, a - Math.PI / 4);
+  }
+
   // --- water tower landmark ---
   const t = town.tower;
   for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) S(new THREE.CylinderGeometry(0.18, 0.22, 9, 6), '#6e6a62', t.x + dx, 4.5, t.z + dz);
@@ -1734,7 +1951,7 @@ function renderZombies(list, dt, now) {
     if (i >= MAX_ZOMBIES) break;
     const T = ZTYPES[z.type], frac = Math.max(0, z.hp) / z.max;
     let st = zState.get(z.id);
-    if (!st) { st = { rx: z.x, rz: z.z, rry: z.ry, ph: Math.random() * TAU, born: now, hp: frac, flash: 0, punch: 0, type: z.type }; zState.set(z.id, st); if (near(z.x, z.z, 30)) puff(z.x, 0.2, z.z, 4, '#6b5034', 0.7 * T.scale, 0.6, 0.7); }
+    if (!st) { st = { rx: z.x, rz: z.z, rry: z.ry, ph: Math.random() * TAU, ph0: Math.random() * TAU, born: now, hp: frac, flash: 0, punch: 0, type: z.type }; zState.set(z.id, st); if (near(z.x, z.z, 30)) puff(z.x, 0.2, z.z, 4, '#6b5034', 0.7 * T.scale, 0.6, 0.7); }
     seen.add(z.id);
     const ox = st.rx, oz = st.rz;
     st.rx += (z.x - st.rx) * k; st.rz += (z.z - st.rz) * k; st.rry += wrapAngle(z.ry - st.rry) * k;
@@ -1754,12 +1971,24 @@ function renderZombies(list, dt, now) {
       if (slowed && chance(dt * 6)) emit({ x: st.rx + rr(-0.4, 0.4), y: rr(0.3, 1.5) * T.scale, z: st.rz + rr(-0.3, 0.4), vy: -0.35, life: rr(0.5, 0.8), s0: 0.45, s1: 0.95, c0: '#d5f3ff', a: 0.42, tile: T_SMOKE, rot: rr(0, 6), add: 0.35, fi: 0.25 });
       if (slowed && chance(dt * 3)) emit({ x: st.rx + rr(-0.35, 0.35), y: rr(0.5, 1.7) * T.scale, z: st.rz + 0.35, life: 0.35, s0: 0.2, s1: 0.65, c0: '#eafaff', tile: T_STAR, rot: rr(0, 1), fi: 0.4 });
     }
+    if (T.boss) { renderBoss(z, st, dt, now); continue; }
+    const wind = role === 'host' ? z.wind > 0 : z.fl & 4, dash = role === 'host' ? z.dash > 0 : z.fl & 8, fat = T.fat || 1;
+    st.crouch = (st.crouch || 0) + ((wind ? 1 : 0) - (st.crouch || 0)) * Math.min(1, dt * 14);
+    if (near(st.rx, st.rz, 24)) {
+      if (T.trait === 'bomb') {                                    // a fuse in the belly; it blinks faster right before it blows
+        const on = 0.5 + 0.5 * Math.sin(now / (wind ? 32 : 170) + st.ph0);
+        quad(st.rx, 1.05 * T.scale * VIS, st.rz + 0.2, (wind ? 2.6 : 1.5) + on * 0.5, rgb(wind ? '#ff4a18' : '#ff9a2c'), 0.35 + 0.5 * on); lightPool(st.rx, st.rz, 3, '#ff7a22', (wind ? 0.55 : 0.25) * on);
+        if (wind) st.flash = Math.max(st.flash, on * 0.9);
+      } else if (T.trait === 'toxic' && chance(dt * 5)) emit({ x: st.rx + rr(-0.4, 0.4), y: rr(0.3, 1.8), z: st.rz + rr(-0.3, 0.3), vy: 0.4, life: rr(0.5, 0.9), s0: 0.5, s1: 1, c0: '#a6e84a', a: 0.35, tile: T_SMOKE, rot: rr(0, 6), fi: 0.3 });
+      else if (dash && chance(dt * 60)) emit({ x: st.rx, y: 0.9, z: st.rz, life: 0.25, s0: 1.2, s1: 0.5, c0: '#b48cff', a: 0.5 });
+    }
     const rise = Math.min(1, (now - st.born) / 450), y = -1.6 * T.scale * (1 - rise);
     const vs = T.scale * VIS, shirt = T.shirt || SHIRTS[z.id % SHIRTS.length];
-    const base = M2.copy(compose(st.rx, y, st.rz, 0, st.rry, 0, vs * (1 + 0.2 * st.punch), vs * (1 - 0.14 * st.punch), vs * (1 + 0.2 * st.punch)));   // squash on hit
+    const cr = T.trait === 'leap' ? st.crouch * 0.38 : 0, sq = 1 + 0.2 * st.punch + cr * 0.4;
+    const base = M2.copy(compose(st.rx, y, st.rz, dash ? 0.5 : 0, st.rry, 0, vs * sq, vs * (1 - 0.14 * st.punch - cr), vs * sq));   // squash on hit
     const sw = Math.sin(st.ph) * 0.6, bob = Math.abs(Math.cos(st.ph)) * 0.05;
-    const put = (mesh, idx, x, yy, zz, rx, ry, rz, color) => {
-      mesh.setMatrixAt(idx, M.multiplyMatrices(base, compose(x, yy, zz, rx, ry, rz, 1)));
+    const put = (mesh, idx, x, yy, zz, rx, ry, rz, color, wd = 1) => {
+      mesh.setMatrixAt(idx, M.multiplyMatrices(base, compose(x, yy, zz, rx, ry, rz, wd, 1, wd)));
       C.set(color);
       if (burning) C.lerp(BURN, 0.45 + 0.15 * Math.sin(now / 60)); else if (slowed) C.lerp(ICE, 0.5);
       mesh.setColorAt(idx, C.lerp(WHITE, st.flash * 0.8));
@@ -1767,10 +1996,10 @@ function renderZombies(list, dt, now) {
     const yaw = Math.sin(st.ph * 0.7) * 0.25;
     put(zParts.leg, i * 2, -0.13, 0.55, 0, sw, 0, 0, PANTS);
     put(zParts.leg, i * 2 + 1, 0.13, 0.55, 0, -sw, 0, 0, PANTS);
-    put(zParts.torso, i, 0, 0.86 + bob, 0.02, 0.18, 0, Math.sin(st.ph * 0.5) * 0.06, shirt);
+    put(zParts.torso, i, 0, 0.86 + bob, 0.02, 0.18, 0, Math.sin(st.ph * 0.5) * 0.06, shirt, fat);
     put(zParts.head, i, 0, 1.38 + bob, 0.1, 0.1, yaw, 0.15, T.skin);
-    put(zParts.arm, i * 2, -0.36, 1.04 + bob, 0.08, -0.15 + sw * 0.25, 0, 0, T.skin);
-    put(zParts.arm, i * 2 + 1, 0.36, 1.04 + bob, 0.08, -0.15 - sw * 0.25, 0, 0, T.skin);
+    put(zParts.arm, i * 2, -0.36 - (fat - 1) * 0.28, 1.04 + bob, 0.08, -0.15 + sw * 0.25, 0, 0, T.skin);
+    put(zParts.arm, i * 2 + 1, 0.36 + (fat - 1) * 0.28, 1.04 + bob, 0.08, -0.15 - sw * 0.25, 0, 0, T.skin);
     MH.multiplyMatrices(base, compose(0, 1.38 + bob, 0.1, 0.1, yaw, 0.15, 1));        // glowing eyes ride on the head
     zEyes.setMatrixAt(i * 2, M.multiplyMatrices(MH, compose(-0.1, 0.05, 0.215, 0, 0, 0, 1)));
     zEyes.setMatrixAt(i * 2 + 1, M.multiplyMatrices(MH, compose(0.1, 0.05, 0.215, 0, 0, 0, 1)));
@@ -1778,6 +2007,7 @@ function renderZombies(list, dt, now) {
     i++;
   }
   for (const [id, st] of zState) if (!seen.has(id)) { onZombieDeath(st); zState.delete(id); }  // gone = killed
+  for (const m of bossModels.values()) if (m.seen !== now) m.root.visible = false;
   zParts.leg.count = zParts.arm.count = zEyes.count = i * 2; zParts.torso.count = zParts.head.count = zBlob.count = i;
   for (const m of Object.values(zParts)) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   zEyes.instanceMatrix.needsUpdate = zBlob.instanceMatrix.needsUpdate = true;
@@ -2383,6 +2613,7 @@ function renderPower(V, vt, now, dt) {
     }
   }
   mineM.count = mn; mineM.instanceMatrix.needsUpdate = true;
+  renderArena(V, dt, now);
   renderFires(dt, now);
   renderChests(V.chests, now);
 }
@@ -2422,12 +2653,196 @@ function renderChests(list, now) {
   for (const [id, m] of chestMeshes) if (!seen.has(id)) { scene.remove(m.g); chestMeshes.delete(id); }
 }
 let toastUntil = 0;
+const WAVE_NEWS = { 2: 'Runners incoming.', 4: 'Brutes are coming. They drop big purple gems.', [D.bomber]: 'Bombers explode up close. Shoot them early.', [D.leaper]: 'Leapers crouch, then lunge. Step aside.', [D.toxic]: 'Toxics leave a trail of poison.', [D.splitter]: 'Splitters burst into three when they die.' };
 function showLoot(m) {
   const name = m.item ? SPECIALS[m.item].name : '';
   $('toastTitle').textContent = m.item ? `${m.who} found ${m.lv > 1 ? `${name} ${ROMAN[m.lv]}` : `a ${name}`}` : `${m.who} found a supply stash`;
   $('toastTitle').style.color = COLORS[m.slot] || '';
   $('toastText').textContent = m.item ? SPECIALS[m.item].d(m.lv) : 'Full heal and bonus XP';
   $('toast').hidden = false; toastUntil = performance.now() + 3200;
+}
+
+// ---------- bosses: warnings on the ground, the barrier, and the bosses themselves ----------
+const TELE_N = 48, teles = new Map(), telePool = [];
+let wall, wallRing, arenaBeam, wallA = 0, camZoom = 1, bossTip = 0, lastArena = 0;
+function initArena() {
+  const A = town.arena;
+  const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  for (let i = 0; i < TELE_N; i++) {
+    const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+      uniforms: { k: { value: 8 }, r: { value: 1 }, a: { value: 0 }, p: { value: 0 }, hs: { value: 1 }, w: { value: T_LINE }, c: { value: T_CONE }, s: { value: T_SAFE } },
+      vertexShader: 'uniform float hs; varying vec2 q; void main(){ q = position.xz * 2.0 * hs; gl_Position = projectionMatrix * modelViewMatrix * vec4(q.x, 0.0, q.y, 1.0); }',
+      fragmentShader: `uniform float k, r, a, p, w, c, s; varying vec2 q;
+        void main(){
+          float d = length(q), e, f;                                  // e: distance to the edge (negative inside), f: how far the fill has come
+          if (k < 8.5) { e = d - r; f = d / r; }
+          else if (k < 9.5) { float t = q.x * sin(a) + q.y * cos(a), n = abs(q.x * cos(a) - q.y * sin(a)); e = max(n - w, max(-t, t - r)); f = t / r; f += n / w * 0.06; }
+          else if (k < 10.5) { float an = atan(q.x, q.y) - a; an = abs(mod(an + 3.14159265, 6.2831853) - 3.14159265); e = max(d - r, (an - c) * d); f = d / r; }
+          else { e = max(d - r, s - d); f = (d - s) / (r - s); }
+          float safe = k > 10.5 ? 1.0 - smoothstep(0.0, 0.12, abs(d - s + 0.12)) : 0.0;
+          float in1 = 1.0 - smoothstep(-0.04, 0.02, e), edge = in1 * smoothstep(-0.2, -0.1, e);
+          float fill = in1 * step(f, p), front = fill * smoothstep(p - 0.07, p, f);
+          float al = in1 * 0.2 + fill * 0.26 + front * 0.25 + edge * 0.6;
+          vec3 col = mix(vec3(0.95, 0.1, 0.06), vec3(1.0, 0.72, 0.5), clamp(edge * 0.6 + front * 0.5 + smoothstep(0.88, 1.0, p) * 0.5, 0.0, 1.0));
+          if (k > 10.5 && d < s) { al = 0.1 + safe * 0.8; col = vec3(0.45, 1.0, 0.55); }   // the safe spot is green
+          #ifdef OVER
+          al *= 0.42;
+          #endif
+          if (al < 0.01) discard;
+          gl_FragColor = vec4(col, min(al, 0.92));
+        }`,
+    }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 2; m.position.y = 0.13; scene.add(m); telePool.push(m);
+    const over = m.material.clone(); over.uniforms = m.material.uniforms; over.defines = { OVER: 1 }; over.depthFunc = THREE.GreaterDepth;   // second, fainter pass: the warning shows through a crowd standing on it
+    const o2 = new THREE.Mesh(geo, over); o2.frustumCulled = false; o2.renderOrder = 5; m.add(o2);
+  }
+  wall = new THREE.Mesh(new THREE.CylinderGeometry(A.r, A.r, 3.4, 72, 1, true), new THREE.ShaderMaterial({
+    ...PREMUL, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, on: { value: 0 }, col: { value: new THREE.Vector3(1, 0.2, 0.1) } },
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float t, on; uniform vec3 col; varying vec2 u;
+      void main(){
+        float h = u.y, x = u.x * 96.0;
+        float bars = smoothstep(0.42, 0.5, abs(fract(x) - 0.5)), scan = 0.5 + 0.5 * sin(h * 26.0 - t * 5.0 + sin(x * 0.4 + t) * 1.5);
+        float al = pow(1.0 - h, 1.6) * (0.3 + 0.35 * bars + 0.25 * scan) + smoothstep(0.93, 1.0, 1.0 - h) * 0.7;
+        al *= on * step(h, 0.12 + on * 0.9);
+        gl_FragColor = vec4(col * al, al * 0.35);
+      }`,
+  }));
+  wall.position.set(A.x, 1.72, A.z); wall.frustumCulled = false; wall.renderOrder = 4; wall.visible = false; scene.add(wall);
+  wallRing = new THREE.Mesh(new THREE.RingGeometry(A.r - 0.22, A.r, 96).rotateX(-Math.PI / 2), basic('#ff4a30', 0.85)); wallRing.position.set(A.x, 0.12, A.z); wallRing.visible = false; scene.add(wallRing);
+  arenaBeam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.4, 26, 20, 1, true), basic('#ff3b22', 0.16)); arenaBeam.material.side = THREE.DoubleSide; arenaBeam.position.set(A.x, 13, A.z); arenaBeam.visible = false; scene.add(arenaBeam);
+}
+function renderArena(V, dt, now) {
+  const A = town.arena, st = V.phase === 'lobby' ? 0 : V.arena, near2 = near(A.x, A.z, 40);
+  wallA += ((st === 2 ? 1 : st === 1 ? 0.45 : 0) - wallA) * Math.min(1, dt * 5);
+  wall.visible = wallRing.visible = near2 && wallA > 0.02;
+  if (wall.visible) {
+    const c = wall.material.uniforms; c.t.value = now / 1000; c.on.value = wallA; c.col.value.set(1, st === 1 ? 0.55 : 0.2, st === 1 ? 0.15 : 0.1);
+    wallRing.material.opacity = 0.9 * wallA + 0.1 * Math.sin(now / 160) * wallA;
+  }
+  arenaBeam.visible = st === 1; if (st === 1) { arenaBeam.material.opacity = 0.14 + 0.05 * Math.sin(now / 300); lightPool(A.x, A.z, 7, '#ff3b22', 0.25 + 0.1 * Math.sin(now / 300)); }
+  if (st !== lastArena) {
+    const b = V.zombies.find(z => ZTYPES[z.type].boss), nm = b ? ZTYPES[b.type].boss : 'The boss';
+    if (st === 1 && lastArena === 0) say(nm, 'It waits at the old ballpark. Follow the red arrow.', 4200);
+    if (st === 2) { sayT.until = 0; bossTip = now + 4500; shockRing(A.x, A.z, A.r, '#ff5a3c', 0.6); traumaAt(A.x, A.z, 0.6, 30); if (near(A.x, A.z, 20)) buzz([40, 30, 60]); }
+    if (st === 0 && V.phase === 'play' && lastArena === 2) say('Boss defeated', 'Everyone is healed. Grab the gems and chests.', 3600);
+    lastArena = st;
+  }
+  // warnings
+  for (const f of V.fx) {
+    if (f.k === 7) { renderPool(f, dt, now); continue; }
+    if (f.k < 8 || f.max === 0) continue;
+    const key = `${f.k}|${Math.round(f.x * 20)}|${Math.round(f.z * 20)}|${Math.round(f.a * 20)}`, target = 1 - (f.f ?? f.ttl / f.max);
+    let t = teles.get(key);
+    if (!t) { t = { m: telePool.pop(), p: target }; teles.set(key, t); }
+    t.p += (target - t.p) * Math.min(1, dt * 25); t.seen = now; t.k = f.k; t.x = f.x; t.z = f.z; t.r = f.r; t.a = f.a;
+    if (!t.m) continue;
+    const u = t.m.material.uniforms; u.k.value = f.k; u.r.value = f.r; u.a.value = f.a; u.p.value = t.p; u.hs.value = f.r + 0.2 + (f.k === 9 ? T_LINE : 0);
+    t.m.position.x = f.x; t.m.position.z = f.z; t.m.visible = true;
+  }
+  for (const [key, t] of teles) if (t.seen !== now) {
+    if (t.m) { t.m.visible = false; telePool.push(t.m); }
+    teles.delete(key);
+    if (t.p > 0.72 && V.arena === 2 && V.phase === 'play') teleImpact(t);
+  }
+}
+function teleImpact(t) {
+  if (!near(t.x, t.z, 32)) return;
+  if (t.k === 8 && t.r < 2.3) {                           // poison lands
+    traumaAt(t.x, t.z, 0.12, 10); shockRing(t.x, t.z, t.r, '#a8ff4a', 0.3);
+    for (let i = many(6); i > 0; i--) { const a = rr(0, TAU); emit({ x: t.x, y: 0.4, z: t.z, vx: Math.sin(a) * 3, vz: Math.cos(a) * 3, vy: rr(2, 4), grav: 9, life: rr(0.35, 0.6), s0: 0.5, s1: 0.2, c0: '#9be82f', hot: 0.6 }); }
+  } else if (t.k === 8) {                                 // ground slam
+    traumaAt(t.x, t.z, 0.5); shockRing(t.x, t.z, t.r, '#ffd9a0', 0.35); shockRing(t.x, t.z, t.r * 0.6, '#ff6a3c', 0.45, 0.7);
+    puff(t.x, 0.3, t.z, many(9), '#9a8564', 1.3, 1.6, 0.9); spark(t.x, 0.4, t.z, many(12), '#ffb36b', 10, 0.3, 0.8); scorch(t.x, t.z, t.r * 1.6, 5);
+  } else if (t.k === 10) {                                // sweep
+    traumaAt(t.x, t.z, 0.4);
+    for (let i = many(22); i > 0; i--) { const a = t.a + rr(-T_CONE, T_CONE), d = rr(1.5, t.r); emit({ x: t.x + Math.sin(a) * d, y: 0.5, z: t.z + Math.cos(a) * d, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6, drag: 4, vy: rr(0.5, 2), life: rr(0.2, 0.4), s0: 1.3, s1: 0.4, c0: '#ff8a4a', a: 0.8, tile: T_SMOKE, rot: rr(0, 6) }); }
+    for (let i = 0; i < 9; i++) { const a = t.a - T_CONE + i / 8 * T_CONE * 2, b = a + T_CONE / 4; if (i < 8) zap(t.x + Math.sin(a) * t.r * 0.9, 0.6, t.z + Math.cos(a) * t.r * 0.9, t.x + Math.sin(b) * t.r * 0.9, 0.6, t.z + Math.cos(b) * t.r * 0.9, { amp: 0.1, segs: 3, w: 0.35, wEnd: 0.35, col: '#ffd0a0', life: 0.16 }); }
+  } else if (t.k === 11) {                                // shockwave
+    traumaAt(t.x, t.z, 0.75, 26); for (let i = 0; i < 3; i++) shockRing(t.x, t.z, t.r * (1 - i * 0.24), i ? '#ff7a3c' : '#fff0c8', 0.55, 1 - i * 0.25);
+    for (let i = many(20); i > 0; i--) { const a = rr(0, TAU), d = rr(T_SAFE, 11); puff(t.x + Math.sin(a) * d, 0.2, t.z + Math.cos(a) * d, 1, '#a08a66', 1, 1.8, 0.8); }
+    if (near(t.x, t.z, 16)) screenFlash('#ff9a5a', 0.18);
+  }
+}
+function renderPool(f, dt, now) {                         // a poison puddle
+  const life = f.f ?? f.ttl / f.max; if (!(life > 0) || !near(f.x, f.z, 26)) return;
+  const a = Math.min(1, life * 5), s = f.r * 2.3, seed = f.x * 7 + f.z * 3;
+  quad(f.x, 0.115, f.z, s * 1.12, rgb('#1d3a0a'), 0.75 * a, T_SCORCH, seed, 0, 1);
+  quad(f.x, 0.12, f.z, s, rgb('#8fe02a'), 0.6 * a, T_SMOKE, seed + now / 4000, 0.15, 1);
+  if (chance(dt * 1.6)) { const q = rr(0, TAU), d = rr(0, f.r * 0.7); emit({ x: f.x + Math.sin(q) * d, y: 0.2, z: f.z + Math.cos(q) * d, vy: rr(0.5, 1.1), life: rr(0.4, 0.7), s0: 0.14, s1: 0.32, c0: '#c8ff6a', a: 0.8 }); }
+}
+let sayT = { title: '', text: '', until: 0 };
+function say(title, text, ms) { sayT = { title, text, until: performance.now() + ms }; }
+
+const bossModels = new Map();
+function makeBoss(type) {
+  const T = ZTYPES[type], root = new THREE.Group(), body = new THREE.Group(), mats = [];
+  const mat = (c, em) => { const m = lambert(c); if (em) { m.emissive.set(em); m.userData.em = new THREE.Color(em); } mats.push(m); return m; };
+  const add = (parent, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; parent.add(o); return o; };
+  const Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const skin = mat(T.skin), cloth = mat(T.shirt), pants = mat('#2b2a2e'), eye = mat('#ff3020', '#ff2010');
+  const joint = (x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); body.add(g); return g; };
+  const legL = joint(-0.17, 0.56, 0), legR = joint(0.17, 0.56, 0);
+  for (const l of [legL, legR]) add(l, Bx(0.26, 0.56, 0.28), pants, 0, -0.27, 0);
+  const chest = joint(0, 0.6, 0), armL = new THREE.Group(), armR = new THREE.Group(), head = new THREE.Group();
+  chest.add(armL, armR, head);
+  if (type === BOSS0) {                                   // The Butcher: apron, bare arms, cleaver
+    const white = mat('#d8cdbb'), blood = mat('#7d1216'), steel = mat('#c4ccd2'), wood = mat('#5a3a20');
+    add(chest, Bx(0.82, 0.74, 0.48), cloth, 0, 0.36, 0); add(chest, new THREE.SphereGeometry(0.36, 12, 10), cloth, 0, 0.2, 0.12);
+    add(chest, Bx(0.54, 0.78, 0.06), white, 0, 0.22, 0.46); add(chest, Bx(0.3, 0.26, 0.07), blood, 0.08, 0.2, 0.465); add(chest, Bx(0.14, 0.4, 0.07), blood, -0.14, 0.05, 0.465);
+    armL.position.set(-0.52, 0.62, 0); armR.position.set(0.52, 0.62, 0);
+    for (const a of [armL, armR]) { add(a, new THREE.SphereGeometry(0.17, 10, 8), skin, 0, 0, 0); add(a, Bx(0.2, 0.2, 0.66), skin, 0, -0.02, 0.32); }
+    add(armR, Bx(0.07, 0.07, 0.34), wood, 0, 0, 0.8); add(armR, Bx(0.05, 0.46, 0.62), steel, 0, 0.16, 1.2); add(armR, Bx(0.055, 0.08, 0.62), blood, 0, -0.05, 1.2);
+    head.position.set(0, 0.86, 0.08); add(head, Bx(0.4, 0.4, 0.4), skin, 0, 0.06, 0); add(head, Bx(0.44, 0.12, 0.44), white, 0, 0.27, 0); add(head, Bx(0.3, 0.16, 0.06), blood, 0, -0.08, 0.2);
+  } else if (type === BOSS0 + 1) {                        // Plague Mother: swollen, glowing sacs, hooded
+    const sac = mat('#b8f04a', '#4f8a10');
+    add(chest, new THREE.SphereGeometry(0.56, 14, 12), skin, 0, 0.2, 0.06).scale.set(1, 0.9, 0.95); add(chest, Bx(0.74, 0.5, 0.44), cloth, 0, 0.58, -0.04);
+    for (const [x, y, z, r] of [[-0.3, 0.2, 0.46, 0.17], [0.24, 0.05, 0.5, 0.2], [0.05, 0.36, 0.52, 0.13], [-0.36, 0.84, -0.22, 0.24], [0.3, 0.9, -0.2, 0.28], [0, 0.7, -0.36, 0.26], [0.46, 0.4, 0.2, 0.14]]) add(chest, new THREE.SphereGeometry(r, 10, 8), sac, x, y, z);
+    armL.position.set(-0.46, 0.66, 0); armR.position.set(0.46, 0.66, 0);
+    for (const a of [armL, armR]) { add(a, Bx(0.14, 0.14, 0.78), skin, 0, 0, 0.36); for (const k of [-1, 0, 1]) add(a, new THREE.ConeGeometry(0.035, 0.26, 5), mat('#e6e0c8'), k * 0.06, 0, 0.86, Math.PI / 2); }
+    head.position.set(0, 0.9, 0.12); add(head, Bx(0.36, 0.38, 0.36), skin, 0, 0.04, 0); add(head, new THREE.ConeGeometry(0.38, 0.62, 8), cloth, 0, 0.2, -0.1, -0.25);
+  } else {                                                // The Colossus: slabs of rubble over molten cracks
+    const rock = mat('#8b8581'), dark = mat('#57524f'), lava = mat('#ff7a1c', '#ff5a08');
+    add(chest, Bx(0.86, 0.8, 0.56), dark, 0, 0.36, 0); add(chest, Bx(0.5, 0.12, 0.6), lava, 0, 0.3, 0); add(chest, Bx(0.12, 0.6, 0.6), lava, 0.05, 0.36, 0);
+    for (const [x, y] of [[-0.26, 0.58], [0.3, 0.56], [-0.24, 0.08], [0.28, 0.1]]) add(chest, Bx(0.38, 0.34, 0.64), rock, x, y, 0, 0, 0, x * 0.2);
+    armL.position.set(-0.62, 0.66, 0); armR.position.set(0.62, 0.66, 0);
+    for (const a of [armL, armR]) { add(a, new THREE.IcosahedronGeometry(0.34, 0), rock, 0, 0.06, 0); add(a, Bx(0.22, 0.22, 0.5), lava, 0, -0.04, 0.4); add(a, Bx(0.4, 0.4, 0.46), rock, 0, -0.06, 0.8, 0.1); }
+    head.position.set(0, 0.86, 0.1); add(head, Bx(0.34, 0.3, 0.34), rock, 0, 0.02, 0); add(head, Bx(0.2, 0.05, 0.36), lava, 0, -0.08, 0.01);
+    for (const l of [legL, legR]) add(l, Bx(0.34, 0.3, 0.36), rock, 0, -0.38, 0);
+  }
+  add(head, Bx(0.09, 0.07, 0.04), eye, -0.1, 0.07, 0.2); add(head, Bx(0.09, 0.07, 0.04), eye, 0.1, 0.07, 0.2);
+  root.add(body); scene.add(root);
+  return { root, body, legL, legR, chest, armL, armR, head, mats, up: 0, lean: 0, id: 0 };
+}
+function renderBoss(z, st, dt, now, V) {
+  const T = ZTYPES[z.type], host = role === 'host';
+  const wind = host ? z.wind > 0 : z.fl & 4, dash = host ? z.dash > 0 : z.fl & 8, dorm = host ? z.dorm : z.fl & 16, rage = host ? z.rage : z.fl & 32;
+  let m = bossModels.get(z.type); if (!m) { m = makeBoss(z.type); bossModels.set(z.type, m); }
+  m.seen = now; m.root.visible = true;
+  const e = 1 - Math.exp(-dt * 9), rise = Math.min(1, (now - st.born) / 1100);
+  m.up += ((wind && !dash ? 1 : 0) - m.up) * e; m.lean += ((dash ? 1 : dorm ? 0.35 : 0) - m.lean) * e;
+  const s = T.scale * VIS, sw = Math.sin(st.ph) * 0.55 * (dash ? 1.7 : 1), shakeX = wind ? Math.sin(now / 22) * 0.04 * m.up : 0;
+  m.root.position.set(st.rx + shakeX, -2.2 * T.scale * (1 - rise), st.rz); m.root.rotation.y = st.rry;
+  m.root.scale.set(s * (1 + 0.04 * st.punch), s * (1 - 0.03 * st.punch), s * (1 + 0.04 * st.punch));
+  m.legL.rotation.x = sw; m.legR.rotation.x = -sw;
+  m.chest.rotation.x = 0.1 + m.lean * 0.45 - m.up * 0.22 + Math.sin(now / 600) * 0.03;
+  m.armL.rotation.x = 0.35 - m.up * 2.4 + sw * 0.3; m.armR.rotation.x = 0.35 - m.up * 2.4 - sw * 0.3;
+  m.head.rotation.y = Math.sin(now / 900) * 0.15; m.head.rotation.x = dorm ? 0.5 : -m.up * 0.3;
+  const fl = st.flash * 0.35, ra = rage ? 0.16 + 0.1 * Math.sin(now / 110) : 0;
+  for (const mt of m.mats) { const em = mt.userData.em; const k = em ? (dorm ? 0.35 : 1 + 0.4 * Math.sin(now / 200)) : 0; mt.emissive.setRGB((em ? em.r * k : 0) + fl + ra, (em ? em.g * k : 0) + fl, (em ? em.b * k : 0) + fl); }
+  quad(st.rx, 0.11, st.rz, 3.9 * T.r, rgb('#000000'), 0.55 * rise, T_GLOW, 0, 0, 1);
+  if (rage && !dorm) { lightPool(st.rx, st.rz, 6, '#ff3018', 0.3); if (chance(dt * 9)) ember(st.rx + rr(-1, 1), rr(1, 4), st.rz + rr(-0.6, 0.6)); }
+  if (dash) { if (chance(dt * 50)) puff(st.rx, 0.3, st.rz, 1, '#a08a66', 1.3, 1, 0.7); traumaAt(st.rx, st.rz, dt * 1.6, 18); }
+  if (z.type === BOSS0 + 1 && chance(dt * 6)) emit({ x: st.rx + rr(-1.4, 1.4), y: rr(0.6, 3.4), z: st.rz + rr(-1, 1), vy: 0.5, life: rr(0.8, 1.3), s0: 0.7, s1: 1.5, c0: '#a6e84a', a: 0.3, tile: T_SMOKE, rot: rr(0, 6), fi: 0.3 });
+  if (z.type === BOSS0 + 2 && chance(dt * 6)) ember(st.rx + rr(-1.2, 1.2), rr(1.5, 4.5), st.rz + rr(-0.8, 0.8));
+}
+function bossDeath(st) {
+  const T = ZTYPES[st.type], x = st.rx, z = st.rz;
+  if (!near(x, z, 45)) return;
+  explosionFx(x, z, 4.2); hitStop(160); addTrauma(0.8); screenFlash('#fff1d0', 0.4); buzz([80, 50, 140]);
+  for (let i = 0; i < 4; i++) { burst(x + rr(-1, 1), z + rr(-1, 1), { ...T, scale: 2.2 }); shockRing(x, z, 5 + i * 3, i % 2 ? '#ffd23f' : '#ffffff', 0.5 + i * 0.16, 0.9 - i * 0.15); }
+  splat(x, z, 3.4); beacon(x, z, '#ffd23f');
 }
 
 // ---------- arrows at the screen edge pointing at the nearest off-screen zombies ----------
@@ -2438,7 +2853,7 @@ function initInds() {
 function renderInds(list, cx, cz) {
   const Wd = innerWidth, H = innerHeight, cand = [];
   for (const z of list) {
-    const st = zState.get(z.id); if (!st) continue;
+    const st = zState.get(z.id); if (!st || ZTYPES[st.type].boss) continue;
     V3.set(st.rx, 1, st.rz).project(camera);
     if (V3.z < 1 && Math.abs(V3.x) <= 0.98 && Math.abs(V3.y) <= 0.98) continue;   // already on screen
     cand.push([(st.rx - cx) ** 2 + (st.rz - cz) ** 2, V3.z > 1 ? -V3.x : V3.x, V3.z > 1 ? -V3.y : V3.y]);
@@ -2570,6 +2985,7 @@ function renderJuice(dt, now, V) {
 }
 function onZombieDeath(st) {
   const T = ZTYPES[st.type];
+  if (T.boss) { if (st.hp < 0.4) bossDeath(st); return; }
   if (!near(st.rx, st.rz, 32)) return;
   burst(st.rx, st.rz, T);
   splat(st.rx, st.rz, 0.9 * T.scale);
@@ -2629,7 +3045,7 @@ function onChestOpen(c) {
 // ---------- frame ----------
 let last = performance.now(), rawLast = last;
 function view() {
-  if (role === 'host') return { phase: G.phase, t: G.t, wave: G.wave, kills: G.kills, level: G.level, xp: G.xp, xpNext: G.xpNext, zombies: G.zombies, bullets: G.bullets, gems: G.gems, fx: G.fx, chests: G.chests };
+  if (role === 'host') return { phase: G.phase, t: G.t, wave: G.wave, kills: G.kills, level: G.level, xp: G.xp, xpNext: G.xpNext, zombies: G.zombies, bullets: G.bullets, gems: G.gems, fx: G.fx, chests: G.chests, arena: G.arena };
   return CG;
 }
 function frame(now) {
@@ -2702,14 +3118,19 @@ function frame(now) {
   const pm = pMeshes.get(myId);
   if (pm) {
     const ck = 1 - Math.exp(-dt * 5);
-    camTarget.x += (pm.rx - camTarget.x) * ck; camTarget.z += (pm.rz - camTarget.z) * ck;
+    let cx = pm.rx, cz = pm.rz;
+    const bz = mine?.locked && V.arena === 2 ? V.zombies.find(z => ZTYPES[z.type].boss) : null, bs = bz && zState.get(bz.id);
+    if (bs) { cx += (bs.rx - cx) * 0.4; cz += (bs.rz - cz) * 0.45 - 1.2; }     // frame the boss and the player together
+    camTarget.x += (cx - camTarget.x) * ck; camTarget.z += (cz - camTarget.z) * ck;
     const zoom = camera.aspect < 1 ? 1.45 : camera.aspect > 1.6 ? 0.82 : 1;
-    camera.position.set(camTarget.x, 17 * zoom, camTarget.z + 13 * zoom); camera.lookAt(camTarget.x, 0, camTarget.z);
+    camZoom += ((mine?.locked && mine.alive && V.arena === 2 ? 1.28 : 1) - camZoom) * (1 - Math.exp(-dt * 2.5));   // step back for boss fights
+    camera.position.set(camTarget.x, 17 * zoom * camZoom, camTarget.z + 13 * zoom * camZoom); camera.lookAt(camTarget.x, 0, camTarget.z);
     applyShake(dt, now);
     sun.position.set(camTarget.x + 12, 26, camTarget.z + 8); sun.target.position.set(camTarget.x, 0, camTarget.z);
   }
   renderInds(V.phase === 'play' ? V.zombies : [], camTarget.x, camTarget.z);
   renderChestInds(V.phase === 'play' ? V.chests : [], camTarget.x, camTarget.z);
+  renderBossInd(V);
   renderer.render(scene, camera);
   hud(now, V);
   requestAnimationFrame(frame);
@@ -2790,6 +3211,17 @@ function renderPick(now, V) {
 }
 
 // ================= HUD =================
+let bossInd;
+function renderBossInd(V) {                              // red arrow to the arena while a boss waits, or while your team fights without you
+  if (!bossInd) { bossInd = document.createElement('div'); bossInd.className = 'bossInd'; bossInd.innerHTML = '<i class="ind boss"></i><b>BOSS</b>'; bossInd.hidden = true; $('inds').append(bossInd); }
+  const mine = players.get(myId), A = town.arena;
+  let show = V.phase === 'play' && V.arena > 0 && !mine?.locked;
+  if (show) { V3.set(A.x, 1, A.z).project(camera); show = !(V3.z < 1 && Math.abs(V3.x) <= 0.9 && Math.abs(V3.y) <= 0.85); }
+  bossInd.hidden = !show; if (!show) return;
+  const sg = V3.z > 1 ? -1 : 1, m = Math.max(Math.abs(V3.x), Math.abs(V3.y)) || 1, nx = sg * V3.x / m * 0.8, ny = sg * V3.y / m * 0.66;
+  bossInd.style.transform = `translate(${(nx * 0.5 + 0.5) * innerWidth}px,${(-ny * 0.5 + 0.5) * innerHeight}px)`;
+  bossInd.firstChild.style.transform = `rotate(${Math.atan2(-ny * innerHeight, nx * innerWidth)}rad)`;
+}
 let hudT = 0, lastWave = 1, waveToastUntil = 0;
 function hud(now, V) {
   renderPick(now, V);
@@ -2802,7 +3234,10 @@ function hud(now, V) {
   }));
   const mine = players.get(myId), maxHp = (mine?.st || stats()).maxHp;
   $('timer').textContent = fmt(V.t);
-  $('sub').textContent = V.phase === 'lobby' ? 'Waiting to start' : `Wave ${V.wave} · ${V.kills} kills`;
+  $('sub').textContent = V.phase === 'lobby' ? 'Waiting to start' : V.arena === 1 ? `Wave ${V.wave} · boss waiting` : `Wave ${V.wave} · ${V.kills} kills`;
+  const boss = V.arena === 2 && V.phase !== 'over' ? V.zombies.find(z => ZTYPES[z.type].boss) : null;
+  $('boss').hidden = !boss; document.body.classList.toggle('bossing', !!boss);
+  if (boss) { $('bossName').textContent = ZTYPES[boss.type].boss + (now < bossTip ? ' · no way out until it falls. Stay off the red!' : ''); $('bossFill').style.width = `${Math.max(0, boss.hp / boss.max * 100)}%`; }
   $('net').textContent = role === 'host' ? `Hosting · ${players.size}/${MAX_PLAYERS}` : `Ping ${pingMs ?? '–'} ms · ${players.size}/${MAX_PLAYERS}`;
   $('xpFill').style.width = `${Math.min(100, V.xp / Math.max(1, V.xpNext) * 100)}%`;
   $('xpLv').textContent = `LV ${V.level}`;
@@ -2820,7 +3255,7 @@ function hud(now, V) {
   });
   $('list').replaceChildren(...rows);
 
-  if (V.phase === 'play' && V.wave > lastWave) waveToastUntil = now + 2200;
+  if (V.phase === 'play' && V.wave > lastWave) waveToastUntil = now + (WAVE_NEWS[V.wave] ? 3200 : 2200);
   if (V.phase === 'play' || V.phase === 'lobby') lastWave = V.phase === 'play' ? V.wave : 1;
   let title = '', text = '', showStart = false;
   if (V.phase === 'lobby') {
@@ -2830,8 +3265,10 @@ function hud(now, V) {
   } else if (V.phase === 'play' && mine && !mine.alive) {
     const resp = role === 'host' ? Math.max(0, mine.respawnAt - G.t) : mine.resp;
     title = "You're down"; text = `Back in ${Math.ceil(resp || 0)}s. Your team has to hold on.`;
+  } else if (V.phase === 'play' && now < sayT.until) {
+    title = sayT.title; text = sayT.text;
   } else if (V.phase === 'play' && now < waveToastUntil) {
-    title = `Wave ${V.wave}`; text = V.wave === 2 ? 'Runners incoming.' : V.wave === 4 ? 'Brutes are coming. They drop big purple gems.' : V.wave % 5 === 0 ? 'They hit harder and move faster now.' : 'More of them, and tougher.';
+    title = `Wave ${V.wave}`; text = WAVE_NEWS[V.wave] ? WAVE_NEWS[V.wave] : V.wave % 5 === 0 ? 'They hit harder and move faster now.' : 'More of them, and tougher.';
   }
   $('banner').hidden = !title;
   $('bannerTitle').textContent = title; $('bannerText').textContent = text; $('startBtn').hidden = !showStart;
@@ -2854,8 +3291,8 @@ $('copyBtn').onclick = async () => {
   setTimeout(() => { b.textContent = 'Copy link'; }, 1500);
 };
 
-// Handy in the browser console while you experiment: arena.G (host), arena.players, arena.give('blades', 5), arena.loot('rocket'), arena.difficulty, arena.D.hpW = 0.3
-window.arena = { D, get difficulty() { return { players: players.size, perSecond: +spawnRate().toFixed(2), health: +hpMul().toFixed(2), damage: +dmgMul().toFixed(2), speed: +spdMul().toFixed(2), xpNext: xpNeed(G.level) }; }, get fxInfo() { return { quality: fxQ, load: fxLoad, fires: fires.size, sprites: quadMesh.geometry.instanceCount, beams: beamMesh.geometry.instanceCount, draws: renderer.info.render.calls }; }, lockFx(v) { fxQ = v; fxLock = true; }, G, CG, players, CARDS, get walls() { return walls; }, get obstacles() { return obstacles; }, flowAt: (x, z) => flow[cellOf(x, z)], blockedAt: (x, z) => gridBlocked[cellOf(x, z)], flowDir, clearShot, get role() { return role; }, get code() { return roomCode; }, get me() { return me; }, get myId() { return myId; },
+// Handy in the browser console while you experiment: arena.G (host), arena.players, arena.give('blades', 5), arena.loot('rocket'), arena.difficulty, arena.D.hpW = 0.3, arena.boss(1)
+window.arena = { boss(type) { if (role === 'host' && !G.arena) { G.wt = (Math.max(1, Math.ceil(G.wave / BOSS_EVERY)) * BOSS_EVERY - 1) * WAVE_S + 0.1; if (type !== undefined) G.force = type; } }, get town() { return town; }, ztypes: ZTYPES, D, get difficulty() { return { players: players.size, perSecond: +spawnRate().toFixed(2), health: +hpMul().toFixed(2), damage: +dmgMul().toFixed(2), speed: +spdMul().toFixed(2), xpNext: xpNeed(G.level) }; }, get fxInfo() { return { quality: fxQ, load: fxLoad, fires: fires.size, sprites: quadMesh.geometry.instanceCount, beams: beamMesh.geometry.instanceCount, draws: renderer.info.render.calls }; }, lockFx(v) { fxQ = v; fxLock = true; }, G, CG, players, CARDS, get walls() { return walls; }, get obstacles() { return obstacles; }, flowAt: (x, z) => flow[cellOf(x, z)], blockedAt: (x, z) => gridBlocked[cellOf(x, z)], flowDir, clearShot, get role() { return role; }, get code() { return roomCode; }, get me() { return me; }, get myId() { return myId; },
   loot(id, who = myId) { const p = players.get(who); if (role === 'host' && p && SPECIALS[id]) { p.sp[id] = Math.min(SP_MAX, (p.sp[id] || 0) + 1); sendRoster(); } },
   give(id, lv = 1, who = myId) { const p = players.get(who); if (role !== 'host' || !p || !CARDS[id]) return; p.cards[id] = lv; p.st = stats(p.cards); sendRoster(); } };
 </script>
