@@ -701,9 +701,11 @@ function rollOffer(p) {
     else if (lv < c.max) pool.push(id);
   }
   const offer = evos.length ? [rnd1(evos)] : [];          // an available evolution is always offered
+  const mine = pool.filter(id => p.cards[id]);             // one card always builds on something you already have
+  if (mine.length) offer.push(pool.splice(pool.indexOf(rnd1(mine)), 1)[0]);
   while (offer.length < 3 && pool.length) offer.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
   while (offer.length < 3) offer.push('ration');
-  return offer;
+  return offer.map(id => [Math.random(), id]).sort((a, b) => a[0] - b[0]).map(e => e[1]);      // in any order
 }
 function applyCard(p, id) {
   const c = CARDS[id];

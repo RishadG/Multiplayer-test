@@ -114,6 +114,7 @@ This is tuned for a power-up about every 30 seconds, roughly one per wave (the f
 - Each player gets their own three random cards. There is no limit on how many different power-ups you can hold.
 - The world is frozen until everyone has picked.
 - After 20 seconds, anyone still choosing gets one of their three cards at random.
+- One of the three cards is always an upgrade to something the player already has, if anything can still be upgraded.
 - If an evolution is available, one is always offered.
 - If a player has fewer than three upgrades left, the gaps are filled with Field Ration (heal 40).
 
