@@ -95,19 +95,21 @@ Players must walk over a gem to collect it, unless they have Magnet. At most 200
 XP needed to finish a level (`L` = current level, `n` = players):
 
 ```
-(5 + 2.6 × (L − 1) + 0.3 × (L − 1)²) × (1 + 0.42 × (n − 1)^0.85)
+(7 + 9 × (L − 1) + 0.7 × (L − 1)²) × (1 + 0.42 × (n − 1)^0.85)
 ```
 
 | Level | 1 player | 2 players | 4 players | 6 players |
 |---|---|---|---|---|
-| 1 | 5 | 7 | 10 | 13 |
-| 5 | 20 | 29 | 42 | 54 |
-| 10 | 53 | 75 | 109 | 140 |
-| 20 | 163 | 231 | 337 | 431 |
+| 1 | 7 | 10 | 14 | 19 |
+| 5 | 54 | 77 | 112 | 144 |
+| 10 | 145 | 205 | 299 | 383 |
+| 20 | 431 | 612 | 891 | 1141 |
+
+This is tuned for a power-up about every 30 seconds, roughly one per wave (the first ones come a little sooner). At least 12 seconds of play (`D.gap`) always pass between two level-ups. XP collected in the meantime isn't lost: it waits in a full bar.
 
 ### Picking a card
 
-- The game freezes the moment the bar fills. A beam of light and LEVEL UP! appear over every player for 1.75 seconds (`LEVEL_S`), then the cards slide in. The 20-second timer (`PICK_S`) starts with the cards. After the last choice, it stays on screen for 0.45 seconds (`PICKED_S`) before play resumes. If the team gains two levels at once, there is one celebration and two rounds of cards.
+- The game freezes the moment the bar fills. A beam of light and LEVEL UP! appear over every player for 1.75 seconds (`LEVEL_S`), then the cards slide in. The 20-second timer (`PICK_S`) starts with the cards. After the last choice, it stays on screen for 0.45 seconds (`PICKED_S`) before play resumes.
 - Taps are ignored for the first half second, while the cards slide in, so a thumb that was steering can't choose by accident.
 - Each player gets their own three random cards. There is no limit on how many different power-ups you can hold.
 - The world is frozen until everyone has picked.
@@ -256,7 +258,7 @@ All boss damage grows with the waves. Marked attacks also hurt ordinary zombies 
 ### Reward
 
 - Everyone is healed to full, and downed players are revived.
-- 12 gems worth about 1.6 levels in total.
+- 12 gems worth about 1.1 levels in total (`D.bossXp`).
 - One chest per player plus one extra, up to four.
 
 ## 8. Difficulty
@@ -265,9 +267,9 @@ Every tuning value sits in one table called `D`, near the top of the script. In 
 
 | What | Formula | Cap |
 |---|---|---|
-| Zombies per second | (0.85 + 0.34w + 0.014w²) × (1 + 0.5 × (n − 1)^0.85) | – |
-| Health | (1 + 0.17w + 0.024w²) × (1 + 0.07 × (n − 1)^0.85) | – |
-| Damage | 1 + 0.05w | 3× |
+| Zombies per second | (0.85 + 0.28w + 0.012w²) × (1 + 0.5 × (n − 1)^0.85) | – |
+| Health | (1 + 0.1w + 0.01w²) × (1 + 0.07 × (n − 1)^0.85) | – |
+| Damage | 1 + 0.045w | 3× |
 | Speed | 1 + 0.013w | 1.4× |
 
 Worked out for some waves:
@@ -275,11 +277,11 @@ Worked out for some waves:
 | Wave | Zombies/s: 1p | 2p | 4p | 6p | Health: 1p | 4p | Damage | Speed |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 0.8 | 1.3 | 1.9 | 2.5 | 1× | 1.2× | 1× | 1× |
-| 5 | 2.4 | 3.7 | 5.5 | 7.2 | 2.1× | 2.4× | 1.2× | 1.05× |
-| 10 | 5.0 | 7.6 | 11.5 | 14.9 | 4.5× | 5.3× | 1.45× | 1.12× |
-| 15 | 8.4 | 12.5 | 19.0 | 24.8 | 8.1× | 9.5× | 1.7× | 1.18× |
-| 20 | 12.4 | 18.5 | 28.1 | 36.6 | 12.9× | 15.2× | 1.95× | 1.25× |
-| 30 | 22.5 | 33.7 | 51.1 | 66.6 | 26.1× | 30.8× | 2.45× | 1.38× |
+| 5 | 2.2 | 3.2 | 4.9 | 6.4 | 1.6× | 1.8× | 1.18× | 1.05× |
+| 10 | 4.3 | 6.5 | 9.9 | 12.9 | 2.7× | 3.2× | 1.41× | 1.12× |
+| 15 | 7.1 | 10.7 | 16.2 | 21.1 | 4.4× | 5.1× | 1.63× | 1.18× |
+| 20 | 10.5 | 15.8 | 23.9 | 31.1 | 6.5× | 7.7× | 1.85× | 1.25× |
+| 30 | 19.1 | 28.6 | 43.3 | 56.5 | 12.3× | 14.5× | 2.3× | 1.38× |
 
 **Surge:** once 120 zombies are alive, no more can spawn. Instead of letting the difficulty stall, the zombies that don't fit build up a "surge" value that raises health and damage for the rest of the run.
 
@@ -291,11 +293,11 @@ These are typical (median) run lengths from simulated games played by bots, at t
 
 | Players | Casual bot | Skilled bot |
 |---|---|---|
-| 1 | 5.0 min (wave 10) | 8.6 min (wave 17) |
-| 2 | 6.8 min (wave 13) | 9.8 min (wave 19) |
-| 4 | Not run | 10.2 min (wave 20) |
+| 1 | 4.8 min (wave 10) | 7.6 min (wave 15) |
+| 2 | 5.1 min (wave 10) | 10.1 min (wave 20) |
+| 4 | Not run | 9.5 min (wave 18) |
 
-Typical wave 10 boss fights took about 27–56 seconds. Most runs end before Splitters appear on wave 21.
+Based on 26 runs per row (9 for four players). Bots took a power-up about every 30 seconds, for 8 to 15 in a typical run. Typical wave 10 boss fights took about 20–55 seconds, longer with four players. Most runs end before Splitters appear on wave 21.
 
 ## 9. The map
 

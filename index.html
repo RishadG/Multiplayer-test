@@ -291,9 +291,9 @@ const ZTYPES = [   // pale skin and non-green clothes so they stand out against 
 // ================= Difficulty =================
 // Everything that makes the night harder is in this table. w = waves survived so far (0 in wave 1), n = players in the room.
 const D = {
-  spawn: 0.85, spawnW: 0.34, spawnW2: 0.014,    // zombies per second: start, + per wave, + per wave squared
-  hpW: 0.17, hpW2: 0.024,                       // health: +17% per wave and accelerating
-  dmgW: 0.05, dmgMax: 3,                        // damage: +5% per wave, up to 3x
+  spawn: 0.85, spawnW: 0.28, spawnW2: 0.012,    // zombies per second: start, + per wave, + per wave squared
+  hpW: 0.1, hpW2: 0.01,                         // health: +10% per wave and accelerating
+  dmgW: 0.045, dmgMax: 3,                       // damage: +4.5% per wave, up to 3x
   spdW: 0.013, spdMax: 1.4,                     // speed: +1.3% per wave, up to 1.4x
   runner: 0.22, runnerW: 0.015, runnerMax: 0.45,   // share of runners (from wave 2)
   brute: 0.05, bruteW: 0.012, bruteMax: 0.22,      // share of brutes (from wave 4)
@@ -301,7 +301,8 @@ const D = {
   bomber: 5, leaper: 11, toxic: 15, splitter: 21,  // the wave each special type first appears in: something new every 5 waves, with bosses on 10, 20, 30
   blastR: 2.7, blastDmg: 22, blastZ: 5,         // bomber explosion: radius, damage to players, damage to zombies (times their health multiplier)
   crush: 8, poison: 6, bossTeam: 0.9, bossSpawn: 0.3,     // poison per tick, how boss health grows with players, other zombies during a boss fight
-  xp: 5, xpL: 2.6, xpL2: 0.3,                   // XP for the next level: base, + per level, + per level squared
+  xp: 7, xpL: 9, xpL2: 0.7,                     // XP for the next level: base, + per level, + per level squared
+  gap: 12, bossXp: 1.1,                         // seconds of play that always pass between two level-ups; levels' worth of XP a boss drops
   teamSpawn: 0.5, teamHp: 0.07, teamXp: 0.42,   // more players: more zombies, tougher zombies, more XP needed
   teamCurve: 0.85,                              // below 1, each extra player adds a little less than the one before
   teamResp: 1.5,                                // seconds added to every respawn per extra player
@@ -606,7 +607,7 @@ function errText(e) {
 
 // ================= Host: the game simulation lives here =================
 const G = { phase: 'lobby', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, wt: 0, arena: 0, bossW: 0, waitT: 0, blasts: [], births: [], nextZ: 1, nextB: 1, zombies: [], bullets: [], gems: [], fx: [], chests: [], nextC: 1, chestT: 0, lootN: 0,
-  level: 1, xp: 0, xpNext: 5, pending: 0, pickSeq: 0, pickEnd: 0, tickAt: 0 };
+  level: 1, xp: 0, xpNext: 5, pending: 0, lastUp: -99, pickSeq: 0, pickEnd: 0, tickAt: 0 };
 const conns = new Map();        // peerId -> DataConnection
 const xpNeed = lvl => Math.round((D.xp + D.xpL * (lvl - 1) + D.xpL2 * (lvl - 1) ** 2) * team(D.teamXp));
 
@@ -675,7 +676,7 @@ function onGuest(conn) {
 }
 
 function startRound() {
-  Object.assign(G, { phase: 'play', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, wt: 0, arena: 0, bossW: 0, blasts: [], births: [], level: 1, xp: 0, pending: 0 });
+  Object.assign(G, { phase: 'play', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, wt: 0, arena: 0, bossW: 0, blasts: [], births: [], level: 1, xp: 0, pending: 0, lastUp: -99 });
   G.zombies.length = 0; G.bullets.length = 0; G.gems.length = 0; G.fx.length = 0; G.chests.length = 0; G.chestT = CHEST_EVERY;
   G.xpNext = xpNeed(1);
   let i = 0;
@@ -954,7 +955,7 @@ function updateArena(dt, list) {                         // who is locked in, an
   if (!G.arena) return;
   G.arena = 0; G.wt = G.wave * WAVE_S;                   // straight on to the next wave
   for (const f of G.fx) if (f.k >= 7) f.ttl = f.max = 0;
-  const A = town.arena, v = Math.min(255, Math.ceil(G.xpNext * 1.6 / 12));
+  const A = town.arena, v = Math.min(255, Math.ceil(G.xpNext * D.bossXp / 12));
   for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, d = 2 + i % 3; G.gems.push({ x: A.x + Math.sin(a) * d, z: A.z + Math.cos(a) * d, v }); }
   for (let i = 0; i < Math.min(4, list.length + 1); i++) { const a = i / Math.min(4, list.length + 1) * TAU + 0.5; G.chests.push({ id: G.nextC, x: A.x + Math.sin(a) * 6.5, z: A.z + Math.cos(a) * 6.5, open: false, gone: 0 }); G.nextC = G.nextC % 255 + 1; }
   for (const p of list) { if (!p.alive) { p.alive = true; p.inv = INVULN_S; placeNearTeam(p); } p.hp = p.st.maxHp; p.locked = false; }
@@ -1404,7 +1405,7 @@ function updateGems(dt, list) {
     g.x += (tgt.x - g.x) / best * spd; g.z += (tgt.z - g.z) / best * spd;
     return true;
   });
-  while (G.xp >= G.xpNext) { G.xp -= G.xpNext; G.level++; G.pending++; G.xpNext = xpNeed(G.level); }
+  if (G.xp >= G.xpNext && !G.pending && G.t >= G.lastUp + D.gap) { G.xp -= G.xpNext; G.level++; G.pending++; G.lastUp = G.t; G.xpNext = xpNeed(G.level); }      // one level at a time; extra XP waits in a full bar
 }
 
 // Binary snapshot (~10 bytes per zombie) keeps 100+ zombies at 20 updates/s small enough for phones.
