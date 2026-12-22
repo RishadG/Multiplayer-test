@@ -3,7 +3,7 @@
 Dead Acre is a co-op zombie survival game that runs in the browser. One device hosts and up to 5 more join with a 6-digit code. Guns fire by themselves; players only move, pick power-ups and stay alive for as many waves as they can.
 
 - **Play:** https://rishadg.github.io/Multiplayer-test/
-- **Code:** everything is in one file, `index.html`
+- **Code:** everything is in `index.html`, except the Copy code and Share code buttons, which every game shares (`kit/invite.js`)
 - **Built with:** Three.js 0.170 (graphics) and PeerJS 1.5.4 (device-to-device connection), both loaded from a CDN. There is no build step.
 
 All numbers below come from the code as of 22 December 2026. If the two ever disagree, trust the code.
@@ -321,7 +321,7 @@ Guests never send positions, damage or health, so a guest can't cheat by sending
 - PeerJS's free public server introduces the devices to each other. Game data then goes directly between them over WebRTC.
 - The room's ID is `dead-acre-v2-` followed by the 6-digit code.
 - The channel is fast but can lose messages. Game state is sent whole every time, so a lost one is replaced 50 ms later. Important one-off messages are repeated.
-- `?code=123456` in the link fills in the room code. **Copy link** creates such a link.
+- `?code=123456` in the link fills in the room code. **Share code** creates such a link, and **Copy code** copies only the six digits.
 - To use your own PeerServer, add `?peerHost=…&peerPort=…&peerPath=…&secure=0`.
 
 ### Messages
@@ -432,7 +432,7 @@ Host on a computer, start the night and open the browser console:
 
 Changes made this way are lost when the page reloads.
 
-**Publishing:** push `index.html` to `main`, wait for GitHub Pages to update, then reload the page on every device.
+**Publishing:** push `index.html` (and `kit/invite.js`, if it changed) to `main`, wait for GitHub Pages to update, then reload the page on every device.
 
 ## 15. Known limits
 

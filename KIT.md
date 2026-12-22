@@ -62,6 +62,15 @@ Order at the start: `state` (host), `setup`, `newPlayer` (host), `start`, then `
 
 Each player has `id`, `slot` (0 to 5), `name`, `color`, `look`, `x`, `z`, `ry` (facing), and `drawX`, `drawZ`. **Draw players at `drawX`, `drawZ`:** those are smoothed.
 
+### Inviting people (standard in every game)
+
+The kit always puts the room code at the top left with **Copy code** and **Share code**. Copy code copies the six digits. Share code opens the phone's share menu with a link that fills in the code, or copies that link where there is no share menu. Both are large with labels while a centre message is up (waiting, results) and shrink to icons during play.
+
+- Keep the top left free: about 220 px wide and 54 px high during play, and 160 px high while waiting.
+- For a centre message shown in the middle of play, pass `invite: false` to `api.banner` so the buttons stay small.
+- Colours: set `--inv-bg` and `--inv-main` on `.inv`.
+- A game without the kit can use the same buttons: `makeInvite(box, title)` from `kit/invite.js`.
+
 ### Choosing a character before joining
 
 `lobby(el)` gets an empty box under the game's title to fill with buttons or pictures. `look()` is read once, when the player hosts or joins, and everyone then sees it as `p.look`. Check it's in range before using it. `games/short-order/picker.js` is a full example.

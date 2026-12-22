@@ -2,6 +2,7 @@
 // Full guide: ../KIT.md. Works with any renderer (Three.js, canvas, plain HTML).
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+import { makeInvite } from './invite.js';
 const KIT_VERSION = 1;
 const ICE_SERVERS = [];                 // add TURN servers here if players on mobile or office networks can't connect
 const TAU = Math.PI * 2;
@@ -324,12 +325,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
 .pk-status{min-height:24px;margin:12px 0 0!important}.pk-status.bad{color:#ff9d96}
 .pk-top{position:fixed;z-index:10;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .pk-chip{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-radius:12px;background:rgba(15,22,30,.78);white-space:nowrap}
-.pk-chip b{letter-spacing:.08em}.pk-chip button{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
+.pk-chip button{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
 .pk-net{font-size:13px;color:var(--pk-muted);padding-right:6px}.pk-net.bad{color:#ff9d96}
 .pk-banner{position:fixed;z-index:9;left:50%;top:36%;transform:translate(-50%,-50%);width:min(420px,88vw);padding:16px 20px;border-radius:16px;background:rgba(15,22,30,.86);text-align:center;pointer-events:none}
 .pk-banner h2{margin:0;font-size:26px;line-height:1.15;color:var(--pk-accent)}.pk-banner p{margin:4px 0 0;white-space:pre-line}.pk-banner button{margin-top:14px}
 .pk-toast{position:fixed;z-index:9;left:50%;top:64px;transform:translateX(-50%);padding:8px 16px;border-radius:12px;background:rgba(15,22,30,.86);font-weight:600;pointer-events:none}
 .pk-rotate{z-index:30}
+@media (orientation:landscape) and (max-height:520px){.pk-banner{top:56px;transform:translateX(-50%);width:min(420px,calc(100vw - 320px))}}
 @media (max-height:480px) and (orientation:landscape){[data-lobby] .pk-card{width:min(720px,94vw);padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}
 [data-lobby] .pk-title{grid-column:1;grid-row:1}[data-lobby] .pk-form{grid-column:2;grid-row:1}.pk-or{margin:8px 0 6px}.pk-card label{margin:0 0 2px}.pk [data-lobby] button,.pk [data-lobby] input{height:44px}.pk-status{margin:6px 0 0!important}}
 .pk-touch{position:fixed;inset:0;z-index:5;touch-action:none}
@@ -339,7 +341,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
   const root = document.createElement('div'); root.className = 'pk';
   root.innerHTML = `
 <div class="pk-touch" hidden></div><div class="pk-stick" hidden><i></i></div>
-<div class="pk-top" hidden><div class="pk-chip">Room <b></b><button data-copy>Copy link</button></div><div class="pk-chip"><span class="pk-net"></span><button data-fs aria-label="Full screen">⛶</button></div></div>
+<div class="pk-top" hidden><div data-invite></div><div class="pk-chip"><span class="pk-net"></span><button data-fs aria-label="Full screen">⛶</button></div></div>
 <div class="pk-banner" hidden><h2></h2><p></p><button class="main"></button></div><div class="pk-toast" role="status" hidden></div>
 <div class="pk-over" data-lobby><div class="pk-card"><div class="pk-title"><h1></h1><p data-tag></p><div data-extra></div></div><div class="pk-form">
 <label for="pk-name">Your name</label><input id="pk-name" maxlength="12" placeholder="Player" autocomplete="off"><button class="main" data-host style="margin-top:14px">Host a game</button>
@@ -384,12 +386,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
   addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
 
-  let roomCode = '', toastT = 0, bannerKey = '';
-  $('[data-copy]').onclick = async e => {
-    const u = new URL(location.href); u.searchParams.set('code', roomCode);
-    try { await navigator.clipboard.writeText(u.href); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Copy failed'; }
-    setTimeout(() => { e.target.textContent = 'Copy link'; }, 1500);
-  };
+  let toastT = 0, bannerKey = ''; const invite = makeInvite($('[data-invite]'), cfg.title || cfg.id);
   $('[data-notice] button').onclick = () => { const u = new URL(location.href); u.searchParams.delete('code'); location.href = u.href; };
   return {
     name() { const n = (nameEl.value.trim() || 'Player').slice(0, 12); try { localStorage.setItem('pk-name', n); } catch {} return n; },
@@ -398,7 +395,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
     busy(b) { $('[data-host]').disabled = $('[data-join]').disabled = b; $('[data-extra]').inert = b; },
     onHost(f) { $('[data-host]').onclick = () => { enterFS(); f(); }; },
     onJoin(f) { $('[data-join]').onclick = () => { enterFS(); f(); }; codeEl.onkeydown = e => { if (e.key === 'Enter') { enterFS(); f(); } }; },
-    enter(c) { roomCode = c; $('[data-lobby]').hidden = true; $('.pk-top').hidden = touch.hidden = false; $('.pk-chip b').textContent = `${c.slice(0, 3)} ${c.slice(3)}`; document.activeElement?.blur(); },
+    enter(c) { invite.code(c); $('[data-lobby]').hidden = true; $('.pk-top').hidden = touch.hidden = false; document.activeElement?.blur(); },
     net(t, bad) { const n = $('.pk-net'); if (n.textContent !== t) n.textContent = t; n.classList.toggle('bad', !!bad); },
     read(input) {
       let x = (keys.has('d') || keys.has('arrowright')) - (keys.has('a') || keys.has('arrowleft')), z = (keys.has('s') || keys.has('arrowdown')) - (keys.has('w') || keys.has('arrowup'));
@@ -409,7 +406,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
     banner(b) {
       const key = b ? `${b.title}|${b.text}|${b.button}` : ''; const el = $('.pk-banner');
       if (b) el.querySelector('button').onclick = b.onClick || null;
-      if (key === bannerKey) return; bannerKey = key; el.hidden = !b; if (!b) return;
+      if (key === bannerKey) return; bannerKey = key; el.hidden = !b; invite.open(b && b.invite !== false);       // big invite buttons while people wait, icons during play
+      if (!b) return;
       el.querySelector('h2').textContent = b.title || ''; el.querySelector('p').textContent = b.text || '';
       const btn = el.querySelector('button'); btn.hidden = !b.button; btn.textContent = b.button || '';
     },

@@ -21,7 +21,13 @@ async def main():
             await nivi.fill("#pk-code", await host.evaluate("() => game.code")); await nivi.click("[data-join]"); await nivi.wait_for_function("() => window.game?.role === 'client'", timeout=40000); await asyncio.sleep(.6)
             looks = "() => [...game.players.values()].sort((a, b) => a.slot - b.slot).map(p => p.look)"
             check("both screens show the same chefs", await host.evaluate(looks) == [2, 7] and await nivi.evaluate(looks) == [2, 7], str(await nivi.evaluate(looks)))
+            await host.evaluate("() => { window.shared = []; window.copied = []; Object.defineProperty(navigator, 'share', { configurable: true, value: async d => { shared.push(d) } }); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { copied.push(t) } } }) }")
+            check("invite buttons are large while waiting", await host.inner_text(".inv [data-copy]") == "Copy code" and await host.inner_text(".inv [data-share]") == "Share code" and await nivi.is_visible(".inv [data-share]"))
+            await host.click(".inv [data-copy]"); await host.click(".inv [data-share]")
+            check("copies the code and shares a link", await host.evaluate("() => copied[0] === game.code && shared[0].text.includes(game.code) && new URL(shared[0].url).searchParams.get('code') === game.code"))
+            guest = await party.page(b, G, "Late"); await guest.goto(await host.evaluate("() => shared[0].url")); check("shared link fills in the code", await guest.input_value("#pk-code") == await host.evaluate("() => game.code")); await guest.context.close()
             await host.click(".pk-banner button"); await asyncio.sleep(.5)
+            check("invite buttons shrink to icons during play", await host.is_visible(".inv [data-copy]") and not await host.is_visible(".inv [data-copy] span"))
             check("day 1 opens on the guest", await nivi.evaluate("() => game.state.phase === 1 && game.state.day === 1 && !document.querySelector('#grab').hidden"))
             quiet = "() => { const s = game.state; s.arrive = s.arrive.map(() => 1e9) }"
             await host.evaluate("() => { const s = game.state; s.toCome = 1; s.arrive = [0] }")
