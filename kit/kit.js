@@ -194,7 +194,7 @@ export function createGame(def) {
       let m; try { m = JSON.parse(d); } catch { return; }
       if (!m) return;
       p.seenAt = performance.now();
-      if (m.t === 'i') { const [x, z] = clampVec(+m.x || 0, +m.z || 0); p.input.x = x; p.input.z = z; }
+      if (m.t === 'i') { const [x, z] = clampVec(+m.x || 0, +m.z || 0); p.input.x = x; p.input.z = z; if (cfg.ownMove && Array.isArray(m.o)) cfg.ownMove.read(p, m.o, api); }
       else if (m.t === 'p') send(conn, { t: 'p', c: m.c });
       else if (m.t === 'a' && Object.hasOwn(cfg.actions, m.k) && !p.seenAct.has(m.n)) {   // repeats arrive with the same number
         p.seenAct.add(m.n); if (p.seenAct.size > 200) p.seenAct.delete(p.seenAct.values().next().value);
@@ -208,7 +208,7 @@ export function createGame(def) {
     const now = performance.now();
     acc += Math.min(0.5, (now - tickAt) / 1000); tickAt = now;
     for (; acc >= dt1; acc -= dt1) {
-      for (const p of players.values()) if (p.id !== myId) cfg.move?.(p, p.input, dt1, api);   // the host's own player moves every frame instead
+      for (const p of players.values()) if (p.id !== myId && !cfg.ownMove) cfg.move?.(p, p.input, dt1, api);   // the host's own player moves every frame instead
       cfg.step?.(dt1, api);
     }
   }
@@ -228,7 +228,7 @@ export function createGame(def) {
       hostConn = peer.connect(prefix + c, { reliable: false, serialization: 'raw', metadata: { name: ui.name(), look: cleanLook(cfg.look?.()) } });
       hostConn.on('open', () => {
         ui.status('Joining…');
-        setInterval(() => send(hostConn, { t: 'i', x: +input.x.toFixed(2), z: +input.z.toFixed(2) }), 66);
+        setInterval(() => { const me = players.get(myId), m = { t: 'i', x: +input.x.toFixed(2), z: +input.z.toFixed(2) }; if (cfg.ownMove && me?.known) m.o = cfg.ownMove.write(me, api); send(hostConn, m); }, cfg.ownMove ? 40 : 66);
         setInterval(() => send(hostConn, { t: 'p', c: performance.now() }), 1000);
       });
       hostConn.on('data', d => {
@@ -261,7 +261,11 @@ export function createGame(def) {
     lastSeq = s.seq; lastRecv = performance.now(); state = s.state;
     for (const sp of s.players) {
       const p = players.get(slots.get(sp.slot)); if (!p) continue;
-      const { x, z, ry, ...rest } = sp; Object.assign(p, rest);
+      const { x, z, ry, ...rest } = sp;
+      if (cfg.ownMove && p.id === myId && p.known) {                           // I decide where my own player is, unless the host moved it (warp changed)
+        const moved = rest.warp !== p.warp; for (const k of cfg.ownMove.keep || []) delete rest[k]; Object.assign(p, rest); if (moved) Object.assign(p, { x, z, drawX: x, drawZ: z }, cfg.ownMove.warped?.(p)); continue;
+      }
+      Object.assign(p, rest);
       if (!p.known) { Object.assign(p, { x, z, ry, drawX: x, drawZ: z, known: true }); continue; }
       if (p.id !== myId) { p.x = x; p.z = z; p.ry = ry; continue; }
       const err = Math.hypot(x - p.x, z - p.z);                                // my own player: gently correct the prediction

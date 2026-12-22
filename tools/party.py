@@ -27,7 +27,7 @@ async def browser(p):
 
 async def page(b, game, name, size=(844, 390)):
     pg = await (await b.new_context(viewport={"width": size[0], "height": size[1]})).new_page(); await pg.route("**/*", _route); await pg.add_init_script(DROP)
-    pg.on("pageerror", lambda e: (errors.append(f"{name}: {e}"), print("PAGE ERROR", name, e)))
+    pg.on("pageerror", lambda e: (errors.append(f"{name}: {e}"), print("PAGE ERROR", name, e, (e.stack or "")[:400])))
     await pg.goto(f"http://127.0.0.1:8080/games/{game}/" + QUERY); await pg.fill("#pk-name", name); return pg
 
 async def host(b, game, name="Host", **kw):

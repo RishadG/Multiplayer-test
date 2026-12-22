@@ -96,6 +96,16 @@ Set `practice: 'Practice (learn to play)'` and the start screen gets a button wi
 
 `lobby(el)` gets an empty box under the game's title to fill with buttons or pictures. `look()` is read once, when the player hosts or joins, and everyone then sees it as `p.look`. Check it's in range before using it. `games/short-order/picker.js` is a full example.
 
+### When every device moves its own player
+
+By default the host moves everyone and guests predict. For a platformer, where a jump must never be corrected, set `ownMove` and each device moves its own player:
+
+- `ownMove.write(me)` returns a short array (position, aim, flags) that is sent to the host 25 times a second, and `ownMove.read(p, array)` applies it there. Check the values: guests can send anything.
+- `ownMove.keep` lists synced player fields that belong to the owner, so snapshots don't overwrite them.
+- Sync a `warp` counter (`u8`). When the host raises it, the owner jumps to the host's position (respawns, new stage).
+
+It trusts players not to cheat, which is fine among friends. `games/skybreak/` is the example.
+
 ## What to sync
 
 | Type | Holds | Bytes |

@@ -1,0 +1,28 @@
+{
+  "id": "skybreak",
+  "name": "Skybreak Squad",
+  "short_name": "Skybreak",
+  "description": "Run, jump and blast through three stages together. 1 to 4 players.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#1b1026",
+  "theme_color": "#1b1026",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
