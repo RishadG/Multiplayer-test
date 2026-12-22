@@ -216,6 +216,31 @@ const ZTYPES = [   // pale skin and non-green clothes so they stand out against 
   { hp: 2,  speed: 3.6, dmg: 6,  r: 0.4,  scale: 0.9,  skin: '#e6d8a8', shirt: '#c2452d', xp: 1 }, // runner (wave 2+)
   { hp: 14, speed: 1.5, dmg: 20, r: 0.75, scale: 1.6,  skin: '#9aae6c', shirt: '#3e3128', xp: 5 }, // brute (wave 4+)
 ];
+// ================= Difficulty =================
+// Everything that makes the night harder is in this table. w = waves survived so far (0 in wave 1), n = players in the room.
+const D = {
+  spawn: 0.85, spawnW: 0.34, spawnW2: 0.014,    // zombies per second: start, + per wave, + per wave squared
+  hpW: 0.17, hpW2: 0.024,                       // health: +17% per wave and accelerating
+  dmgW: 0.05, dmgMax: 3,                        // damage: +5% per wave, up to 3x
+  spdW: 0.013, spdMax: 1.4,                     // speed: +1.3% per wave, up to 1.4x
+  runner: 0.22, runnerW: 0.015, runnerMax: 0.45,   // share of runners (from wave 2)
+  brute: 0.05, bruteW: 0.012, bruteMax: 0.22,      // share of brutes (from wave 4)
+  xp: 5, xpL: 2.6, xpL2: 0.3,                   // XP for the next level: base, + per level, + per level squared
+  teamSpawn: 0.5, teamHp: 0.07, teamXp: 0.42,   // more players: more zombies, tougher zombies, more XP needed
+  teamCurve: 0.85,                              // below 1, each extra player adds a little less than the one before
+  teamResp: 1.5,                                // seconds added to every respawn per extra player
+  surgeHp: 0.3, surgeDmg: 0.1,                  // when the field is full, zombies that can't fit make the rest tougher (per field-full waiting)
+};
+const waves = () => Math.max(0, G.wave - 1), extra = () => Math.max(0, players.size - 1);   // everyone in the room counts, even while down
+const team = k => 1 + k * extra() ** D.teamCurve;
+const spawnRate = () => (D.spawn + D.spawnW * waves() + D.spawnW2 * waves() ** 2) * team(D.teamSpawn);
+const hpMul = () => (1 + D.hpW * waves() + D.hpW2 * waves() ** 2) * team(D.teamHp) * (1 + D.surgeHp * G.surge);
+const dmgMul = () => Math.min(D.dmgMax, 1 + D.dmgW * waves()) * (1 + D.surgeDmg * G.surge);
+const spdMul = () => Math.min(D.spdMax, 1 + D.spdW * waves());
+function rollType() {
+  const w = waves(), r = Math.random(), b = w >= 3 ? Math.min(D.bruteMax, D.brute + D.bruteW * (w - 3)) : 0, run = w >= 1 ? Math.min(D.runnerMax, D.runner + D.runnerW * (w - 1)) : 0;
+  return r < b ? 2 : r < b + run ? 1 : 0;
+}
 const SHIRTS = ['#6a4c93', '#3d5a80', '#a24d72', '#7b5e45', '#52557a', '#2f6f73'];
 const PANTS = '#25283a';
 const VIS = 1.2;   // characters are drawn a bit larger than their collision size so they read on phones
@@ -255,7 +280,7 @@ const CARDS = {
   sprint:   { kind: 'survival', name: 'Sprinter', max: 5, d: l => `Move speed +${8 * l}%` },
   magnet:   { kind: 'survival', name: 'Magnet', max: 5, d: l => `Gems within ${(1.2 + 1.3 * l).toFixed(1)}m fly to you` },
   blood:    { kind: 'survival', name: 'Bloodthirst', max: 3, d: l => `Heal ${l} HP for every kill` },
-  wind:     { kind: 'survival', name: 'Second Wind', max: 2, d: l => `Respawn in ${RESPAWN_S - 3 * l}s instead of ${RESPAWN_S}s` },
+  wind:     { kind: 'survival', name: 'Second Wind', max: 2, d: l => `Respawn ${3 * l}s sooner` },
   ration:   { kind: 'survival', name: 'Field Ration', max: Infinity, filler: true, d: () => 'Heal 40 HP' },
   // ---- evolutions: weapon at level 5 + partner card ----
   aegis:   { kind: 'evo', name: 'Aegis Blades', of: 'blades', needs: 'kevlar', d: () => '8 heavy blades on a wider orbit that knock zombies back' },
@@ -420,6 +445,7 @@ function genWorld(seed) {
 }
 function collide(e, r) {                                  // push a circle (x,z,r) out of obstacles and keep it in the field
   for (const o of obstacles) {
+    if (Math.abs(e.x - o.x) > (o.r ?? o.hx) + r || Math.abs(e.z - o.z) > (o.r ?? o.hz) + r) continue;   // too far away to touch
     if (o.r !== undefined) {
       const dx = e.x - o.x, dz = e.z - o.z, d = Math.hypot(dx, dz), m = o.r + r;
       if (d < m) { if (d < 1e-4) { e.x += m; continue; } e.x = o.x + dx / d * m; e.z = o.z + dz / d * m; }
@@ -493,10 +519,10 @@ function errText(e) {
 }
 
 // ================= Host: the game simulation lives here =================
-const G = { phase: 'lobby', t: 0, wave: 1, kills: 0, spawnAcc: 0, nextZ: 1, nextB: 1, zombies: [], bullets: [], gems: [], fx: [], chests: [], nextC: 1, chestT: 0, lootN: 0,
+const G = { phase: 'lobby', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, nextZ: 1, nextB: 1, zombies: [], bullets: [], gems: [], fx: [], chests: [], nextC: 1, chestT: 0, lootN: 0,
   level: 1, xp: 0, xpNext: 5, pending: 0, pickSeq: 0, pickEnd: 0, tickAt: 0 };
 const conns = new Map();        // peerId -> DataConnection
-const xpNeed = lvl => Math.round((4 + 3 * lvl) * (0.7 + 0.3 * Math.max(1, players.size)));
+const xpNeed = lvl => Math.round((D.xp + D.xpL * (lvl - 1) + D.xpL2 * (lvl - 1) ** 2) * team(D.teamXp));
 
 function newPlayer(id, name, slot) {
   return { id, name, slot, x: 0, z: 0, mry: 0, aim: 0, aiming: false, hp: MAX_HP, alive: G.phase !== 'over', inv: INVULN_S,
@@ -562,7 +588,7 @@ function onGuest(conn) {
 }
 
 function startRound() {
-  Object.assign(G, { phase: 'play', t: 0, wave: 1, kills: 0, spawnAcc: 0, level: 1, xp: 0, pending: 0 });
+  Object.assign(G, { phase: 'play', t: 0, wave: 1, kills: 0, spawnAcc: 0, surge: 0, level: 1, xp: 0, pending: 0 });
   G.zombies.length = 0; G.bullets.length = 0; G.gems.length = 0; G.fx.length = 0; G.chests.length = 0; G.chestT = CHEST_EVERY;
   G.xpNext = xpNeed(1);
   let i = 0;
@@ -630,7 +656,7 @@ function sendOffers() {
 function hurt(p, dmg) {
   if (!p.alive || p.inv > 0) return;
   p.hp -= dmg * (1 - p.st.armor);
-  if (p.hp <= 0) { p.hp = 0; p.alive = false; p.deaths++; p.respawnAt = G.t + p.st.resp; sendRoster(); }
+  if (p.hp <= 0) { p.hp = 0; p.alive = false; p.deaths++; p.respawnAt = G.t + p.st.resp + D.teamResp * extra(); sendRoster(); }
 }
 function dmgZombie(z, amt, owner) {
   if (z.dead) return;
@@ -653,9 +679,7 @@ function spawnZombie() {
     const x = tgt.x + Math.sin(a) * d, z = tgt.z + Math.cos(a) * d;
     if (Math.abs(x) > FIELD - 1 || Math.abs(z) > FIELD - 1 || blocked(x, z)) continue;
     if (alive.some(p => Math.hypot(p.x - x, p.z - z) < 15)) continue;
-    const r = Math.random();
-    const type = G.wave >= 4 && r < 0.07 ? 2 : G.wave >= 2 && r < 0.32 ? 1 : 0;
-    const hp = ZTYPES[type].hp * (1 + 0.22 * (G.wave - 1));
+    const type = rollType(), hp = ZTYPES[type].hp * hpMul();
     G.zombies.push({ id: G.nextZ, type, x, z, ry: 0, hp, max: hp, cd: 0, wa: Math.random() * TAU, burnT: 0, burnDps: 0, burnBy: null, slowT: 0, slow: 0, bcd: 0 });
     G.nextZ = G.nextZ % 65535 + 1;
     return;
@@ -682,8 +706,8 @@ function simStep(dt) {
   if (G.phase === 'play') {
     G.t += dt;
     G.wave = 1 + Math.floor(G.t / WAVE_S);
-    const alive = list.filter(p => p.alive).length;
-    G.spawnAcc += (0.8 + 0.4 * (G.wave - 1)) * (0.6 + 0.4 * Math.max(1, alive)) * dt;
+    G.spawnAcc += spawnRate() * dt;
+    if (G.zombies.length >= MAX_ZOMBIES) G.surge += spawnRate() * dt / MAX_ZOMBIES;
     while (G.spawnAcc >= 1 && G.zombies.length < MAX_ZOMBIES) { G.spawnAcc--; spawnZombie(); }
     G.spawnAcc = Math.min(G.spawnAcc, 2);
   }
@@ -709,14 +733,14 @@ function updateZombies(dt, list) {
     let tgt = null, best = Infinity;
     for (const p of alive) { const d = (p.x - z.x) ** 2 + (p.z - z.z) ** 2; if (d < best) { best = d; tgt = p; } }
     z.slowT -= dt; z.bcd -= dt;
-    let dx, dz, spd = T.speed * (z.slowT > 0 ? 1 - z.slow : 1), pathing = false;
+    let dx, dz, spd = T.speed * spdMul() * (z.slowT > 0 ? 1 - z.slow : 1), pathing = false;
     if (z.burnT > 0) { z.burnT -= dt; dmgZombie(z, z.burnDps * dt, z.burnBy); }
     z.cd -= dt;
     if (tgt) {
       dx = tgt.x - z.x; dz = tgt.z - z.z;
       const d = Math.hypot(dx, dz) || 1;
       z.ry = Math.atan2(dx, dz);
-      if (d < T.r + P_R + 0.35 && z.cd <= 0) { hurt(tgt, T.dmg); z.cd = 0.9; }
+      if (d < T.r + P_R + 0.35 && z.cd <= 0) { hurt(tgt, T.dmg * dmgMul()); z.cd = 0.9; }
       if (d < T.r + P_R * 0.9) spd = 0;
       dx /= d; dz /= d;
       if (d > 1.5 && !clearPath(z.x, z.z, tgt.x, tgt.z, T.r + 0.15)) z.pathT = 0.7;   // something is in the way…
@@ -795,8 +819,9 @@ function flowDir(x, z) {                        // direction to the next cell on
   return [tx / l, tz / l];
 }
 function clearShot(x1, z1, x2, z2, pad = 0) {   // false if a building stands between the two points (pad: the mover's radius)
-  const dx = x2 - x1, dz = z2 - z1;
+  const dx = x2 - x1, dz = z2 - z1, loX = Math.min(x1, x2) - pad, hiX = Math.max(x1, x2) + pad, loZ = Math.min(z1, z2) - pad, hiZ = Math.max(z1, z2) + pad;
   for (const o of walls) {
+    if (o.x + o.hx < loX || o.x - o.hx > hiX || o.z + o.hz < loZ || o.z - o.hz > hiZ) continue;   // nowhere near the line
     let t0 = 0, t1 = 1, hit = true;
     for (const [p0, d, lo, hi] of [[x1, dx, o.x - o.hx - pad, o.x + o.hx + pad], [z1, dz, o.z - o.hz - pad, o.z + o.hz + pad]]) {
       if (Math.abs(d) < 1e-9) { if (p0 < lo || p0 > hi) { hit = false; break; } continue; }
@@ -2806,7 +2831,7 @@ function hud(now, V) {
     const resp = role === 'host' ? Math.max(0, mine.respawnAt - G.t) : mine.resp;
     title = "You're down"; text = `Back in ${Math.ceil(resp || 0)}s. Your team has to hold on.`;
   } else if (V.phase === 'play' && now < waveToastUntil) {
-    title = `Wave ${V.wave}`; text = V.wave === 2 ? 'Runners incoming.' : V.wave === 4 ? 'Brutes are coming. They drop big purple gems.' : 'They keep coming.';
+    title = `Wave ${V.wave}`; text = V.wave === 2 ? 'Runners incoming.' : V.wave === 4 ? 'Brutes are coming. They drop big purple gems.' : V.wave % 5 === 0 ? 'They hit harder and move faster now.' : 'More of them, and tougher.';
   }
   $('banner').hidden = !title;
   $('bannerTitle').textContent = title; $('bannerText').textContent = text; $('startBtn').hidden = !showStart;
@@ -2829,8 +2854,8 @@ $('copyBtn').onclick = async () => {
   setTimeout(() => { b.textContent = 'Copy link'; }, 1500);
 };
 
-// Handy in the browser console while you experiment: arena.G (host), arena.players, arena.give('blades', 5), arena.loot('rocket')
-window.arena = { get fxInfo() { return { quality: fxQ, load: fxLoad, fires: fires.size, sprites: quadMesh.geometry.instanceCount, beams: beamMesh.geometry.instanceCount, draws: renderer.info.render.calls }; }, lockFx(v) { fxQ = v; fxLock = true; }, G, CG, players, CARDS, get walls() { return walls; }, get obstacles() { return obstacles; }, flowAt: (x, z) => flow[cellOf(x, z)], blockedAt: (x, z) => gridBlocked[cellOf(x, z)], flowDir, clearShot, get role() { return role; }, get code() { return roomCode; }, get me() { return me; }, get myId() { return myId; },
+// Handy in the browser console while you experiment: arena.G (host), arena.players, arena.give('blades', 5), arena.loot('rocket'), arena.difficulty, arena.D.hpW = 0.3
+window.arena = { D, get difficulty() { return { players: players.size, perSecond: +spawnRate().toFixed(2), health: +hpMul().toFixed(2), damage: +dmgMul().toFixed(2), speed: +spdMul().toFixed(2), xpNext: xpNeed(G.level) }; }, get fxInfo() { return { quality: fxQ, load: fxLoad, fires: fires.size, sprites: quadMesh.geometry.instanceCount, beams: beamMesh.geometry.instanceCount, draws: renderer.info.render.calls }; }, lockFx(v) { fxQ = v; fxLock = true; }, G, CG, players, CARDS, get walls() { return walls; }, get obstacles() { return obstacles; }, flowAt: (x, z) => flow[cellOf(x, z)], blockedAt: (x, z) => gridBlocked[cellOf(x, z)], flowDir, clearShot, get role() { return role; }, get code() { return roomCode; }, get me() { return me; }, get myId() { return myId; },
   loot(id, who = myId) { const p = players.get(who); if (role === 'host' && p && SPECIALS[id]) { p.sp[id] = Math.min(SP_MAX, (p.sp[id] || 0) + 1); sendRoster(); } },
   give(id, lv = 1, who = myId) { const p = players.get(who); if (role !== 'host' || !p || !CARDS[id]) return; p.cards[id] = lv; p.st = stats(p.cards); sendRoster(); } };
 </script>
