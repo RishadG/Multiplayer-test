@@ -3,6 +3,7 @@
 
 const PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 import { makeInvite } from './invite.js';
+import { canFS, needsIcon, showHowTo, addHowTo } from './homescreen.js';
 const KIT_VERSION = 1;
 const ICE_SERVERS = [];                 // add TURN servers here if players on mobile or office networks can't connect
 const TAU = Math.PI * 2;
@@ -316,14 +317,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
 .pk button:disabled{opacity:.5}.pk button.main{background:var(--pk-main);color:#fff;width:100%}
 .pk input{height:48px;width:100%;padding:0 14px;border-radius:12px;border:2px solid var(--pk-line);background:var(--pk-bg);-webkit-user-select:text;user-select:text}
 .pk :focus-visible{outline:3px solid var(--pk-accent);outline-offset:2px}
-.pk-over{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:auto;padding:16px;background:var(--pk-bg);touch-action:auto}
-.pk-card{width:min(420px,92vw);padding:24px;border-radius:20px;background:var(--pk-panel)}
+.pk-over{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:auto;padding:16px max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl));background:var(--pk-bg);touch-action:auto}
+.pk-card{width:min(420px,100%);padding:24px;border-radius:20px;background:var(--pk-panel)}
 .pk-card h1{margin:0 0 4px;font-size:36px;line-height:1.1;color:var(--pk-accent)}
 .pk-card p{margin:0 0 16px;color:var(--pk-muted)}.pk-card label{display:block;margin:0 0 6px;font-weight:600}
 .pk-row{display:flex;gap:10px}.pk-code{font-size:22px!important;letter-spacing:.3em;text-align:center;font-weight:600}
 .pk-or{margin:14px 0 10px;text-align:center;color:var(--pk-muted);font-size:14px}
 .pk-status{min-height:24px;margin:12px 0 0!important}.pk-status.bad{color:#ff9d96}
-.pk-top{position:fixed;z-index:10;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.pk-top{position:fixed;z-index:10;top:calc(10px + var(--st));left:max(10px,var(--sl));right:max(10px,var(--sr));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .pk-chip{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-radius:12px;background:rgba(15,22,30,.78);white-space:nowrap}
 .pk-chip button{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
 .pk-net{font-size:13px;color:var(--pk-muted);padding-right:6px}.pk-net.bad{color:#ff9d96}
@@ -331,8 +332,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
 .pk-banner h2{margin:0;font-size:26px;line-height:1.15;color:var(--pk-accent)}.pk-banner p{margin:4px 0 0;white-space:pre-line}.pk-banner button{margin-top:14px}
 .pk-toast{position:fixed;z-index:9;left:50%;top:64px;transform:translateX(-50%);padding:8px 16px;border-radius:12px;background:rgba(15,22,30,.86);font-weight:600;pointer-events:none}
 .pk-rotate{z-index:30}
+.pk-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.pk-head h1{margin:0}
 @media (orientation:landscape) and (max-height:520px){.pk-banner{top:56px;transform:translateX(-50%);width:min(420px,calc(100vw - 320px))}}
-@media (max-height:480px) and (orientation:landscape){[data-lobby] .pk-card{width:min(720px,94vw);padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}
+@media (max-height:480px) and (orientation:landscape){[data-lobby] .pk-card{width:min(720px,100%);padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}
 [data-lobby] .pk-title{grid-column:1;grid-row:1}[data-lobby] .pk-form{grid-column:2;grid-row:1}.pk-or{margin:8px 0 6px}.pk-card label{margin:0 0 2px}.pk [data-lobby] button,.pk [data-lobby] input{height:44px}.pk-status{margin:6px 0 0!important}}
 .pk-touch{position:fixed;inset:0;z-index:5;touch-action:none}
 .pk-stick{position:fixed;z-index:6;left:0;top:0;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;display:grid;place-items:center;pointer-events:none;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35)}
@@ -343,7 +345,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
 <div class="pk-touch" hidden></div><div class="pk-stick" hidden><i></i></div>
 <div class="pk-top" hidden><div data-invite></div><div class="pk-chip"><span class="pk-net"></span><button data-fs aria-label="Full screen">⛶</button></div></div>
 <div class="pk-banner" hidden><h2></h2><p></p><button class="main"></button></div><div class="pk-toast" role="status" hidden></div>
-<div class="pk-over" data-lobby><div class="pk-card"><div class="pk-title"><h1></h1><p data-tag></p><div data-extra></div></div><div class="pk-form">
+<div class="pk-over" data-lobby><div class="pk-card"><div class="pk-title"><div class="pk-head"><h1></h1></div><p data-tag></p><div data-extra></div></div><div class="pk-form">
 <label for="pk-name">Your name</label><input id="pk-name" maxlength="12" placeholder="Player" autocomplete="off"><button class="main" data-host style="margin-top:14px">Host a game</button>
 <div class="pk-or">or join one</div><div class="pk-row"><input class="pk-code" id="pk-code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" aria-label="6-digit room code"><button data-join>Join</button></div>
 <p class="pk-status" role="status"></p></div></div></div>
@@ -357,7 +359,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
   codeEl.oninput = () => { codeEl.value = codeEl.value.replace(/\D/g, '').slice(0, 6); };
 
   // full screen: only allowed straight from a tap, and never pushed on someone who left it
-  const de = document.documentElement, canFS = !!(de.requestFullscreen || de.webkitRequestFullscreen), isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const de = document.documentElement, icon = needsIcon(), title = cfg.title || cfg.id, isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   let leftFS = false;
   const wide = cfg.orientation === 'landscape', phone = matchMedia('(pointer:coarse)').matches;
   const turn = () => { if (wide) try { screen.orientation.lock('landscape').catch(() => {}); } catch {} };       // Android turns the screen by itself; elsewhere the player does
@@ -365,12 +367,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--pk-bg);color:var
   const stayFS = () => { if (wide && phone ? true : !leftFS) enterFS(); };       // landscape games go back to full screen on the next touch
   if (wide) {                                       // cover the game while the phone is upright
     const el = $('.pk-rotate'), upright = () => { el.hidden = innerWidth >= innerHeight; };
-    $('.pk-rotate button').hidden = !canFS; $('.pk-rotate button').onclick = () => { leftFS = false; enterFS(); turn(); };
+    $('.pk-rotate button').hidden = !canFS && !icon; $('.pk-rotate button').onclick = () => { if (icon) return showHowTo(title, wide); leftFS = false; enterFS(); turn(); };
     addEventListener('resize', upright); upright();
   }
   for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (!isFS()) leftFS = true; });
-  $('[data-fs]').hidden = !canFS;
-  $('[data-fs]').onclick = () => { if (isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { leftFS = false; enterFS(); } };
+  addHowTo($('.pk-head'), title, wide); $('[data-fs]').hidden = !canFS && !icon;       // iPhones get the Home Screen steps instead
+  $('[data-fs]').onclick = () => { if (icon) return showHowTo(title, wide); if (isFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { leftFS = false; enterFS(); } };
 
   // floating joystick: put a finger down anywhere and drag; the base follows if you drag past its edge
   const R = 56, st = { id: null, cx: 0, cy: 0, x: 0, z: 0 }, touch = $('.pk-touch'), stick = $('.pk-stick'), knob = $('.pk-stick i'), keys = new Set();

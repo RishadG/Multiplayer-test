@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Short Order</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Short Order">
+<meta name="theme-color" content="#17393a"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--pk-bg:#17393a;--pk-panel:#1f4a49;--pk-line:#3b6a67;--pk-ink:#fff8ea;--pk-muted:#b9d1c8;--pk-main:#e8562f;--pk-accent:#ffc94a;--cream:#fff8ea;--dark:#17393a}
 html,body{font-family:'Baloo 2',system-ui,sans-serif!important}
 canvas{display:block}
-#hud{position:fixed;z-index:8;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;height:40px;padding:0 14px;border-radius:12px;background:var(--cream);color:var(--dark);font-weight:800;font-size:17px;white-space:nowrap;pointer-events:none}
+#hud{position:fixed;z-index:8;top:calc(10px + var(--st));left:calc(50% + var(--sl)*.6);transform:translateX(-50%);display:flex;align-items:center;gap:14px;height:40px;padding:0 14px;border-radius:12px;background:var(--cream);color:var(--dark);font-weight:800;font-size:17px;white-space:nowrap;pointer-events:none}
 #hearts{letter-spacing:1px;color:#e0382b}#hearts i{font-style:normal;color:#d9cdb6}
 #money::before{content:"";display:inline-block;width:14px;height:14px;margin-right:5px;border-radius:50%;background:#f0a91b;box-shadow:inset 0 0 0 3px #ffd768;vertical-align:-1px}
 #togo{font-size:14px;font-weight:600;color:#54706b}
@@ -35,32 +37,32 @@ canvas{display:block}
 .btn svg{width:32px;height:32px}.btn.down{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 rgba(0,0,0,.3)}
 .btn.idle{opacity:.5}
 .btn::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(#ffc94a calc(var(--p,0)*1turn),rgba(255,248,234,.35) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));opacity:0}.btn.busy::before{opacity:1}
-#grab{right:calc(8px + env(safe-area-inset-right));bottom:14px;width:94px;height:94px;background:#1f9d6b}
-#work{right:calc(16px + env(safe-area-inset-right));bottom:118px;width:80px;height:80px;background:#e8562f}
-#recipe{position:fixed;z-index:6;left:50%;bottom:5px;transform:translateX(-50%);padding:1px 14px;border-radius:10px;background:rgba(23,57,58,.9);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
+#grab{right:calc(8px + env(safe-area-inset-right));bottom:max(14px,var(--sb));width:94px;height:94px;background:#1f9d6b}
+#work{right:calc(16px + env(safe-area-inset-right));bottom:calc(104px + max(14px,var(--sb)));width:80px;height:80px;background:#e8562f}
+#recipe{position:fixed;z-index:6;left:50%;bottom:max(5px,calc(var(--sb) - 6px));transform:translateX(-50%);padding:1px 14px;border-radius:10px;background:rgba(23,57,58,.9);font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none}
 #recipe b{color:var(--pk-accent)}
-#prep{position:fixed;z-index:8;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;touch-action:none}
+#prep{position:fixed;z-index:8;left:50%;bottom:max(10px,var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:10px;touch-action:none}
 #prep button,#shop button{border:0;border-radius:14px;color:#fff;font:800 17px/1.1 'Baloo 2',system-ui,sans-serif;touch-action:manipulation}
 #prep button{height:54px;padding:0 22px;box-shadow:0 4px 0 rgba(0,0,0,.3)}#openShop{background:#2f6fae}#go{background:#1f9d6b;min-width:150px}#go.on{background:#ffc94a;color:var(--dark)}#go small{display:block;font-size:12px;font-weight:600}
-#shop{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:8px;padding:52px 8px 6px;background:rgba(15,38,39,.82)}
+#shop{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:8px;padding:52px calc(8px + var(--sr)) max(6px,var(--sb)) calc(8px + var(--sl));background:rgba(15,38,39,.82)}
 #shop .top{display:flex;align-items:center;gap:12px;color:var(--cream);font-size:20px;font-weight:800}#shop .top button{height:42px;padding:0 16px;font-size:15px;background:var(--pk-line)}#shop .top button:disabled{opacity:.45}#shop .top .x{background:#e8562f}
-body.prepping .pk-toast{top:auto;bottom:74px;font-size:14px;text-align:center;max-width:560px;width:max-content}
+body.prepping .pk-toast{top:auto;bottom:calc(64px + max(10px,var(--sb)));font-size:14px;text-align:center;max-width:560px;width:max-content}
 #shop *{box-sizing:border-box}
 #goods{display:flex;gap:8px;justify-content:center}
-#goods>div{position:relative;width:min(158px,18.4vw);padding:6px 8px 8px;border-radius:14px;background:var(--cream);color:var(--dark);display:flex;flex-direction:column;align-items:center;text-align:center;font-size:13px;line-height:1.2;font-weight:600}
+#goods>div{position:relative;width:min(158px,calc((100vw - var(--sl) - var(--sr) - 52px)/5));padding:6px 8px 8px;border-radius:14px;background:var(--cream);color:var(--dark);display:flex;flex-direction:column;align-items:center;text-align:center;font-size:13px;line-height:1.2;font-weight:600}
 #goods img,#goods .pic{width:76px;height:70px;object-fit:contain}#goods .pic{display:grid;place-items:center}#goods .pic svg{width:52px;height:52px}#goods b{font-size:16px;line-height:1.1}#goods p{margin:2px 0 6px;flex:1}
 #goods .buy{width:100%;height:42px;background:#1f9d6b;font-size:17px}#goods .buy:disabled{background:#b9b09c}#goods .keep{position:absolute;right:4px;top:4px;width:40px;height:40px;background:#e5dcc6;color:#8a7f68;display:grid;place-items:center;border-radius:10px;padding:0}#goods .keep.on{background:#2f6fae;color:#fff}#goods .keep svg{width:20px;height:20px}
 #goods>div.gone{opacity:.35}#goods>div.up{box-shadow:0 0 0 3px #ffc94a}#mine{color:var(--pk-muted);font-size:13px;font-weight:600;max-width:92vw;text-align:center}
 @media (max-width:760px){#goods p{font-size:12px}#goods img,#goods .pic{height:54px}#shop .top{font-size:17px;gap:8px}#shop .top button{padding:0 11px}}
-[data-lobby] .pk-card{width:min(800px,95vw);padding:20px 24px;display:grid;grid-template-columns:1.35fr 1fr;column-gap:28px;align-items:center}
+[data-lobby] .pk-card{width:min(800px,100%);padding:20px 24px;display:grid;grid-template-columns:1.35fr 1fr;column-gap:28px;align-items:center}
 [data-lobby] .pk-title{grid-column:1;grid-row:1}[data-lobby] .pk-form{grid-column:2;grid-row:1}[data-lobby] [data-tag]{margin:0 0 10px;font-size:15px;line-height:1.3}
 #pet{display:flex;gap:12px;align-items:center}#pet figure{margin:0;width:128px;flex:none;text-align:center;font-weight:800;font-size:16px;line-height:1.2}#pet canvas{display:block;width:128px;height:160px}
 #pet>div{flex:1}#who{margin:0 0 5px;font-weight:600;line-height:1.2}#pets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pk #pets button{position:relative;height:auto;aspect-ratio:1;padding:0;border:3px solid transparent;border-radius:12px;background:#2c5f5c;overflow:hidden}
 .pk #pets button[aria-checked=true]{border-color:#ffc94a;background:#4c8580}#pets img{display:block;width:100%;height:100%}
-@media (max-height:480px){[data-lobby] .pk-card{padding:12px 18px!important;column-gap:22px!important;grid-template-columns:1.35fr 1fr!important}[data-lobby] h1{font-size:28px}#who{font-size:14px;margin-bottom:4px}[data-lobby] [data-tag]{display:none}.pk-over[data-lobby]{padding:8px}}
+@media (max-height:480px){[data-lobby] .pk-card{padding:12px 18px!important;column-gap:22px!important;grid-template-columns:1.35fr 1fr!important}[data-lobby] h1{font-size:28px}#who{font-size:14px;margin-bottom:4px}[data-lobby] [data-tag]{display:none}.pk-over[data-lobby]{padding:8px max(8px,var(--sr)) 8px max(8px,var(--sl))}}
 @media (max-height:350px){#pet figure{width:104px}#pet canvas{width:104px;height:130px}#pets{gap:4px}}
 @media (max-width:700px){#pet figure{width:92px;font-size:14px}#pet canvas{width:92px;height:115px}#pet{gap:8px}#pets{gap:4px}}
-#pick{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:10px;padding:52px 12px 12px;background:rgba(15,38,39,.8);text-align:center}
+#pick{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:10px;padding:52px calc(12px + var(--sr)) max(12px,var(--sb)) calc(12px + var(--sl));background:rgba(15,38,39,.8);text-align:center}
 #pick h2{margin:0;font-size:26px;line-height:1.1;color:var(--pk-accent)}#pick p{margin:0;color:var(--pk-muted);font-size:15px}
 #cards{display:flex;gap:12px}
 #cards button{width:min(270px,40vw);min-height:150px;padding:12px;border:4px solid transparent;border-radius:16px;background:var(--cream);color:var(--dark);font:600 15px/1.25 'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -88,6 +90,7 @@ import * as R from './rules.js';
 import * as FX from './fx.js';
 import { makeAnimal } from './animals.js';
 import { makePicker } from './picker.js';
+import { notch } from '../../kit/homescreen.js';
 import { Model, itemModel, slot } from './food.js';
 import { still, stationView, tableView, photo } from './furniture.js';
 
@@ -266,8 +269,9 @@ function initScene() {
   addEventListener('resize', fit); fit();
 }
 const V3 = new THREE.Vector3();
-function fit() {                              // move the camera so the whole restaurant fills the screen, whatever its shape
-  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+const ZOOM = 1.28, view = { w: 0, h: 0, z: 1, x: 0, y: 0, base: new THREE.Matrix4(), l: 0, r: 0 };      // how much closer the camera is while you play
+function fit() {                              // place the camera so the whole restaurant fits the screen, whatever its shape; follow() then moves in
+  const w = view.w = innerWidth, h = view.h = innerHeight; camera.clearViewOffset(); renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); view.base.copy(camera.projectionMatrix); view.l = notch('l'); view.r = notch('r');
   const pts = []; for (const x of [-0.25, R.W + 1.9]) for (const [y, z] of [[1.25, -0.2], [0, -0.2], [0, R.H + 0.3]]) pts.push([x, y, z]);
   const top = 1 - 2 * 50 / h, bot = -1 + 2 * 4 / h, tilt = 0.98; let lo = 8, hi = 70, cz = 4.5;
   for (let i = 0; i < 26; i++) {
@@ -281,12 +285,21 @@ function fit() {                              // move the camera so the whole re
   }
 }
 
+function follow(me, close, dt) {              // zoom in and keep my chef in the middle, without going past the restaurant's edges
+  if (innerWidth !== view.w || innerHeight !== view.h) fit();       // iPhones sometimes settle on a size after the resize event
+  const { w, h } = view, ease = 1 - Math.exp(-dt * 5); view.z += ((close ? ZOOM : 1) - view.z) * (1 - Math.exp(-dt * 3));
+  V3.set(me?.drawX ?? R.W / 2, 0.6, me?.drawZ ?? R.H / 2).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(view.base); const z = view.z, clamp = THREE.MathUtils.clamp, l = close ? view.l * 0.6 : 0, r = close ? view.r * 0.35 + 75 : 0;      // slides a little past the edges, to clear the notch and the two buttons
+  const x = clamp((V3.x * 0.5 + 0.5) * w * z - w / 2, -l, w * (z - 1) + r), y = clamp((0.5 - V3.y * 0.5) * h * z - h / 2 - 14 * (z - 1), 0, h * (z - 1));
+  view.x += (x - view.x) * ease; view.y += (y - view.y) * ease; camera.setViewOffset(w * z, h * z, view.x, view.y, w, h);
+}
+
 // ================= Labels that float over the room =================
 const tags = new Map();
 function tag(key, x, y, z, html, cls = 'bub') {
   let t = tags.get(key); if (!t) { const el = document.createElement('div'); el.className = 'tag'; el.innerHTML = '<div></div>'; $('tags').append(el); tags.set(key, t = { el, in: el.firstChild, html: null, cls: '' }); }
   if (t.html !== html) { t.html = html; t.in.innerHTML = html; } if (t.cls !== cls) { t.cls = cls; t.in.className = cls; }
-  V3.set(x, y, z).project(camera); const px = Math.round((V3.x * 0.5 + 0.5) * innerWidth), py = Math.max(cls.startsWith('bub') && y < 1.45 ? 102 : cls.startsWith('prog') ? 64 : 0, Math.round((0.5 - V3.y * 0.5) * innerHeight));      // never under the top bar
+  V3.set(x, y, z).project(camera); const bub = cls.startsWith('bub'); let px = Math.round((V3.x * 0.5 + 0.5) * innerWidth), py = Math.max(bub ? (y < 1.45 ? 102 : 72) : cls.startsWith('prog') ? 64 : -99, Math.round((0.5 - V3.y * 0.5) * innerHeight));      // never under the top bar
+  if (bub || cls.startsWith('prog')) { py = Math.min(py, innerHeight - 12); px = Math.max(38 + view.l, Math.min(innerWidth - view.r - (py > innerHeight - 214 ? 142 : 38), px)); }       // orders, patience and cooking wait at the edge when their spot is out of view
   if (px !== t.px || py !== t.py) { t.px = px; t.py = py; t.el.style.transform = `translate(${px}px,${py}px)`; } t.seen = true; return t;
 }
 function dropTag(key) { const t = tags.get(key); if (t) { t.el.remove(); tags.delete(key); } }
@@ -329,6 +342,7 @@ function effect({ k, id, v }) {
 let shake = 0;
 function draw(dt, api) {
   const s = api.state, now = performance.now(), me = api.me; for (const t of tags.values()) t.seen = !!t.keep;
+  follow(me, s.phase !== R.LOBBY && s.phase !== R.OVER, dt);
   // players
   for (const p of api.players.values()) {
     if (p.known === false) continue;

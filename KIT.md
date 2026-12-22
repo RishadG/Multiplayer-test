@@ -71,6 +71,20 @@ The kit always puts the room code at the top left with **Copy code** and **Share
 - Colours: set `--inv-bg` and `--inv-main` on `.inv`.
 - A game without the kit can use the same buttons: `makeInvite(box, title)` from `kit/invite.js`.
 
+### Full screen (standard in every game)
+
+Android and computers go full screen from a tap. Safari on iPhone never allows it, so there the kit shows a **Full screen** button with the steps for a Home Screen icon, which opens the game without Safari's bars. `kit/homescreen.js` does this by itself, but each game needs these in its `<head>`, plus its own `manifest.json`, `icon-180.png` and `icon-512.png` (copy Coin Rush's and change the name):
+
+```html
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My Game">
+<meta name="theme-color" content="#17202b"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+```
+
+- Keep buttons and text off the notch and home bar with `var(--sl)`, `var(--sr)`, `var(--st)` and `var(--sb)` in CSS (left, right, top, bottom).
+- Don't add `apple-mobile-web-app-status-bar-style`: on recent iOS versions it can leave a strip of the screen unpainted.
+- Links open in the browser, not in the icon. Someone using the icon joins by typing the code.
+
 ### Choosing a character before joining
 
 `lobby(el)` gets an empty box under the game's title to fill with buttons or pictures. `look()` is read once, when the player hosts or joins, and everyone then sees it as `p.look`. Check it's in range before using it. `games/short-order/picker.js` is a full example.

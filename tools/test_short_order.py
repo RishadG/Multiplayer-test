@@ -25,8 +25,15 @@ async def main():
             check("invite buttons are large while waiting", await host.inner_text(".inv [data-copy]") == "Copy code" and await host.inner_text(".inv [data-share]") == "Share code" and await nivi.is_visible(".inv [data-share]"))
             await host.click(".inv [data-copy]"); await host.click(".inv [data-share]")
             check("copies the code and shares a link", await host.evaluate("() => copied[0] === game.code && shared[0].text.includes(game.code) && new URL(shared[0].url).searchParams.get('code') === game.code"))
+            phone = await (await b.new_context(viewport={"width": 390, "height": 664}, user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1")).new_page(); await phone.route("**/*", party._route)
+            await phone.add_init_script("delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen;"); await phone.goto("http://127.0.0.1:8080/games/short-order/" + party.QUERY); await phone.click(".pk-rotate button")
+            check("iPhone gets the Home Screen steps", "Add to Home Screen" in await phone.inner_text(".hs-in")); await phone.click(".hs-x"); await phone.context.close()
+            check("other browsers don't", await host.locator(".hs-open").count() == 0)
             guest = await party.page(b, G, "Late"); await guest.goto(await host.evaluate("() => shared[0].url")); check("shared link fills in the code", await guest.input_value("#pk-code") == await host.evaluate("() => game.code")); await guest.context.close()
             await host.click(".pk-banner button"); await asyncio.sleep(.5)
+            await asyncio.sleep(2); near = "() => { const t = [...document.querySelectorAll('.nm')].find(e => e.offsetWidth && e.textContent === '%s'); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y] }"
+            spots = [(await pg.evaluate(near % n)) for pg, n in ((host, "Rishad"), (nivi, "Nivi"))]
+            check("the camera keeps each player's own chef in view", all(p and 20 < p[0] < 824 and 40 < p[1] < 380 for p in spots), str(spots))
             check("invite buttons shrink to icons during play", await host.is_visible(".inv [data-copy]") and not await host.is_visible(".inv [data-copy] span"))
             check("day 1 opens on the guest", await nivi.evaluate("() => game.state.phase === 1 && game.state.day === 1 && !document.querySelector('#grab').hidden"))
             quiet = "() => { const s = game.state; s.arrive = s.arrive.map(() => 1e9) }"

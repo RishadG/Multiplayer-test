@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Dead Acre</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dead Acre">
+<meta name="theme-color" content="#1c2419"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -18,7 +20,7 @@ button:disabled{opacity:.5;cursor:default}
 button.primary{background:var(--red);color:#fff}
 input{height:48px;width:100%;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:16px;-webkit-user-select:text;user-select:text}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.card{background:var(--panel);border-radius:20px;padding:26px;width:min(420px,92vw)}
+.card{background:var(--panel);border-radius:20px;padding:26px;width:min(420px,100%)}
 .big{font-family:Bungee,Rubik,sans-serif;font-weight:400;letter-spacing:.02em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -26,12 +28,13 @@ input{height:48px;width:100%;padding:0 14px;border-radius:12px;border:2px solid 
 <body>
 
 <style>
-#lobby{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px;background:var(--bg)}
+#lobby{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl));background:var(--bg)}
 #lobby svg{display:block;width:100%;height:auto;margin:-2px 0 16px;border-radius:14px}
 h1{font-size:44px;line-height:1.05;margin:0 0 6px;color:var(--gold)}
 .sub{color:var(--muted);margin:0 0 18px}
 label{display:block;font-weight:600;margin:0 0 6px}
 #hostBtn{width:100%;margin-top:14px}
+#howto:not(:empty){margin:0 0 16px}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);margin:18px 0 12px;font-size:14px}
 .or::before,.or::after{content:"";flex:1;height:2px;background:var(--line)}
 .row{display:flex;gap:10px}
@@ -55,6 +58,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
     </svg>
     <h1 class="big">Dead Acre</h1>
     <p class="sub">Co-op zombie survival for up to 6 in an abandoned town. Kill zombies, grab their XP gems, and level up together into an unstoppable build.</p>
+    <div id="howto"></div>
     <label for="name">Your name</label>
     <input id="name" maxlength="12" placeholder="Survivor" autocomplete="off">
     <button id="hostBtn" class="primary">Host a game</button>
@@ -80,18 +84,18 @@ label{display:block;font-weight:600;margin:0 0 6px}
 #hurt{z-index:1;opacity:0;background:radial-gradient(ellipse at center,rgba(225,20,30,0) 30%,rgba(225,20,30,.55) 70%,rgba(200,10,20,.95) 100%)}
 #flash{z-index:2;opacity:0}
 #xpLv{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:10px;line-height:12px;font-weight:800;letter-spacing:.04em;color:#fff;text-shadow:0 1px 2px #000}
-#top{top:18px;left:10px;right:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#top{top:calc(18px + var(--st));left:max(10px,var(--sl));right:max(10px,var(--sr));display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 #invite{--inv-bg:rgba(28,36,25,.86);--inv-main:var(--gold)}
 #stats{text-align:center;padding:4px 16px}
 #timer{font-size:28px;line-height:1.1;color:var(--gold)}
 #sub{font-size:13px;color:var(--muted)}
 #net{font-size:13px;color:var(--muted);padding:8px 12px}
-#list{top:78px;left:10px;margin:0;padding:6px 12px;list-style:none;font-size:14px}
+#list{top:78px;left:max(10px,var(--sl));margin:0;padding:6px 12px;list-style:none;font-size:14px}
 #list li{display:flex;align-items:center;gap:8px;line-height:1.9}
 #list i{width:11px;height:11px;border-radius:50%;flex:none}
 #list .k{margin-left:auto;padding-left:12px;color:var(--muted)}
 #list .down{color:#ff8a80}
-#hp{left:50%;bottom:18px;transform:translateX(-50%);width:min(320px,60vw);height:22px;border-radius:11px;background:rgba(28,36,25,.85);overflow:hidden}
+#hp{left:50%;bottom:max(18px,var(--sb));transform:translateX(-50%);width:min(320px,60vw);height:22px;border-radius:11px;background:rgba(28,36,25,.85);overflow:hidden}
 #hpFill{height:100%;width:100%;background:linear-gradient(#ff5a5d,#c1121f);transition:width .15s}
 #hpText{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:600}
 #banner{top:34%;left:50%;transform:translate(-50%,-50%);text-align:center;width:min(440px,90vw);padding:16px 20px}
@@ -118,10 +122,10 @@ label{display:block;font-weight:600;margin:0 0 6px}
 .bossInd .ind{position:absolute;margin:-15px 0 0 -13px;border-left-width:27px;border-top-width:15px;border-bottom-width:15px}
 #toastTitle{font-weight:800;font-size:17px}
 #toastText{font-size:13px;color:var(--muted)}
-#specials{left:50%;bottom:46px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:90vw}
+#specials{left:50%;bottom:calc(28px + max(18px,var(--sb)));transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:90vw}
 #specials span{font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;background:rgba(28,36,25,.85);border:1px solid var(--gold);color:var(--gold)}
 .ind.gold{border-left-color:var(--gold)}
-#hint{right:12px;bottom:12px;color:var(--muted);font-size:13px}
+#hint{right:max(12px,var(--sr));bottom:12px;color:var(--muted);font-size:13px}
 #touch{position:fixed;inset:0;z-index:1;touch-action:none}
 #stick{position:fixed;left:0;top:0;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(241,240,230,.1);border:2px solid rgba(241,240,230,.35);display:grid;place-items:center;pointer-events:none;z-index:2}
 #knob{width:56px;height:56px;border-radius:50%;background:var(--red);box-shadow:0 2px 8px rgba(0,0,0,.45)}
@@ -129,7 +133,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 #fsBtn,#fxBtn{width:44px;height:40px;padding:0;display:grid;place-items:center;background:rgba(28,36,25,.82);pointer-events:auto}
 #fxBtn.off{opacity:.45}
 .ind{position:fixed;left:0;top:0;width:0;height:0;margin:-10px 0 0 -8px;border-left:18px solid #ff3b30;border-top:11px solid transparent;border-bottom:11px solid transparent;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
-.overlay{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:rgba(18,22,16,.8);padding:16px;overflow:auto}
+.overlay{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:rgba(18,22,16,.8);padding:16px max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl));overflow:auto}
 .overlay h2{margin:0 0 4px;font-size:36px;line-height:1.05;color:var(--red)}
 .overlay p{color:var(--muted);margin:0 0 14px}
 #overStats{display:flex;gap:10px;margin:0 0 14px}
@@ -163,7 +167,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 
 <style>
 #pick{background:rgba(14,18,13,.72)}
-#pickBox{width:min(860px,96vw)}
+#pickBox{width:min(860px,100%)}
 #pickBox h2{color:var(--weapon);text-align:center;margin:0}
 #pickSub{text-align:center;margin:2px 0 14px}
 #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -210,6 +214,7 @@ label{display:block;font-weight:600;margin:0 0 6px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { needsIcon, showHowTo, addHowTo } from './kit/homescreen.js';     // full screen on iPhone, and the space around the notch
 import { makeInvite } from './kit/invite.js';     // room code, Copy code and Share code, the same in every game
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -535,8 +540,9 @@ function enterFS() {    // browsers only allow this straight from a tap or click
 }
 document.addEventListener('fullscreenchange', () => { if (!isFS()) leftFS = true; });
 document.addEventListener('webkitfullscreenchange', () => { if (!isFS()) leftFS = true; });
-$('fsBtn').hidden = !canFS;
+const iphone = needsIcon(); addHowTo($('howto'), 'Dead Acre'); $('fsBtn').hidden = !canFS && !iphone;
 $('fsBtn').onclick = () => {
+  if (iphone) return showHowTo('Dead Acre');
   if (isFS()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch {} }
   else { leftFS = false; enterFS(); }
 };

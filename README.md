@@ -15,6 +15,7 @@ One device hosts and the others join with a 6-digit code. No server and no build
 - `games/short-order/food.js` and `furniture.js`: models for food and for everything you can place. `fx.js`: particles such as crumbs, bubbles, steam and smoke.
 - `games/short-order/animals.js`: the twelve cat and dog chefs. `picker.js` is the lobby screen where players choose one.
 - Add `?day=5` to the address before hosting to start Short Order just before a later day, with coins to spend.
+- `kit/homescreen.js`: full screen on iPhone through a Home Screen icon, and the space around the notch.
 - `kit/invite.js`: the room code with Copy code and Share code, the same in every game.
 - `kit/kit.js`: the shared multiplayer code used by Short Order. See [KIT.md](KIT.md).
 - `tools/`: tests. Run `npm install` in that folder first.

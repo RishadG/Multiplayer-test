@@ -1,0 +1,28 @@
+{
+  "id": "dead-acre",
+  "name": "Dead Acre",
+  "short_name": "Dead Acre",
+  "description": "Co-op zombie survival. 1 to 6 players.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#1c2419",
+  "theme_color": "#1c2419",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
