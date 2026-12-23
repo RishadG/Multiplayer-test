@@ -22,7 +22,7 @@ function build(kind, name, way) {
   for (const [from, to, only] of cuts) {
     for (let i = 0; i < 40; i++) who.update(.03, { way }); for (let at = 0; at < from; at += 1 / 240) who.update(1 / 240, { act, at, way });
     const use = only ? [only] : limbs, paths = use.map(() => []), N = turn ? 200 : 90, dt = (to - from) / N; for (let i = 0; i <= N; i++) { who.update(dt, { act, at: from + i * dt, way }); who.g.updateMatrixWorld(true); use.forEach((l, j) => paths[j].push([who.tip(l, new THREE.Vector3()), who.joint(l, new THREE.Vector3())])); }
-    use.forEach((l, i) => { const [path, long] = even(paths[i], turn ? 90 : 26), g = ribbon(path, long, (big ? .15 : .1) * (l === 'W' ? .8 : l === 'H' ? 1.6 : 1), big ? .62 : .4, !!turn); if (g) out.push({ g, from, to, big, tint, trail: turn ? Math.min(.6, 3 / long) : 9 }); });
+    use.forEach((l, i) => { const [path, long] = even(paths[i], turn ? 90 : 26), g = ribbon(path, long, (big ? .15 : .1) * (l === 'W' ? .8 : l === 'H' ? .9 : 1), big ? .62 : .4, !!turn); if (g) out.push({ g, from, to, big, tint, trail: turn ? Math.min(.6, 3 / long) : 9 }); });
   }
   return made[id] = out.length ? out : null;
 }

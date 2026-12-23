@@ -18,12 +18,12 @@ function play(looks, seedStats) {
         else if (box) { if (Math.abs(box.x - p.x) < 1 && Math.abs(box.z - p.z) < .6) { p.input = { x: Math.sign(box.x - p.x) * .5, z: 0 }; b('a'); } else go(box.x - p.x - Math.sign(box.x - p.x) * .7, box.z - p.z); }
         else if (!m) go(1, 0);
         else {
-          const dx = m.x - p.x, dz = m.z - p.z, danger = c.find(o => o.act > A.HELD && M[o.act].hits && o.at < .5 && Math.abs(o.x - p.x) < 3.5 && Math.abs(o.z - p.z) < .7), close = c.filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8).length;
+          const dx = m.x - p.x, dz = m.z - p.z, danger = c.find(o => o.act > A.HELD && M[o.act].hits && o.at < (M[o.act].strike || .5) && Math.abs(o.x - p.x) < 3.5 && Math.abs(o.z - p.z) < .7), close = c.filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8).length;
           if (s.rigs.some(g => g.t <= 0 && Math.abs(g.x - p.x) < 2.4 && (g.x - p.x) * g.vx < 0 && Math.abs(g.z - p.z) < R.RIG[g.kind].hz) && Math.random() < S.dodge) { if (s.rigs[0].kind > 1) go(0, p.z > 2.6 ? -1 : 1); b('r'); p.w = .3; }
           else if (danger && Math.random() < S.dodge) { go(-Math.sign(danger.x - p.x) * .3, p.z > 2.6 ? -1 : 1); if (Math.random() < .4) b('r'); p.w = .3; }
           else if (p.act === A.HOLD) b(Math.random() < .5 ? 'a' : R.has(p, 'pile') ? 'j' : 'h');
           else if (close >= 2 && p.sp >= R.cost(p) || (R.FIGHTERS[p.look].sp === 'BLAST' && R.stored(p) >= 2 && Math.abs(dz) < .7)) { p.input = { x: Math.sign(dx), z: 0 }; b('s'); }
-          else if (Math.abs(dx) < 1.1 && Math.abs(dz) < .5) { p.input = { x: Math.sign(dx) * .5, z: 0 }; if (!(p.stepT > 0)) p.plan = Math.floor(Math.random() * 6); b((p.stepT > 0 ? p.step : 0) >= p.plan ? 'h' : Math.random() < .08 ? 'j' : 'a'); p.w = Math.max(.12, S.react * .6); p.input = { x: 0, z: 0 }; }
+          else if (Math.abs(dx) < 1.6 && Math.abs(dz) < .5) { p.input = { x: Math.sign(dx) * .5, z: 0 }; if (!(p.stepT > 0)) p.plan = Math.floor(Math.random() * 6); b((p.stepT > 0 ? p.step : 0) >= p.plan ? 'h' : Math.random() < .08 ? 'j' : 'a'); p.w = Math.max(.12, S.react * .6); p.input = { x: 0, z: 0 }; }
           else if (R.running(p) && Math.abs(dx) < 2 && Math.abs(dz) < .5) b('a'); else go(dx - Math.sign(dx) * .8, dz * 1.5);
         }
       }

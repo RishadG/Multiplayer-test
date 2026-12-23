@@ -92,7 +92,7 @@ let picker, seen = null, learning = false;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 10, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 11, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
   lobby(el) { picker = makePicker(el);
     const solo = document.querySelector('[data-solo]'), row = document.createElement('div'), b = document.createElement('button'); row.className = 'two'; solo.before(row); b.type = 'button'; b.id = 'tut'; b.textContent = 'Tutorial'; row.append(b, solo); b.onclick = () => { learning = true; solo.click(); };
@@ -204,7 +204,7 @@ function pose(v, e, dt, me) {       // shared by players and enemies: works out 
   if (me && ghost) { ghost.t += dt; ghost.at += dt; if (ghost.a === A.JUMP || R.isAirAct(ghost.a)) { ghost.vy -= R.T.gravity * dt; ghost.y = Math.max(0, ghost.y + ghost.vy * dt); } if (e.act === ghost.a || ghost.t > .32 || M[e.act].dur === 9 && !R.isAirAct(e.act)) ghost = null; else { act = ghost.a; at = ghost.at; if (ghost.vy) y = Math.max(y, ghost.y); } }
   if (act !== v.act || at < v.at - .2 && at < v.seenAt - .05) { v.act = act; v.at = at; v.fresh = true; } else { if (!e.ice) v.at += dt * (M[act].hits && act < A.RISE && e.look !== undefined ? R.haste(e) : 1); if (at !== v.seenAt && Math.abs(at - v.at) > .14 && !(me && !game.isHost && at < v.at)) v.at = at; }
   if (e.ice && v.trails && M[act].hits) for (const h of M[act].hits) { const T = Array.isArray(h.t) ? h.t[0] : h.t; if (v.at < T && T - v.at < .09) { v.at = T; break; } }      // the picture can run a frame behind the rules: never freeze short of the finished blow
-  v.seenAt = at; const k = 1 - Math.exp(-dt * 30); v.y += (y - v.y) * k; if (y === 0 && v.y < .02) v.y = 0;
+  v.seenAt = at; const k = 1 - Math.exp(-dt * 30); const y0 = v.y; v.y += (y - v.y) * k; if (y === 0 && v.y < .02) v.y = 0; v.vy = (v.vy || 0) + ((v.y - y0) / Math.max(dt, .001) - (v.vy || 0)) * (1 - Math.exp(-dt * 20));
   const f = 1 - Math.exp(-dt * 10); v.vx += ((v.x - v.px) / Math.max(dt, .001) - v.vx) * f; v.vz += ((v.z - v.pz) / Math.max(dt, .001) - v.vz) * f; v.px = v.x; v.pz = v.z;
   v.root.position.set(v.x, v.y, v.z); v.iceT = e.ice ? (v.iceT || 0) + dt : 0;
   if (e.ice) { const hurt = act >= A.HURT && act <= A.HELD, n = (hurt ? .15 : .025) * Math.exp(-v.iceT * 7) + (hurt ? .02 : 0), q = Math.sin(v.iceT * 95 + 1.2) * n; v.root.position.x += q; if (v.y > .3) v.root.position.y += q * .7; }      // the one who was hit judders hard, dying away; the one who hit only trembles
@@ -220,7 +220,7 @@ function draw(dt, api) {
   for (const p of api.players.values()) {
     if (p.act === undefined) continue; const me = p === api.me; let v = crew.get(p.id); if (!v || v.look !== p.look || v.name !== p.name) { if (v) dropPerson(v); v = addPerson('p' + (R.FIGHTERS[p.look] ? p.look : 0), p.look, p.name, p.color); v.look = p.look; v.name = p.name; crew.set(p.id, v); v.px = p.drawX; v.pz = p.drawZ; hudKey = ''; }
     v.x = p.drawX; v.z = p.drawZ; v.way = p.face || 1; pose(v, p, dt, me); hold(v, p.wpn); const run = me && !guest ? R.running(p) : me ? R.running(p) : p.runs;
-    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run, cheer: s.phase === R.CLEAR && p.act === 0, idle: s.phase === R.WAIT && !v.act, ice: v.iceT }); windup(v);
+    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run, vy: v.vy, cheer: s.phase === R.CLEAR && p.act === 0, idle: s.phase === R.WAIT && !v.act, ice: v.iceT }); windup(v);
     v.m.g.visible = !(p.safe && !p.act && Math.floor(t * 14) % 2); v.halo.position.set(v.x, .02, v.z); v.tag.position.set(v.x, v.y + v.m.height + .28, v.z); v.tag.visible = !me || s.phase === R.WAIT || api.players.size > 1;
     if (run && !p.act && Math.random() < dt * 9) fx.dust(v.x - v.way * .3, v.z, 1, .7);
   }
@@ -228,9 +228,9 @@ function draw(dt, api) {
     live.add(m.id); m.isMob = true; let v = gang.get(m.id); if (!v) { v = addPerson('m' + m.kind); v.x = v.px = m.x; v.z = v.pz = m.z; v.y = m.y; gang.set(m.id, v); }
     const k = 1 - Math.exp(-dt * 20); v.x += (m.x - v.x) * k; v.z += (m.z - v.z) * k; v.way = m.hf ? 1 : -1; v.last = m; pose(v, m, dt); hold(v, m.wpn || (m.kind === 2 && !(m.act === A.E_THROW && m.t8 > 25) ? 9 : m.kind === 7 && !(m.act === A.E_JUGGLE && m.t8 > 25) ? 10 : 0));
     const warn = m.act > A.HELD && M[m.act].hits && v.at < (Array.isArray(M[m.act].hits[0].t) ? M[m.act].hits[0].t[0] : M[m.act].hits[0].t) || (m.act === A.E_THROW || m.act === A.E_JUGGLE || m.act === A.R_DROP || m.act === A.R_RIDE) && v.at < .5 || m.act === A.E_CROUCH || m.act === A.B_CROUCH; if (warn && Math.floor(v.at * 11) % 2) v.m.tint(0xff4a2a, .5);
-    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run: Math.hypot(v.vx, v.vz) > 4.5, high: m.act === A.HELD && v.y > .3, ice: v.iceT }); if (v.aura) { if (v.fresh) { v.fresh = false; v.trails.start(v.m.kind, v.act, v.way); } v.aura.update(dt, v, m.pct, s.cam, play); } v.m.g.visible = !(m.pct <= 0 && m.act === A.DOWN && Math.floor(t * 16) % 2);
+    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run: Math.hypot(v.vx, v.vz) > 4.5, high: m.act === A.HELD && v.y > .3, ice: v.iceT, vy: v.vy }); if (v.aura) { if (v.fresh) { v.fresh = false; v.trails.start(v.m.kind, v.act, v.way); } v.aura.update(dt, v, m.pct, s.cam, play); } v.m.g.visible = !(m.pct <= 0 && m.act === A.DOWN && Math.floor(t * 16) % 2);
     const dz = m.act === A.DAZED; v.stars.forEach((q, i) => { q.visible = dz; if (dz) { const a = t * 5 + i * 2.1; q.position.set(v.x + v.way * .22 + Math.cos(a) * .36, v.y + v.m.height * .93, v.z + Math.sin(a) * .26); q.rotation.y = a; } });
-    if (v.whip && m.kind === 9) { const on = m.act === A.R_WHIP && v.at > .56 && v.at < .88; v.whip.visible = on; if (on) { const q = Math.min(1, (v.at - .56) / .06) * (v.at > .76 ? 1 - (v.at - .76) * 7 : 1); v.whip.position.set(v.x + v.way * .55, 1.35, v.z + .1); v.whip.scale.set(4.1 * v.way * Math.max(.05, q), 1.7 - q, 1); } }
+    if (v.whip && m.kind === 9) { const w = v.at - M[A.R_WHIP].wind, on = m.act === A.R_WHIP && w > .56 && w < .88; v.whip.visible = on; if (on) { const q = Math.min(1, (w - .56) / .06) * (w > .76 ? 1 - (w - .76) * 7 : 1); v.whip.position.set(v.x + v.way * .55, 1.35, v.z + .1); v.whip.scale.set(4.1 * v.way * Math.max(.05, q), 1.7 - q, 1); } }
     else if (v.whip) { const on = m.act === A.E_WHIP && v.at > .47 && v.at < .74; v.whip.visible = on; if (on) { const q = Math.min(1, (v.at - .47) / .06) * (v.at > .64 ? 1 - (v.at - .64) * 7 : 1); v.whip.position.set(v.x + v.way * .5, 1.05, v.z + .1); v.whip.scale.set(2.35 * v.way * Math.max(.05, q), 1.6 - q, 1); } }
   }
   for (const [id, v] of gang) if (!live.has(id)) { fx.dust(v.x, v.z, 4, 1); dropPerson(v); gang.delete(id); }
@@ -256,7 +256,7 @@ let areaT = 0, cutAt = 0;
 function effect(k, d) {
   if (!fx) return; const vOf = id => crew.get(id) || gang.get(id), mine = id => id === game.myId;
   switch (k) {
-    case 'hit': { const own = !d.by || mine(d.by), b = gang.get(d.id); fx.hit(d, own ? 1 : .4); play(d.h > 1 || d.dead ? 'big' : d.h ? 'mid' : 'hit'); if (b) { if (d.a) b.jud = .24; b.m.hit(d.h > 1 ? 2.1 : 1.2, d.h > 1 || d.dead ? .1 : .06); if (own || !(shown.foeT > 0)) { shown.foe = b; shown.foeT = 3; } } if (own && d.by) try { navigator.vibrate?.(d.h > 1 ? 45 : d.h ? 25 : 12); } catch {} } break;
+    case 'hit': { const own = !d.by || mine(d.by), b = gang.get(d.id); fx.hit(d, own ? 1 : .4); play(d.h > 1 || d.dead ? 'big' : d.h ? 'mid' : 'hit'); if (b) { if (d.a) b.jud = .24; b.m.hit(d.a ? .6 : d.h > 1 || d.dead ? 2 : d.h ? 1.4 : 1, d.h > 1 || d.dead ? .1 : .06); if (own || !(shown.foeT > 0)) { shown.foe = b; shown.foeT = 3; } } if (own && d.by) try { navigator.vibrate?.(d.h > 1 ? 45 : d.h ? 25 : 12); } catch {} } break;
     case 'ouch': fx.ouch(d); play('ouch'); vOf(d.id)?.m.hit(1); if (mine(d.id)) { flashT = .3; try { navigator.vibrate?.(d.h ? 60 : 25); } catch {} } break;
     case 'swing': { const b = crew.get(d.id); if (d.a && b && !(b === crew.get(game.myId) && !game.isHost && b.lastAct === d.a && performance.now() - b.lastSwish < 450)) swish(d.a, b); else if (!d.a) play('swing'); } break;
     case 'roll': { const v = vOf(d.id); if (v) fx.dust(v.x, v.z, 3, 1); play('roll'); } break;

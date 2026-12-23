@@ -26,7 +26,7 @@ export const T = {
   rigFoe: 24,                            // damage to enemies from cars, trains and signs
 };
 // Difficulty. deal: damage players do. hp: enemy health. take: damage players receive.
-export const MODES = [{ name: 'Easy', about: 'You hit harder and enemies are weaker', deal: 1.2, hp: .75, take: .6 }, { name: 'Medium', about: 'The way it was made to be played', deal: 1, hp: 1, take: 1 }, { name: 'Hard', about: 'Enemies are tougher and hurt more', deal: .95, hp: 1.25, take: 1.2 }];
+export const MODES = [{ name: 'Easy', about: 'You hit harder and enemies are weaker', deal: 1.2, hp: .75, take: .6 }, { name: 'Medium', about: 'The way it was made to be played', deal: 1, hp: 1, take: 1 }, { name: 'Hard', about: 'Enemies are tougher and hurt more', deal: .95, hp: 1.35, take: 1.35 }];
 const mode = s => MODES[s.coach ? 1 : s.diff ?? 1];
 export const WAIT = 0, PLAY = 1, CLEAR = 2, OVER = 3;
 export const MAX_LEVEL = T.xp.length;
@@ -170,7 +170,7 @@ export const MOVES = {
   B_PUNCH: { dur: 1.15, hits: [f(.42, .8, { reach: 1.35, dz: .7 }), l(.76, 1.1, { reach: 1.5, dz: .7, push: 5, up: 4 })], go: [.36, .8, 2] },
   B_SWEEP: { dur: 1.35, hits: [l(.68, 1.2, { reach: 2.2, back: 2.2, dz: 1.5, push: 5.5, up: 4.4 })] },
   B_CHARGE: { dur: 2.6, hits: [l([.75, 2.4], 1.3, { reach: 1, dz: .7, push: 6, up: 4.8 })], go: [.75, 2.4, 8.5] },
-  B_CROUCH: { dur: .55 }, B_LEAP: { dur: 9 }, B_LAND: { dur: .8, hits: [l(.01, 1.4, { reach: 2.5, back: 2.5, dz: 1.8, hy: .45, push: 5, up: 5 })] },
+  B_CROUCH: { dur: .85 }, B_LEAP: { dur: 9 }, B_LAND: { dur: .8, hits: [l(.01, 1.4, { reach: 2.5, back: 2.5, dz: 1.8, hy: .45, push: 5, up: 5 })] },
   B_CALL: { dur: 1.3, inv: 1.3 }, B_INTRO: { dur: 2.6, inv: 2.6 },
   E_JUGGLE: { dur: 1.45 }, E_LEGS: { dur: 1.1, hits: [l(.52, 1, { reach: 1.95, dz: .6, push: 5.5, up: 4 })] },
   R_WHIP: { dur: 1.3, hits: [l(.62, 1, { reach: 4.4, dz: .42, push: 5, up: 3.8 })] },
@@ -184,12 +184,14 @@ const PACE = {
   J1: [.02, .03, .1], J2: [.02, .03, .1], J3: [.05, .06, .16], FIN: [.12, .1, .25], ELBOW: [.03, .04, .16], STOMP: [.06, .04, .12], RUSH: [.03, .05, .18],
   JO0: [.13, .1, .25], JO1: [.12, .1, .25], JO2: [.13, .1, .24], JO3: [.06, .1, .27], MO0: [.16, .1, .25], MO1: [.16, .1, .26], MO2: [.1, .06, .2], MO3: [.16, .06, .27],
   KI0: [.13, .1, .24], KI1: [.12, .1, .25], KI2: [.13, .1, .23], KI3: [.13, .08, .24], VE0: [.12, .1, .23], VE1: [.12, .08, .19], VE2: [.1, .08, .22], VE3: [.12, .06, .24],
+  // the big enemies: this much extra time to get out of the way
+  E_SLAP: [.34, .05], E_REACH: [.34, 0], E_CHARGE: [.4, 0], E_LEGS: [.38, .05], B_PUNCH: [.38, 0], B_SWEEP: [.36, 0], B_CHARGE: [.4, 0], R_WHIP: [.36, 0], R_CANE: [.38, 0],
   SWING: [.08, .06, .22], BIGSWING: [.08, .08, .26], SMASH: [.12, .1, .28], TOSS: [.05, .05], THROW: [.08, .06], RISE: [.06, .06, .2], FIREBALL: [.08, .08], LARIAT: [.12, .06, .2], CYCLONE: [.09, .06, .18], BLAST: [.1, .08],
 };
 const RELEASE = { THROW: .16, TOSS: .12, FIREBALL: .18, BLAST: .2, KNEE: .05, PILE: .62 };        // when these let go or land, since they have no hits of their own
 for (const [k, m] of Object.entries(MOVES)) {
   const [wind = 0, hold = 0, stop] = PACE[k] || []; m.wind = wind; m.hold = hold; const later = t => Array.isArray(t) ? t.map(n => n + wind) : t + wind;
-  if (m.hits) m.hits = m.hits.map((h, i) => ({ ...h, t: later(h.t), d: h.d * (wind > .07 ? 1.2 : 1), s: stop && i === m.hits.length - 1 ? stop : h.s }));
+  if (m.hits) m.hits = m.hits.map((h, i) => ({ ...h, t: later(h.t), d: h.d * (wind > .07 && !/^[EBR]_/.test(k) ? 1.2 : 1), s: stop && i === m.hits.length - 1 ? stop : h.s }));
   if (wind || hold) { m.dur += wind + hold; if (m.next) m.next += wind + hold * .4; if (m.go) m.go = [m.go[0] ? m.go[0] + wind : Math.max(0, wind - .02), m.go[1] + wind, m.go[2]]; if (m.inv) m.inv += wind; }
   const first = m.hits?.[0]?.t; m.strike = first !== undefined ? (Array.isArray(first) ? first[0] : first) : RELEASE[k] !== undefined ? RELEASE[k] + wind : 0; m.lunge = Math.max(0, m.strike - .13);
   const end = m.hits?.at(-1)?.t; m.land = end !== undefined ? (Array.isArray(end) ? end[0] : end) : m.strike;
@@ -309,9 +311,10 @@ function tryBuf(p, s, emit) {
 }
 export function startRoll(p, dir) { const n = Math.hypot(dir.x, dir.z); p.rollX = n > .3 ? dir.x / n : p.face; p.rollZ = n > .3 ? dir.z / n : 0; if (Math.abs(p.rollX) > .3) p.face = Math.sign(p.rollX); p.rollT = T.rollTime; }
 function begin(e, a) { e.act = a; e.at = 0; e.hitSet = new Map(); e.did = e.boomed = e.aimed = false; e.inv = Math.max(e.inv || 0, M[a].inv || 0); if (e.runT) e.runT = 0; }
+const contact = h => h && h.reach > 1 && !(h.back > .5) && !h.flip && !h.low ? h.reach * .92 : 0;      // how far away someone is when the end of the blow, not the elbow, meets them
 function aimAssist(p, s) {      // lines you up with the person you are clearly aiming at
   let best = null, bd = 9; for (const o of s.mobs) if (up(o)) { const d = (o.x - p.x) * p.face, dz = Math.abs(o.z - p.z); if (d > -.1 && d < 2.5 && dz < 1.15 && d + dz * 2 < bd) { bd = d + dz * 2; best = o; } }
-  const steps = !!M[p.act].go || p.act === A.STOMP; p.lean = best ? clamp((best.z - p.z), -.8, .8) : 0; p.aim = !!best && steps && p.act !== A.RUSH; p.stride = p.aim ? clamp(Math.abs(best.x - p.x) - T.gap - (MOBS[best.kind].r - .35), 0, T.stepIn) : 0;
+  const steps = !!M[p.act].go || p.act === A.STOMP; p.lean = best ? clamp((best.z - p.z), -.8, .8) : 0; p.aim = !!best && steps && p.act !== A.RUSH; p.stride = p.aim ? clamp(Math.abs(best.x - p.x) - Math.max(T.gap, contact(M[p.act].hits?.[0])) - (MOBS[best.kind].r - .35), 0, T.stepIn) : 0;
 }
 
 // ================= Hitting =================
@@ -343,6 +346,7 @@ function hurtMob(o, p, h, s, emit, as) {
   const kind = MOBS[o.kind], airborne = o.act === A.FLY; if (airborne && o.jug >= 4) return;
   let d = h.d * attack(p) * mode(s).deal * (p.power || 1) * (airborne ? .7 : 1) * (o.act === A.HELD ? 1.4 : 1) * rnd(.94, 1.06); if (airborne) o.jug++;
   o.hp -= d; o.lastBy = p; p.dealt += d; if (h.low && kind.topple) o.poise = 0; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .1); } if (kind.firm) { o.stop = Math.min(h.s, o.give); o.give -= o.stop; } else o.stop = h.s;      // nobody can hit you while your own blow freezes you
+  if (!h.quiet && o.act !== A.HELD) { const far = contact(h) + kind.r - .35, d = (o.x - p.x) * p.face; if (far > .5 && d > 0 && d < far) { if (kind.firm) p.x -= p.face * Math.min(.3, far - d); else o.x += p.face * Math.min(.6, far - d); } }      // hit from too close: they are knocked out to the end of the fist or foot (big ones shove you back instead)
   if (as !== 'special') charge(p, T.spHit); if (p.back > 0) { const b = Math.min(p.back, d * T.winBack); p.back -= b; p.hp = Math.min(p.max, p.hp + b); }
   p.chain++; p.chainT = 2.2; p.best = Math.max(p.best, p.chain);
   const way = h.flip ? -p.face : h.way || p.face, dead = o.hp <= 0; let type = h.kind; if (!kind.firm || dead) o.face = -way;
@@ -551,7 +555,7 @@ function specials(m, s, emit) {
   if (m.act === A.R_RIDE && !m.did && m.at > .5) { m.did = true; const gap = Math.floor(rnd(0, 4)); [0, 1, 2, 3].forEach(i => { if (i !== gap) addRig(s, 2, .75 + i * 1.25, i % 2 ? 1 : -1, emit, i * .3); }); }
   if (m.act === A.E_THROW && !m.did && m.at > .5) { m.did = true; s.shots.push({ id: s.next++ & 65535, kind: 1, foe: 1, x: m.x + m.face * .5, z: m.z, y: 1.3, vx: m.face * 7.5, vy: 1.6, life: 2, dmg: MOBS[m.kind].dmg }); emit('swing', { x: m.x, z: m.z, a: 0 }); }
   if (m.act === A.E_HOLD) { const p = m.hold; if (!p || p.act !== A.HELD) { m.act = 0; m.hold = null; m.cd = 1; } else if (m.grip <= 0) { letGo(m, s); begin(m, A.HURT); emit('free', { id: p.id }); } else if (m.at > 1.05) { m.hold = null; p.grabber = null; begin(m, A.E_HURL); p.inv = 0; p.act = 0; hurtPlayer(p, m, { d: 1.35, kind: 'l', push: 8, up: 4.5, s: .1, way: m.face }, s, emit); } }
-  if (m.act === A.B_CHARGE && m.at > .8 && (m.x - s.cam) * m.face > T.view - .5) { begin(m, A.DAZED); m.at = .5; emit('quake', { x: m.x, z: m.z, r: 1.2 }); }      // dodge his charge and he runs into the edge: the only opening he gives, and hits don't make it longer
+  if (m.act === A.B_CHARGE && m.at > MOVES.B_CHARGE.strike + .05 && (m.x - s.cam) * m.face > T.view - .5) { begin(m, A.DAZED); m.at = .5; emit('quake', { x: m.x, z: m.z, r: 1.2 }); }      // dodge his charge and he runs into the edge: the only opening he gives, and hits don't make it longer
   if (m.act === A.B_CALL && !m.did && m.at > .5) { m.did = true; const list = STAGES[s.stage].calls[m.calls - 1] || []; crowd(list, s).forEach((w, i) => s.spawn.push({ t: .3 + i * .5, w })); emit('say', { id: m.id, n: 1 + m.calls + s.stage * 3 }); }
 }
 function leapAt(m, s, emit, a) {
@@ -617,7 +621,7 @@ function ringmaster(m, k, s, dt, emit) {
     const pick = a => { m.last = a; m.tgtT = 0; begin(m, a); };
     if (share < .62 && m.last !== A.R_DROP && m.last !== A.R_RIDE && Math.random() < dt * (rage ? 2.4 : 1.4)) return pick(rage && Math.random() < .6 ? A.R_RIDE : A.R_DROP);
     if (dx < 1.5 && dz < .5) return pick(m.last === A.R_CANE ? A.R_VANISH : A.R_CANE);
-    if (dx > 1.7 && dx < 4.4 && dz < .3 && m.last !== A.R_WHIP) { emit('lane', { x: m.x + m.face * 2.4, z: m.z, l: 2.2, w: .42, t: .62 }); return pick(A.R_WHIP); }
+    if (dx > 1.7 && dx < 4.4 && dz < .3 && m.last !== A.R_WHIP) return pick(A.R_WHIP);
     if (m.last !== A.R_VANISH && Math.random() < dt * (rage ? 1.6 : .8)) return pick(A.R_VANISH);
   }
   walk(m, t.x - m.face * (m.last === A.R_WHIP ? 1.2 : 3), t.z, k.spd * (rage ? 1.35 : 1), dt);
