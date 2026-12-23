@@ -20,6 +20,7 @@ async def main():
                     await g.click("[data-host]"); await g.wait_for_function("() => window.game?.role === 'host'", timeout=30000)
                 else: await g.fill("#pk-code", await pages[0].evaluate("() => game.code")); await g.click("[data-join]"); await g.wait_for_function("() => window.game?.role === 'client'", timeout=60000)
             host, nivi, third, wide = pages; await asyncio.sleep(1)
+            for g in (third, wide): await g.evaluate("() => { for (const C of [WebGL2RenderingContext, WebGLRenderingContext]) for (const k of ['drawElements', 'drawArrays']) { const o = C.prototype[k]; C.prototype[k] = function (...a) { if (window.DRAW) o.apply(this, a) } } }")      # four games drawing at once is too slow without a graphics card, and late frames miss combos
             check("everyone sees the same four fighters", all([await g.evaluate("() => [...game.players.values()].sort((a, b) => a.slot - b.slot).map(p => p.look).join()") == "0,1,2,3" for g in pages]))
             check("invite buttons at the top left", await host.is_visible(".inv [data-copy] span"))
             await host.click(".pk-banner button"); await nivi.wait_for_function("() => game.state.phase === 1", timeout=8000); check("host starts for everyone", True)
