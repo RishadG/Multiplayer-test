@@ -5,7 +5,7 @@ One-stage demo: eight areas from Corner Street to the Bus Depot, six enemy types
 ## Files
 
 - `rules.js`: everything that decides the game. `T` holds the tuning numbers, `FIGHTERS` the four characters and what they learn at levels 2 to 6, `MOBS` the enemies, `AREAS` the waves, `LAYOUT` the crates, `MOVES` the timing, reach and damage of every attack.
-- `fighters.js`: character models and poses. `street.js`: the stage. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
+- `cel.js`: the cel shader, line art, drawn faces and the tools that shape bodies. `people.js`: what each person looks like. `fighters.js`: how they move, plus props. `street.js`: the stage. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
 
 ## Where the ideas come from
 
@@ -35,6 +35,13 @@ Changed on purpose: teammates share 70% of the XP so nobody falls behind, there 
 - **Dodge roll:** the second tap of Jump within `T.tapTwice` seconds, or Shift. `T.roll` and `T.rollTime` set its speed and length, `inv` on `ROLL` how long it is safe.
 - `node tools/test_last_bus_moves.mjs` checks every combo at four tapping speeds, and the roll.
 
+## The cel-shaded look
+
+- **Shadows, rim light, hair shine:** the fragment shader in `cel.js`. `shade` holds the shadow colours for skin, hair and cloth; the number after `nl -` moves the shadow edge.
+- **Line art:** each model is drawn twice, the second time slightly fattened and dark. `line(.0155)` in `fighters.js` sets the thickness.
+- **A person** is one entry in `CAST` in `people.js`: colours, proportions (`chest`, `waist`, `muscle`, `sh` for shoulders), clothes (`sleeve`, `pants`, `hem`), `face`, then `hair` and `wear` for everything extra. Shapes are `loft` (limbs and clothes), `lock` (a pointed lock of hair), `shell` (anything worn on the head) and `blob`.
+- **Faces** are five drawings: calm, blink, attack, hurt and dazed. `drawFace` draws them from the options in `face`.
+
 ## How a punch feels
 
 - **Reach:** `reach` on each move, plus a step towards the enemy you are facing (`T.stepIn`, stopping `T.gap` away).
@@ -45,7 +52,7 @@ Changed on purpose: teammates share 70% of the XP so nobody falls behind, there 
 ## Adding to it
 
 - **New area:** add `{ x, waves }` to `AREAS`, at least 11 m after the last one, and build the street there in `street.js`.
-- **New enemy:** add it to `MOB` and `MOBS`, a look `m7` and size in `fighters.js`, attacks in `MOVES`, and when to use them in `think`.
+- **New enemy:** add it to `MOB` and `MOBS`, a look `m7` in `CAST` in `people.js`, its size in `SCALE` in `fighters.js`, attacks in `MOVES`, and when to use them in `think`.
 - Raise `version` in `index.html` after changing `sync` or the rules.
 
 Fonts: Dela Gothic One and Barlow Condensed, both under the SIL Open Font License.

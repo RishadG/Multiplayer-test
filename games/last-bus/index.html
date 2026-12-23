@@ -82,7 +82,7 @@ let picker, seen = null;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 3, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 4, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
   lobby(el) { picker = makePicker(el); }, look: () => picker.value,
   sync: {
@@ -217,7 +217,7 @@ function effect(k, d) {
   switch (k) {
     case 'hit': { const own = !d.by || mine(d.by), b = gang.get(d.id); fx.hit(d, own ? 1 : .4); play(d.h > 1 || d.dead ? 'big' : 'hit'); if (b) { b.m.hit(d.h > 1 ? 1.8 : 1.1, d.h > 1 || d.dead ? .15 : .08); if (own || !(shown.foeT > 0)) { shown.foe = b; shown.foeT = 3; } } if (own && d.by) try { navigator.vibrate?.(d.h > 1 ? 35 : 12); } catch {} } break;
     case 'ouch': fx.ouch(d); play('ouch'); vOf(d.id)?.m.hit(1); if (mine(d.id)) { flashT = .3; try { navigator.vibrate?.(d.h ? 60 : 25); } catch {} } break;
-    case 'swing': { let b = null; for (const v of crew.values()) if (Math.abs(v.x - d.x) < 1 && Math.abs(v.z - d.z) < .8 && (!b || Math.abs(v.x - d.x) < Math.abs(b.x - d.x))) b = v; if (d.a && b && !(b === crew.get(game.myId) && !game.isHost && b.lastAct === d.a && performance.now() - b.lastSwish < 450)) swish(d.a, b); else if (!d.a) play('swing'); } break;
+    case 'swing': { const b = crew.get(d.id); if (d.a && b && !(b === crew.get(game.myId) && !game.isHost && b.lastAct === d.a && performance.now() - b.lastSwish < 450)) swish(d.a, b); else if (!d.a) play('swing'); } break;
     case 'roll': { const v = vOf(d.id); if (v) fx.dust(v.x, v.z, 3, 1); play('roll'); } break;
     case 'jump': fx.dust(d.x, d.z, 2, .7); if (game.isHost) play('jump'); break; case 'thud': case 'wall': fx.dust(d.x, d.z, 3); play('thud'); break; case 'quake': fx.quake(d); play('quake'); break;
     case 'smash': fx.scatter(d.x, .6, d.z, d.k === 1 ? 1 : d.k === 2 ? 2 : 0, d.dead ? 12 : 4); if (d.dead) fx.dust(d.x, d.z, 4, 1.2); fx.put('hit', d.x, .7, d.z + .4, { s0: .5, s1: 1.1, life: .14 }); play('smash'); break;

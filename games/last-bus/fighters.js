@@ -1,13 +1,12 @@
-// The people: twelve-bone models made of simple shapes, and every pose they strike. No files to load.
+// How the people move: every pose they strike, and the things they hold and break. Their bodies are in people.js, the shading in cel.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { A, ACT, M, isAirAct } from './rules.js';
+import { cel, line, light, faceMaterial, LOOK } from './cel.js';
+import { build, HIP, NECK, CAST } from './people.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), INK = 0x14132b, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const steps = new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.RedFormat); steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
-export const toon = o => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: steps, ...o });
-const outline = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
-outline.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normalize(normal) * 0.021;'); };
+const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const toon = cel; const outline = line(.02), inkBody = line(.0155);
 
 // ================= Shapes =================
 export function soft(x, y, z, e = .45, seg = 10) {        // a box with soft corners; e = 1 is an egg, .2 is nearly a box
@@ -16,7 +15,7 @@ export function soft(x, y, z, e = .45, seg = 10) {        // a box with soft cor
   return g;
 }
 const ball = (r, sx = 1, sy = 1, sz = 1) => soft(r * 2 * sx, r * 2 * sy, r * 2 * sz, 1), limb = (r, len, r2 = r) => { const g = new THREE.CapsuleGeometry(1, 1, 4, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), up = y > 0, R = up ? r : r2; p.setXYZ(i, p.getX(i) * R, (up ? (y - .5) * R : (y + .5) * R - len), p.getZ(i) * R); } return g; };
-const cone = (r, h, n = 7) => new THREE.ConeGeometry(r, h, n), cyl = (r, h, r2 = r, n = 12) => new THREE.CylinderGeometry(r, r2, h, n), ring = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 16, arc);
+const cyl = (r, h, r2 = r, n = 12) => new THREE.CylinderGeometry(r, r2, h, n), ring = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 6, 16, arc);
 export function paint(g, color, pos = [0, 0, 0], rot = [0, 0, 0], bone) {
   g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.applyMatrix4(new THREE.Matrix4().compose(V(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), V(1, 1, 1)));
   const n = g.attributes.position.count, c = new THREE.Color(color), col = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(col, i * 3); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -25,44 +24,7 @@ export function paint(g, color, pos = [0, 0, 0], rot = [0, 0, 0], bone) {
 }
 export const merge = list => mergeGeometries(list);
 
-// ================= Bodies =================
-// Bones: 0 hips, 1 chest, 2 head, 3-4 right arm, 5-6 left arm, 7-8 right leg, 9-10 left leg, 11 right hand. Everyone faces +x; the right side is nearest the camera.
-const HIPS = 0, CHEST = 1, HEAD = 2, RU = 3, RF = 4, LU = 5, LF = 6, RT = 7, RS = 8, LT = 9, LS = 10;
-function person(c) {
-  const b = c.bulk || 1, out = [], add = (bone, g, col, pos, rot) => out.push(paint(g, col, pos, rot, bone)), skin = c.skin, sl = c.sleeve ?? c.top, H = .3;
-  add(HIPS, soft(.3 * b, .24, .4 * b, .6), c.legs, [0, .02, 0]); add(HIPS, soft(.31 * b, .07, .41 * b, .5), c.belt || INK, [0, .12, 0]);
-  add(CHEST, soft(.33 * b, .46, .5 * b, .62), c.top, [0, .27, 0]); if (c.stripe) add(CHEST, soft(.345 * b, .1, .512 * b, .6), c.stripe, [0, .27, 0]);
-  add(CHEST, limb(.09, .06), skin, [0, .53, 0]);
-  for (const [u, f, z] of [[RU, RF, 1], [LU, LF, -1]]) { add(u, limb(.105 * b, .24, .085 * b), sl); add(u, ball(.12 * b), sl, [0, 0, 0]); add(f, limb(.08 * b, .18, .075 * b), c.cuff ?? (c.long ? sl : skin)); add(f, ball(c.fist || .115), c.glove || skin, [0, -.25, 0]); }
-  for (const [t, s] of [[RT, RS], [LT, LS]]) { add(t, limb(.125 * b, .26, .1 * b), c.legs); add(s, limb(.1 * b, .2, .085 * b), c.shin ?? c.legs); add(s, soft(.31, .15, .18 * Math.min(1.2, b), .55), c.shoe, [.06, -.265, 0]); add(s, soft(.32, .05, .19 * Math.min(1.2, b), .5), c.sole || 0xf4efe2, [.06, -.325, 0]); }
-  add(HEAD, soft(.6, .62, .62, .82, 14), skin, [0, H, 0]); add(HEAD, ball(.075), skin, [-.01, H - .04, .31]); add(HEAD, ball(.075), skin, [-.01, H - .04, -.31]);
-  if (!c.noFace) for (const z of [.135, -.135]) { add(HEAD, soft(.05, .15, .09, .9), 0xffffff, [.272, H + .005, z]); add(HEAD, soft(.04, .105, .058, .9), INK, [.29, H - .008, z * .9]); add(HEAD, soft(.05, .035, .15, .6), c.brow || c.hair || INK, [.288, H + .115, z], [z > 0 ? -.32 * (c.mean ?? .6) : .32 * (c.mean ?? .6), 0, 0]); }
-  add(HEAD, ball(.035), skin, [.315, H - .07, 0]); if (!c.noMouth) add(HEAD, soft(.03, .025, c.grin || .1, .5), 0x7c2433, [.272, H - .155, .02], [.12, 0, 0]);
-  c.extra?.(add, H, b); return merge(out);
-}
-const bangs = (add, H, col, n = 5) => { for (let i = 0; i < n; i++) { const z = (i / (n - 1) - .5) * .46; add(HEAD, soft(.13, .17, .14, .8), col, [.24, H + .2 - Math.abs(z) * .1, z], [0, 0, .5]); } };
-const cap = (add, H, col, brim, y = .15) => { add(HEAD, soft(.66, .4, .68, .85), col, [-.01, H + y, 0]); add(HEAD, soft(.34, .05, .46, .6), brim || col, [.36, H + y - .02, 0], [0, 0, -.12]); };
-const LOOKS = {
-  p0: { skin: 0xc98a5e, top: 0xe23b34, legs: 0x2d4a86, shoe: 0xffffff, glove: 0xffc53d, fist: .135, hair: 0x2a1b22, long: 1, stripe: 0xfff4dc,      // Jo: red hoodie, yellow boxing wraps
-    extra(add, H) { add(HEAD, soft(.64, .42, .66, .8), 0x2a1b22, [-.05, H + .14, 0]); bangs(add, H, 0x2a1b22); add(HEAD, soft(.66, .075, .665, .75), 0xffc53d, [-.005, H + .125, 0]); add(CHEST, soft(.2, .24, .42, .7), 0xb82a2a, [-.17, .45, 0]); add(CHEST, cyl(.012, .16), 0xfff4dc, [.17, .38, .06]); add(CHEST, cyl(.012, .16), 0xfff4dc, [.17, .38, -.06]); } },
-  p1: { skin: 0xf0c39c, top: 0xf2ead8, legs: 0x3f7d58, shoe: 0x7a4a2b, hair: 0xb5602a, bulk: 1.38, fist: .16, belt: 0x3f7d58, grin: .16,      // Moose: green dungarees, ginger beard
-    extra(add, H) { add(CHEST, soft(.2, .3, .44, .5), 0x3f7d58, [.16, .22, 0]); for (const z of [.17, -.17]) { add(CHEST, soft(.5, .06, .09, .6), 0x3f7d58, [0, .47, z]); add(CHEST, ball(.035), 0xffd257, [.245, .34, z]); } add(HEAD, soft(.42, .36, .6, .8), 0xb5602a, [.11, H - .2, 0]); add(HEAD, soft(.12, .08, .3, .7), 0xc9713a, [.3, H - .1, 0]); add(HEAD, soft(.62, .3, .64, .8), 0xb5602a, [-.05, H + .19, 0]); add(HEAD, soft(.3, .2, .2, .8), 0xb5602a, [.12, H + .34, 0], [0, 0, .3]); } },
-  p2: { skin: 0xf3cfa6, top: 0x18b5a4, legs: 0x23274f, shoe: 0xff5d8f, hair: 0x1f2140, bulk: .86, long: 1, stripe: 0xffffff, sleeve: 0x18b5a4, shin: 0x23274f,      // Kiko: teal track top, pink shoes, long ponytail
-    extra(add, H) { add(HEAD, soft(.64, .46, .67, .82), 0x1f2140, [-.06, H + .12, 0]); bangs(add, H, 0x1f2140); add(HEAD, ring(.07, .035), 0xff5d8f, [-.32, H + .24, 0], [0, Math.PI / 2, 0]); add(HEAD, soft(.22, .24, .22, .9), 0x1f2140, [-.44, H + .22, 0]); add(HEAD, soft(.17, .44, .17, .9), 0x1f2140, [-.56, H - .02, 0], [0, 0, -.35]); add(HEAD, cone(.075, .24), 0x1f2140, [-.67, H - .27, 0], [Math.PI, 0, .35]); } },
-  p3: { skin: 0x7d4c34, top: 0x6b3fc0, legs: 0x2b2b38, shoe: 0xffb52e, hair: 0x2b1622, bulk: .95, stripe: 0xffb52e, shin: 0x7d4c34,      // Vee: purple jersey, big curls, headphones, boombox
-    extra(add, H) { for (const [x, y, z, r] of [[-.12, .24, 0, .3], [-.24, .06, .15, .24], [-.24, .06, -.15, .24], [.06, .3, .16, .19], [.06, .3, -.16, .19], [-.1, .2, .27, .19], [-.1, .2, -.27, .19], [-.26, -.12, 0, .2]]) add(HEAD, ball(r), 0x2b1622, [x, H + y, z]);
-      add(HEAD, ring(.37, .03, Math.PI), 0xffb52e, [-.02, H + .05, 0], [0, Math.PI / 2, 0]); for (const z of [.37, -.37]) add(HEAD, cyl(.12, .09), 0xffb52e, [-.02, H - .01, z], [Math.PI / 2, 0, 0]); } },
-  m0: { skin: 0xe0b083, top: 0x5a7f3c, legs: 0x4c4358, shoe: 0x2f2a3a, hair: 0x3a2a20, long: 1, mean: 1, extra(add, H) { add(HEAD, soft(.66, .4, .68, .8), 0xe0912e, [-.02, H + .18, 0]); add(HEAD, soft(.69, .11, .7, .6), 0xc4761f, [-.01, H + .1, 0]); add(HEAD, ball(.07), 0xc4761f, [-.03, H + .4, 0]); add(CHEST, soft(.18, .2, .4, .7), 0x47662e, [-.16, .46, 0]); } },
-  m1: { skin: 0xc58a63, top: 0xf0c22e, legs: 0x28456e, shoe: 0xe8453c, hair: 0x20222e, bulk: .92, stripe: 0x28456e, long: 1, mean: 1, extra(add, H) { add(HEAD, soft(.64, .4, .66, .8), 0xe8453c, [-.03, H + .17, 0]); add(HEAD, soft(.14, .15, .54, .5), 0x20222e, [.265, H + .01, 0]); add(HEAD, soft(.1, .09, .46, .5), 0x7fe0ff, [.31, H + .015, 0]); for (const s of [RS, LS]) add(s, ball(.12), 0xe8453c, [.05, 0, 0]); } },
-  m2: { skin: 0xf0cfae, top: 0x3e86b8, legs: 0x7a6248, shoe: 0x3a2f3a, hair: 0xd9b45a, stripe: 0xf4efe2, mean: .8, extra(add, H) { add(HEAD, soft(.64, .36, .66, .8), 0xf4efe2, [-.01, H + .2, 0]); add(HEAD, cyl(.36, .13, .47, 16), 0xe6dcc4, [0, H + .11, 0]); add(CHEST, soft(.26, .3, .3, .5), 0x9b5a36, [-.24, .22, 0]); for (const z of [.07, -.07]) add(CHEST, cyl(.035, .18), 0x4fae6a, [-.26, .43, z]); } },
-  m3: { skin: 0xf2c4ae, top: 0x2c2a3e, legs: 0x8a2f5b, shoe: 0x2c2a3e, hair: 0xf05fa0, bulk: .9, long: 1, belt: 0xd9d7e6, mean: .9, grin: .07, extra(add, H) { add(HEAD, soft(.64, .46, .67, .82), 0xf05fa0, [-.06, H + .12, 0]); bangs(add, H, 0xf05fa0, 4); for (const z of [.36, -.36]) { add(HEAD, ball(.13), 0xf05fa0, [-.12, H + .16, z]); add(HEAD, soft(.15, .42, .15, .9), 0xf05fa0, [-.18, H - .1, z * 1.12]); } add(CHEST, soft(.2, .16, .5, .6), 0xd9d7e6, [-.02, .47, 0]); } },
-  m4: { skin: 0xb9784f, top: 0xd9572b, legs: 0x33305a, shoe: 0xf4efe2, hair: 0x53d66a, bulk: .84, mean: 1, noMouth: 1, extra(add, H) { for (let i = 0; i < 6; i++) add(HEAD, cone(.12, .36), 0x53d66a, [.2 - i * .1, H + .34 - Math.abs(i - 2) * .045, 0], [0, 0, .5 - i * .3]); add(HEAD, soft(.62, .3, .635, .75), 0x33305a, [.012, H - .17, 0]); } },
-  m5: { skin: 0xd49a72, top: 0x24233a, legs: 0x3d3a52, shoe: 0x1b1a2a, hair: 0x24233a, bulk: 1.62, fist: .185, noFace: 1, grin: .18, extra(add, H, b) { add(HEAD, soft(.12, .13, .56, .4), 0x111019, [.27, H + .03, 0]); add(HEAD, soft(.3, .3, .56, .8), 0x4b2f26, [.13, H - .2, 0]); add(HEAD, soft(.05, .03, .2, .6), 0x7c2433, [.29, H - .16, 0]); add(CHEST, soft(.05, .08, .34, .4), 0xffc53d, [.27, .36, 0]); for (const f of [RF, LF]) add(f, cyl(.135, .1), 0xffc53d, [0, -.12, 0]); } },
-  m6: { skin: 0xecc09a, top: 0x1f3d7a, legs: 0x1a2747, shoe: 0x14132b, hair: 0x8d8fa3, bulk: 1.6, fist: .18, long: 1, glove: 0xf4efe2, belt: 0xffc53d, mean: 1.2, noMouth: 1, extra(add, H) {      // the Conductor: peaked cap, huge moustache, money bag
-    add(HEAD, soft(.6, .3, .62, .7), 0x1a2747, [-.02, H + .2, 0]); add(HEAD, cyl(.45, .13, .36, 18), 0x1f3d7a, [-.02, H + .37, 0], [0, 0, -.08]); add(HEAD, cyl(.365, .09, .365, 18), 0xd8322a, [-.01, H + .26, 0]); add(HEAD, soft(.3, .05, .5, .6), 0x14132b, [.33, H + .21, 0], [0, 0, -.35]); add(HEAD, ball(.07), 0xffc53d, [.36, H + .34, 0]);
-    for (const z of [.15, -.15]) { add(HEAD, soft(.13, .13, .3, .85), 0x8d8fa3, [.3, H - .13, z], [z > 0 ? .35 : -.35, 0, 0]); add(HEAD, ball(.055), 0x8d8fa3, [.28, H - .07, z * 2.15]); } for (let i = 0; i < 3; i++) add(CHEST, ball(.035), 0xffc53d, [.275, .12 + i * .13, .05]); add(CHEST, soft(.62, .07, .84, .5), 0x7a4a2b, [0, .3, 0], [.75, 0, 0]); add(CHEST, soft(.3, .34, .2, .4), 0x9b5a36, [.05, .02, -.44]); for (const z of [.4, -.4]) add(CHEST, soft(.2, .07, .2, .5), 0xffc53d, [0, .47, z]); add(HIPS, soft(.52, .34, .68, .6), 0x1f3d7a, [-.02, -.1, 0]); } },
-};
-const SCALE = { p0: 1, p1: 1.12, p2: .95, p3: 1, m0: .97, m1: .95, m2: .97, m3: 1.02, m4: .88, m5: 1.24, m6: 1.36 };
+const SCALE = { p0: .95, p1: 1.03, p2: .9, p3: .93, m0: .92, m1: .9, m2: .92, m3: .95, m4: .84, m5: 1.13, m6: 1.24 };
 
 // ================= Poses =================
 // r: hips [forward, up, lean, twist], t: chest [lean, twist], h: head lean, R and L: arms [forward, outward, elbow], p and q: right and left leg [forward, outward, knee]
@@ -157,26 +119,25 @@ const OWN = {       // the shared moves in each fighter's own style
 };
 // Whole-body turns. SPIN: [from, to, turns] about the upright axis. FLIP: [from, to, turns, height of the middle] head over heels. HANDSTAND: [upside down by, stays until, back up by, height].
 const SPIN = { LARIAT: [.02, .86, 5], CYCLONE: [.02, .62, 4], B_SWEEP: [.66, 1.02, 2], KI3: [.03, .6, 3], VE0: [.06, .4, 1], VE1: [.03, .32, 1], VE3: [.1, .84, 4], p2J3: [0, .13, 1], p3J3: [0, .13, 1], p3AIRKICK: [0, .36, 1] };
-const FLIP = { E_LEAP: [.05, .66, 1, .8], ROLL: [0, .36, 1, .7], VE2: [.02, .48, 1, .95], p3RUSH: [.02, .42, 1, .95] }, HANDSTAND = { VE3: [.14, .84, .98, .97] };
+const FLIP = { E_LEAP: [.05, .66, 1, .9], ROLL: [0, .36, 1, .74], VE2: [.02, .48, 1, 1.02], p3RUSH: [.02, .42, 1, 1.02] }, HANDSTAND = { VE3: [.14, .84, .98, 1.02] };
 const compiled = {}; function keysFor(kind, name, stance) { const id = kind + name; return compiled[id] ||= (OWN[kind]?.[name] || ANIM[name] || [[0, {}]]).map(([t, o]) => [t, pose(o, stance)]); }
 
 // ================= One person on screen =================
-const geos = {}, geo = k => geos[k] ||= person(LOOKS[k]), TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k;
+const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k;
 export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6' for enemies
-  const c = LOOKS[kind], b = c.bulk || 1, g = new THREE.Group(), tilt = new THREE.Group(), bones = Array.from({ length: 12 }, () => new THREE.Bone()), par = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9, 4];
-  bones.forEach((o, i) => { if (par[i] < 0) tilt.add(o); else bones[par[i]].add(o); if (i > 2) o.rotation.order = 'ZXY'; }); g.add(tilt);
-  bones[1].position.set(0, .08, 0); bones[2].position.set(.02, .55, 0); bones[3].position.set(0, .42, .26 * b); bones[5].position.set(0, .42, -.26 * b); bones[4].position.y = bones[6].position.y = -.25;
-  bones[7].position.set(0, -.02, .11 * b); bones[9].position.set(0, -.02, -.11 * b); bones[8].position.y = bones[10].position.y = -.28; bones[11].position.y = -.25;
-  const sk = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), mat = toon({ emissive: 0xffffff, emissiveIntensity: 0 });
-  for (const m of [mat, outline]) { const s = new THREE.SkinnedMesh(geo(kind), m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; g.add(s); }
+  const { body, face: faceGeo, tex, rest } = build(kind), big = CAST[kind].big || kind === 'p1', g = new THREE.Group(), tilt = new THREE.Group(), bones = Array.from({ length: 13 }, () => new THREE.Bone()), par = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9, 4, 2];
+  bones.forEach((o, i) => { if (par[i] < 0) tilt.add(o); else { const p = rest[par[i]]; bones[par[i]].add(o); o.position.set(rest[i][0] - p[0], rest[i][1] - p[1], rest[i][2] - p[2]); } if (i > 2 && i < 12) o.rotation.order = 'ZXY'; }); g.add(tilt);
+  const sk = new THREE.Skeleton(bones, rest.map(p => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))), mat = cel(), U = mat.uniforms, skin = faceGeo && faceMaterial(tex);
+  for (const m of [mat, inkBody]) { const s = new THREE.SkinnedMesh(body, m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; g.add(s); }
+  if (skin) { for (const k of ['uFlash', 'uFlashA', 'uL']) skin.uniforms[k] = U[k]; const f = new THREE.Mesh(faceGeo, skin); f.renderOrder = 2; bones[2].add(f); }
   const size = SCALE[kind]; g.scale.setScalar(size);
-  const stance = STANCE[kind] || (b > 1.3 ? BIG : STAND), cur = Float32Array.from(LOOSE), goal = new Float32Array(SIZE);
-  let phase = Math.random() * 6, face = 1, squash = 0, flash = 0, glowT = 0, reachR = 0, reachL = 0, kickR = 0, kickQ = 0, calm = 0, t = 0;
+  const stance = STANCE[kind] || (big ? BIG : STAND), cur = Float32Array.from(LOOSE), goal = new Float32Array(SIZE);
+  let phase = Math.random() * 6, face = 1, squash = 0, flash = 0, glowT = 0, reachR = 0, reachL = 0, kickR = 0, kickQ = 0, calm = 0, t = 0, tail = 0, tailV = 0, ground = 0, blink = 1 + Math.random() * 3, lastTurn = 0;
   const box = kind === 'p3' ? makeBoombox() : null;      // rides on her back until she plays it
   const me = {
-    g, bones, kind, size, hand: bones[11], height: 1.72 * size,
-    hit(n = 1, hold = .07) { flash = 1; squash = n; glowT = hold; mat.emissive.set(0xffffff); }, tint(col, n) { mat.emissive.set(col); flash = Math.max(flash, n); },
-    dispose() { mat.dispose(); sk.dispose(); },
+    g, bones, kind, size, hand: bones[11], height: 1.93 * size,
+    hit(n = 1, hold = .07) { flash = 1; squash = n; glowT = hold; U.uFlash.value.set(0xffffff); }, tint(col, n) { U.uFlash.value.set(col); flash = Math.max(flash, n); },
+    dispose() { mat.dispose(); skin?.dispose(); sk.dispose(); },
     // act and at say which pose; vx and vz are how fast they are moving; way is 1 for right, -1 for left
     update(dt, { act = 0, at = 0, way = 1, vx = 0, vz = 0, run = false, high = false, cheer = false, idle = false, frozen = false }) {
       t += dt; const name = cheer && !act ? 'WIN' : ACT[act], v = Math.hypot(vx, vz); let k = 26;
@@ -190,23 +151,28 @@ export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6
         if (run) { goal[2] = .3; goal[4] = .2; goal[5] = q * -.5; goal[7] = -q * 1.2; goal[9] = 1.5; goal[10] = q * 1.2; goal[12] = 1.5; goal[6] = -.25; } else { goal[5] = .2 - q * .22; goal[7] = stance[7] - q * .3; goal[10] = stance[10] + q * .3; }
       } else { calm = Math.min(1, calm + dt); goal.set(idle ? LOOSE : stance); const w = Math.sin(t * (idle ? 2.6 : 5.2)); goal[1] += w * .018 - .01; goal[7] += w * .06; goal[10] -= w * .05; goal[4] += w * .02; if (!idle && kind === 'p3') { const u = .5 - .5 * Math.cos(t * 3.6); for (let j = 0; j < SIZE; j++) goal[j] = lerp(stance[j], GINGA[j], u); goal[1] -= Math.sin(t * 7.2) * .025; } if (!idle && kind === 'p2') goal[1] += Math.abs(Math.sin(t * 6.5)) * .06; if (!idle && kind === 'p0') { goal[4] += Math.sin(t * 3.1) * .06; goal[5] += Math.sin(t * 6.2) * .08; } }
       if (!frozen) { const u = 1 - Math.exp(-dt * k); for (let j = 0; j < SIZE; j++) cur[j] += (goal[j] - cur[j]) * u; }
-      let turn = 0, flip = 0; const sp = SPIN[kind + name] || SPIN[name], fl = FLIP[kind + name] || FLIP[name], hs = HANDSTAND[name]; let mid = .8; if (sp) turn = clamp((at - sp[0]) / (sp[1] - sp[0]), 0, 1) * TAU * sp[2]; if (fl) { flip = clamp((at - fl[0]) / (fl[1] - fl[0]), 0, 1) * TAU; mid = fl[3]; } if (hs) { flip = at < hs[1] ? clamp(at / hs[0], 0, 1) * Math.PI : Math.PI * (1 + clamp((at - hs[1]) / (hs[2] - hs[1]), 0, 1)); mid = hs[3]; } if (high) flip = Math.PI;
-      const B = bones; B[0].position.set(cur[0], .64 + cur[1], 0); B[0].rotation.set(0, cur[3], -cur[2]); B[1].rotation.set(0, cur[5], -cur[4]); B[2].rotation.set(0, -cur[5] * .75 - cur[3] * .7, -cur[6] + cur[4] * .5);
+      let turn = 0, flip = 0; const sp = SPIN[kind + name] || SPIN[name], fl = FLIP[kind + name] || FLIP[name], hs = HANDSTAND[name]; let mid = .95; if (sp) turn = clamp((at - sp[0]) / (sp[1] - sp[0]), 0, 1) * TAU * sp[2]; if (fl) { flip = clamp((at - fl[0]) / (fl[1] - fl[0]), 0, 1) * TAU; mid = fl[3]; } if (hs) { flip = at < hs[1] ? clamp(at / hs[0], 0, 1) * Math.PI : Math.PI * (1 + clamp((at - hs[1]) / (hs[2] - hs[1]), 0, 1)); mid = hs[3]; } if (high) flip = Math.PI;
+      const B = bones; // keep the lower foot on the ground: never through it, and always touching it while standing or walking
+      const sole = (sw, kn, k) => { const a = sw - cur[2], b = a - kn, up = (1 + k * .35) * (.35 * Math.cos(a) + .4 * Math.cos(b)); return -.02 - up + Math.min(.18 * Math.sin(b), -.09 * Math.sin(b)); }, low = Math.min(sole(cur[13], cur[15], kickR), sole(cur[16], cur[18], kickQ)), y = HIP + cur[1] * (cur[1] < 0 ? 1.2 : 1), dip = flip ? 0 : !act && !cheer && !run ? -(y + low) : Math.max(0, -(y + low)); ground += (dip - ground) * (1 - Math.exp(-dt * 30));
+      B[0].position.set(cur[0], y + ground, 0); B[0].rotation.set(0, cur[3], -cur[2]); B[1].rotation.set(0, cur[5], -cur[4]); B[2].rotation.set(0, -cur[5] * .75 - cur[3] * .7, -cur[6] + cur[4] * .5);
       B[3].rotation.set(-cur[8], 0, cur[7]); B[4].rotation.z = cur[9]; B[5].rotation.set(cur[11], 0, cur[10]); B[6].rotation.z = cur[12]; B[7].rotation.set(-cur[14], 0, cur[13]); B[8].rotation.z = -cur[15]; B[9].rotation.set(cur[17], 0, cur[16]); B[10].rotation.z = -cur[18];
       // a straight arm or leg stretches at the end of a blow, so you can see how far it goes
       const blow = act && M[act].hits, sr = 1 - Math.exp(-dt * 38), far = (swing, bend) => blow ? clamp((swing - .7) * 1.6, 0, 1) * clamp(1.25 - bend * 1.6, 0, 1) : 0, grow = (o, k) => o.scale.set(1 + k * .3, 1 + k * .5, 1 + k * .3);
       reachR += (far(cur[7], cur[9]) - reachR) * sr; reachL += (far(cur[10], cur[12]) - reachL) * sr; kickR += (far(Math.abs(cur[13]), cur[15]) - kickR) * sr; kickQ += (far(Math.abs(cur[16]), cur[18]) - kickQ) * sr; grow(B[3], reachR); grow(B[5], reachL); grow(B[7], kickR * .7); grow(B[9], kickQ * .7);
-      if (box) { const out = name === 'BLAST' || name === 'FIN'; if (out !== box.out) { box.out = out; bones[out ? 6 : 1].add(box); box.position.set(out ? .02 : -.29, out ? -.42 : .3, 0); box.rotation.set(0, out ? 0 : Math.PI / 2, out ? 0 : .12); } }
+      if (box) { const out = name === 'BLAST' || name === 'FIN'; if (out !== box.out) { box.out = out; bones[out ? 6 : 1].add(box); box.position.set(out ? .02 : -.23, out ? -.44 : .27, 0); box.rotation.set(0, out ? 0 : Math.PI / 2, out ? 0 : .12); } }
       face += (way - face) * (1 - Math.exp(-dt * 24)); g.rotation.y = (1 - face) / 2 * Math.PI - (name === 'ROLL' && v > .5 ? Math.atan2(vz, Math.abs(vx)) : .58) * face - turn * way;
       tilt.rotation.z = flip ? -flip : 0; tilt.position.y = flip ? mid * (1 - Math.cos(flip)) : 0; if (flip) tilt.position.x = -mid * Math.sin(flip); else tilt.position.x = 0;
-      squash *= Math.exp(-dt * 13); const q = squash * .16; g.scale.set(size * (1 + q), size * (1 - q), size * (1 + q)); if ((glowT -= dt) <= 0) flash *= Math.exp(-dt * 13); mat.emissiveIntensity = glowT > 0 ? 1.7 : flash * .8; if (flash < .03) mat.emissive.set(0xffffff);
+      squash *= Math.exp(-dt * 13); const q = squash * .16; g.scale.set(size * (1 + q), size * (1 - q), size * (1 + q)); if ((glowT -= dt) <= 0) flash *= Math.exp(-dt * 13); U.uFlashA.value = glowT > 0 ? 1 : flash * .75; if (flash < .03) U.uFlash.value.set(0xffffff); light(mat, way);
+      if (skin) { if ((blink -= dt) < -.11) blink = 1.6 + Math.random() * 3; skin.uniforms.uFrame.value = name === 'DAZED' ? LOOK.DAZED : act >= A.HURT && act <= A.HELD ? LOOK.HURT : act && (M[act].hits || name === 'THROW' || name === 'PILE' || name === 'BLAST') ? LOOK.ATTACK : blink < 0 ? LOOK.BLINK : LOOK.CALM; }
+      // hair and headband tails hang down, trail behind and fly out in a spin
+      const pitch = B[0].rotation.z + B[1].rotation.z + B[2].rotation.z, spin = Math.min(1.3, Math.abs(turn - lastTurn) / Math.max(dt, .004) * .05); lastTurn = turn; const hang = clamp(-vx * way * .11 - pitch * .75 - spin + Math.sin(t * 2.3) * .05, -1.7, .7), step = Math.min(dt, .033); tailV += ((hang - tail) * 130 - tailV * 13) * step; tail += tailV * step; B[12].rotation.z = clamp(tail, -1.9, .8);
     },
   };
   return me;
 }
 
 // ================= Things people hold, throw and break =================
-const thing = list => { const geo = merge(list), g = new THREE.Group(), m = new THREE.Mesh(geo, toon()), o = new THREE.Mesh(geo, outline); g.add(m, o); return g; }, once = {}, copy = (k, f) => (once[k] ||= thing(f())).clone();
+const propM = cel(), thing = list => { const geo = merge(list), g = new THREE.Group(), m = new THREE.Mesh(geo, propM), o = new THREE.Mesh(geo, outline); g.add(m, o); return g; }, once = {}, copy = (k, f) => (once[k] ||= thing(f())).clone();
 export const makeBoombox = () => copy('box', () => [paint(soft(.62, .34, .2, .3), 0xd9d7e6), paint(ring(.1, .025, Math.PI), 0x35344e, [0, .17, 0]), ...[-.19, .19].flatMap(x => [.1, -.1].flatMap(z => [paint(cyl(.115, .03), 0x35344e, [x, -.02, z], [Math.PI / 2, 0, 0]), paint(cyl(.055, .045), 0xff5d5d, [x, -.02, z], [Math.PI / 2, 0, 0])]))]);
 export const makeBat = () => copy('bat', () => [paint(limb(.055, .62, .035), 0xd99a4e, [0, .7, 0]), paint(limb(.04, .16), 0x2a2740, [0, .12, 0]), paint(soft(.11, .05, .11), 0x2a2740, [0, -.06, 0])]);
 export const makeSign = () => copy('sign', () => [paint(cyl(.03, 1.15), 0xb9bdd0, [0, .48, 0]), paint(cyl(.33, .05, .33, 20), 0xd8322a, [0, 1.12, 0], [Math.PI / 2, 0, 0]), paint(soft(.42, .13, .09, .3), 0xf4efe2, [0, 1.12, 0]), paint(soft(.05, .05, .07), 0xb9bdd0, [0, 1.12, 0])]);

@@ -244,7 +244,7 @@ function tryBuf(p, s, emit) {
   if (a === A.SLAM) p.vy = 3; if (a === A.DIVE) { p.vy = -9; p.vx = p.face * 8; }
   if (a === A.KNEE) return knee(p, s, emit);
   if ([A.J1, A.J2, A.J3, A.FIN].includes(a)) { p.step = p.stepT > 0 ? p.step + 1 : 1; p.stepT = .75; if (a === A.FIN) { p.step = 0; p.taps = 0; } } else { p.step = 0; p.stepT = 0; p.taps = 0; }
-  begin(p, a); aimAssist(p, s); emit('swing', { x: p.x, z: p.z, a });
+  begin(p, a); aimAssist(p, s); emit('swing', { x: p.x, z: p.z, a, id: p.id });
 }
 export function startRoll(p, dir) { const n = Math.hypot(dir.x, dir.z); p.rollX = n > .3 ? dir.x / n : p.face; p.rollZ = n > .3 ? dir.z / n : 0; if (Math.abs(p.rollX) > .3) p.face = Math.sign(p.rollX); p.rollT = T.rollTime; }
 function begin(e, a) { e.act = a; e.at = 0; e.hitSet = new Map(); e.did = false; e.inv = Math.max(e.inv || 0, M[a].inv || 0); if (e.runT) e.runT = 0; }
