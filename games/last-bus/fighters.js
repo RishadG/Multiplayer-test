@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { A, ACT, M, isAirAct } from './rules.js';
 import { cel, line, light, faceMaterial, LOOK } from './cel.js';
-import { build, HIP, NECK, CAST } from './people.js';
+import { build, PARENT } from './people.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const toon = cel; const outline = line(.02), inkBody = line(.0155);
+export const toon = cel; const outline = line(.02), inkBody = line(.011);
 
 // ================= Shapes =================
 export function soft(x, y, z, e = .45, seg = 10) {        // a box with soft corners; e = 1 is an egg, .2 is nearly a box
@@ -125,19 +125,19 @@ const compiled = {}; function keysFor(kind, name, stance) { const id = kind + na
 // ================= One person on screen =================
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k;
 export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6' for enemies
-  const { body, face: faceGeo, tex, rest } = build(kind), big = CAST[kind].big || kind === 'p1', g = new THREE.Group(), tilt = new THREE.Group(), bones = Array.from({ length: 13 }, () => new THREE.Bone()), par = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9, 4, 2];
-  bones.forEach((o, i) => { if (par[i] < 0) tilt.add(o); else { const p = rest[par[i]]; bones[par[i]].add(o); o.position.set(rest[i][0] - p[0], rest[i][1] - p[1], rest[i][2] - p[2]); } if (i > 2 && i < 12) o.rotation.order = 'ZXY'; }); g.add(tilt);
-  const sk = new THREE.Skeleton(bones, rest.map(p => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))), mat = cel(), U = mat.uniforms, skin = faceGeo && faceMaterial(tex);
+  const mdl = build(kind), { body, face: faceGeo, tex, rest, thigh, shin, ankle, drop } = mdl, HIP = mdl.hip, big = kind === 'm5' || kind === 'm6' || kind === 'p1', g = new THREE.Group(), tilt = new THREE.Group(), bones = PARENT.map(() => new THREE.Bone());
+  bones.forEach((o, i) => { (PARENT[i] < 0 ? tilt : bones[PARENT[i]]).add(o); o.position.copy(rest[i]); if (i > 2 && i < 11) o.rotation.order = 'ZXY'; }); g.add(tilt);
+  const sk = new THREE.Skeleton(bones, mdl.inverse), mat = cel(), U = mat.uniforms, skin = faceMaterial(tex);
   for (const m of [mat, inkBody]) { const s = new THREE.SkinnedMesh(body, m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; g.add(s); }
-  if (skin) { for (const k of ['uFlash', 'uFlashA', 'uL']) skin.uniforms[k] = U[k]; const f = new THREE.Mesh(faceGeo, skin); f.renderOrder = 2; bones[2].add(f); }
-  const size = SCALE[kind]; g.scale.setScalar(size);
+  for (const k of ['uFlash', 'uFlashA', 'uL']) skin.uniforms[k] = U[k]; { const f = new THREE.Mesh(faceGeo, skin); f.renderOrder = 2; f.frustumCulled = false; bones[2].add(f); }
+  const size = SCALE[kind], fit = 1.93 * size / (mdl.tall + .07), legs = HIP / .77, foot = [0, 0]; g.scale.setScalar(fit);      // fit: everyone keeps the height the rules expect
   const stance = STANCE[kind] || (big ? BIG : STAND), cur = Float32Array.from(LOOSE), goal = new Float32Array(SIZE);
   let phase = Math.random() * 6, face = 1, squash = 0, flash = 0, glowT = 0, reachR = 0, reachL = 0, kickR = 0, kickQ = 0, calm = 0, t = 0, tail = 0, tailV = 0, ground = 0, blink = 1 + Math.random() * 3, lastTurn = 0;
   const box = kind === 'p3' ? makeBoombox() : null;      // rides on her back until she plays it
   const me = {
     g, bones, kind, size, hand: bones[11], height: 1.93 * size,
     hit(n = 1, hold = .07) { flash = 1; squash = n; glowT = hold; U.uFlash.value.set(0xffffff); }, tint(col, n) { U.uFlash.value.set(col); flash = Math.max(flash, n); },
-    dispose() { mat.dispose(); skin?.dispose(); sk.dispose(); },
+    dispose() { mat.dispose(); skin.dispose(); sk.dispose(); },
     // act and at say which pose; vx and vz are how fast they are moving; way is 1 for right, -1 for left
     update(dt, { act = 0, at = 0, way = 1, vx = 0, vz = 0, run = false, high = false, cheer = false, idle = false, frozen = false }) {
       t += dt; const name = cheer && !act ? 'WIN' : ACT[act], v = Math.hypot(vx, vz); let k = 26;
@@ -153,17 +153,19 @@ export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6
       if (!frozen) { const u = 1 - Math.exp(-dt * k); for (let j = 0; j < SIZE; j++) cur[j] += (goal[j] - cur[j]) * u; }
       let turn = 0, flip = 0; const sp = SPIN[kind + name] || SPIN[name], fl = FLIP[kind + name] || FLIP[name], hs = HANDSTAND[name]; let mid = .95; if (sp) turn = clamp((at - sp[0]) / (sp[1] - sp[0]), 0, 1) * TAU * sp[2]; if (fl) { flip = clamp((at - fl[0]) / (fl[1] - fl[0]), 0, 1) * TAU; mid = fl[3]; } if (hs) { flip = at < hs[1] ? clamp(at / hs[0], 0, 1) * Math.PI : Math.PI * (1 + clamp((at - hs[1]) / (hs[2] - hs[1]), 0, 1)); mid = hs[3]; } if (high) flip = Math.PI;
       const B = bones; // keep the lower foot on the ground: never through it, and always touching it while standing or walking
-      const sole = (sw, kn, k) => { const a = sw - cur[2], b = a - kn, up = (1 + k * .35) * (.35 * Math.cos(a) + .4 * Math.cos(b)); return -.02 - up + Math.min(.18 * Math.sin(b), -.09 * Math.sin(b)); }, low = Math.min(sole(cur[13], cur[15], kickR), sole(cur[16], cur[18], kickQ)), y = HIP + cur[1] * (cur[1] < 0 ? 1.2 : 1), dip = flip ? 0 : !act && !cheer && !run ? -(y + low) : Math.max(0, -(y + low)); ground += (dip - ground) * (1 - Math.exp(-dt * 30));
-      B[0].position.set(cur[0], y + ground, 0); B[0].rotation.set(0, cur[3], -cur[2]); B[1].rotation.set(0, cur[5], -cur[4]); B[2].rotation.set(0, -cur[5] * .75 - cur[3] * .7, -cur[6] + cur[4] * .5);
+      const sole = (sw, kn, k) => { const a = sw - cur[2], b = a - kn, over = Math.abs(b) - .75, up = drop + (1 + k * .35) * (thigh * Math.cos(a) + shin * Math.cos(b) + ankle); return -up - (over > 0 ? Math.sin(Math.min(over, 1.2)) * (b < 0 ? .19 : .08) : 0); }, sR = sole(cur[13], cur[15], kickR), sL = sole(cur[16], cur[18], kickQ), low = Math.min(sR, sL), y = HIP + cur[1] * legs * (cur[1] < 0 ? 1.1 : 1), dip = flip ? 0 : !act && !cheer && !run ? -(y + low) : Math.max(0, -(y + low)); ground += (dip - ground) * (1 - Math.exp(-dt * 30));
+      // feet stay flat near the ground and point when they are off it
+      [[sR, cur[13] - cur[15], 0], [sL, cur[16] - cur[18], 1]].forEach(([s, way2, n]) => { const gap = Math.max(0, s + y + ground), lift = flip || high ? 1 : clamp((gap - .2) / .2, 0, act || run ? 1 : .2), want = lerp(clamp(cur[2] - way2 - Math.min(.9, gap / .2), -1, .75), -.45, lift); foot[n] += (want - foot[n]) * (1 - Math.exp(-dt * 30)); });
+      B[13].rotation.z = foot[0]; B[14].rotation.z = foot[1]; B[0].position.set(cur[0] * legs, y + ground, 0); B[0].rotation.set(0, cur[3], -cur[2]); B[1].rotation.set(0, cur[5], -cur[4]); B[2].rotation.set(0, -cur[5] * .75 - cur[3] * .7, -cur[6] + cur[4] * .5);
       B[3].rotation.set(-cur[8], 0, cur[7]); B[4].rotation.z = cur[9]; B[5].rotation.set(cur[11], 0, cur[10]); B[6].rotation.z = cur[12]; B[7].rotation.set(-cur[14], 0, cur[13]); B[8].rotation.z = -cur[15]; B[9].rotation.set(cur[17], 0, cur[16]); B[10].rotation.z = -cur[18];
       // a straight arm or leg stretches at the end of a blow, so you can see how far it goes
       const blow = act && M[act].hits, sr = 1 - Math.exp(-dt * 38), far = (swing, bend) => blow ? clamp((swing - .7) * 1.6, 0, 1) * clamp(1.25 - bend * 1.6, 0, 1) : 0, grow = (o, k) => o.scale.set(1 + k * .3, 1 + k * .5, 1 + k * .3);
       reachR += (far(cur[7], cur[9]) - reachR) * sr; reachL += (far(cur[10], cur[12]) - reachL) * sr; kickR += (far(Math.abs(cur[13]), cur[15]) - kickR) * sr; kickQ += (far(Math.abs(cur[16]), cur[18]) - kickQ) * sr; grow(B[3], reachR); grow(B[5], reachL); grow(B[7], kickR * .7); grow(B[9], kickQ * .7);
-      if (box) { const out = name === 'BLAST' || name === 'FIN'; if (out !== box.out) { box.out = out; bones[out ? 6 : 1].add(box); box.position.set(out ? .02 : -.23, out ? -.44 : .27, 0); box.rotation.set(0, out ? 0 : Math.PI / 2, out ? 0 : .12); } }
+      if (box) { const out = name === 'BLAST' || name === 'FIN'; if (out !== box.out) { box.out = out; bones[out ? 6 : 1].add(box); box.scale.setScalar(.86); box.position.set(out ? .02 : -.27, out ? -.40 : .15, 0); box.rotation.set(0, out ? 0 : Math.PI / 2, out ? 0 : .12); } }
       face += (way - face) * (1 - Math.exp(-dt * 24)); g.rotation.y = (1 - face) / 2 * Math.PI - (name === 'ROLL' && v > .5 ? Math.atan2(vz, Math.abs(vx)) : .58) * face - turn * way;
-      tilt.rotation.z = flip ? -flip : 0; tilt.position.y = flip ? mid * (1 - Math.cos(flip)) : 0; if (flip) tilt.position.x = -mid * Math.sin(flip); else tilt.position.x = 0;
-      squash *= Math.exp(-dt * 13); const q = squash * .16; g.scale.set(size * (1 + q), size * (1 - q), size * (1 + q)); if ((glowT -= dt) <= 0) flash *= Math.exp(-dt * 13); U.uFlashA.value = glowT > 0 ? 1 : flash * .75; if (flash < .03) U.uFlash.value.set(0xffffff); light(mat, way);
-      if (skin) { if ((blink -= dt) < -.11) blink = 1.6 + Math.random() * 3; skin.uniforms.uFrame.value = name === 'DAZED' ? LOOK.DAZED : act >= A.HURT && act <= A.HELD ? LOOK.HURT : act && (M[act].hits || name === 'THROW' || name === 'PILE' || name === 'BLAST') ? LOOK.ATTACK : blink < 0 ? LOOK.BLINK : LOOK.CALM; }
+      tilt.rotation.z = flip ? -flip : 0; mid *= size / fit; tilt.position.y = flip ? mid * (1 - Math.cos(flip)) : 0; if (flip) tilt.position.x = -mid * Math.sin(flip); else tilt.position.x = 0;
+      squash *= Math.exp(-dt * 13); const q = squash * .16; g.scale.set(fit * (1 + q), fit * (1 - q), fit * (1 + q)); if ((glowT -= dt) <= 0) flash *= Math.exp(-dt * 13); U.uFlashA.value = glowT > 0 ? 1 : flash * .75; if (flash < .03) U.uFlash.value.set(0xffffff); light(mat, way);
+      { if ((blink -= dt) < -.11) blink = 1.6 + Math.random() * 3; skin.uniforms.uFrame.value = name === 'DAZED' ? LOOK.DAZED : act >= A.HURT && act <= A.HELD ? LOOK.HURT : act && (M[act].hits || name === 'THROW' || name === 'PILE' || name === 'BLAST') ? LOOK.ATTACK : blink < 0 ? LOOK.BLINK : LOOK.CALM; }
       // hair and headband tails hang down, trail behind and fly out in a spin
       const pitch = B[0].rotation.z + B[1].rotation.z + B[2].rotation.z, spin = Math.min(1.3, Math.abs(turn - lastTurn) / Math.max(dt, .004) * .05); lastTurn = turn; const hang = clamp(-vx * way * .11 - pitch * .75 - spin + Math.sin(t * 2.3) * .05, -1.7, .7), step = Math.min(dt, .033); tailV += ((hang - tail) * 130 - tailV * 13) * step; tail += tailV * step; B[12].rotation.z = clamp(tail, -1.9, .8);
     },

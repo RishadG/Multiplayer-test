@@ -5,7 +5,7 @@ One-stage demo: eight areas from Corner Street to the Bus Depot, six enemy types
 ## Files
 
 - `rules.js`: everything that decides the game. `T` holds the tuning numbers, `FIGHTERS` the four characters and what they learn at levels 2 to 6, `MOBS` the enemies, `AREAS` the waves, `LAYOUT` the crates, `MOVES` the timing, reach and damage of every attack.
-- `cel.js`: the cel shader, line art, drawn faces and the tools that shape bodies. `people.js`: what each person looks like. `fighters.js`: how they move, plus props. `street.js`: the stage. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
+- `cel.js`: the cel shader, line art and drawn faces. `models/`: the sculpted people, one file each. `people.js`: loads them. `fighters.js`: how they move, plus props. `street.js`: the stage. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
 
 ## Where the ideas come from
 
@@ -38,9 +38,23 @@ Changed on purpose: teammates share 70% of the XP so nobody falls behind, there 
 ## The cel-shaded look
 
 - **Shadows, rim light, hair shine:** the fragment shader in `cel.js`. `shade` holds the shadow colours for skin, hair and cloth; the number after `nl -` moves the shadow edge.
-- **Line art:** each model is drawn twice, the second time slightly fattened and dark. `line(.0155)` in `fighters.js` sets the thickness.
-- **A person** is one entry in `CAST` in `people.js`: colours, proportions (`chest`, `waist`, `muscle`, `sh` for shoulders), clothes (`sleeve`, `pants`, `hem`), `face`, then `hair` and `wear` for everything extra. Shapes are `loft` (limbs and clothes), `lock` (a pointed lock of hair), `shell` (anything worn on the head) and `blob`.
-- **Faces** are five drawings: calm, blink, attack, hurt and dazed. `drawFace` draws them from the options in `face`.
+- **Line art:** each model is drawn twice, the second time slightly fattened and dark. `line(.011)` in `fighters.js` sets the thickness.
+- **A person** is a file in `models/`, sculpted by a script. See the next section.
+- **Faces** are five drawings: calm, blink, attack, hurt and dazed. `drawFace` draws them from the options each character's function returns (`iris`, `brow`, `mean`, `smile` and so on).
+
+## The models
+
+The people are made by Python scripts in `tools/models`, not drawn by hand, so any detail can be changed and rebuilt.
+
+- `cast.py`: one function per character. Colours, build, clothes, hair and accessories are all here, so this is usually the only file to edit.
+- `body.py`: blends an anatomical body from MakeHuman's base mesh (male or female, muscle, weight), sets proportions and closes the fists.
+- `wear.py`: clothes. Each one is the body's surface moved outwards, cut at the hems, with creases drawn by `mark`.
+- `sculpt.py`: heads, hair and shoes. `forge.py`: the shared tools, bone weights and hiding what clothes cover.
+- `export.py`: writes `games/last-bus/models/`. `python3 export.py p0` rebuilds Jo, with no name it rebuilds everyone (about 4 minutes).
+
+To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.com/makehumancommunity/makehuman, and set `MAKEHUMAN` to its `makehuman/data` folder. That data (mesh, shapes, skeleton) is CC0, so the finished models are free to use.
+
+Fighters are 15,000 to 17,000 triangles and enemies 10,000 to 13,000. `forge.Q` in `export.py` scales everyone: lower it if phones struggle.
 
 ## How a punch feels
 
@@ -52,7 +66,7 @@ Changed on purpose: teammates share 70% of the XP so nobody falls behind, there 
 ## Adding to it
 
 - **New area:** add `{ x, waves }` to `AREAS`, at least 11 m after the last one, and build the street there in `street.js`.
-- **New enemy:** add it to `MOB` and `MOBS`, a look `m7` in `CAST` in `people.js`, its size in `SCALE` in `fighters.js`, attacks in `MOVES`, and when to use them in `think`.
+- **New enemy:** add it to `MOB` and `MOBS`, a function in `tools/models/cast.py` with its name in `WHO` in `export.py`, `'m7'` in `KINDS` in `people.js`, its size in `SCALE` in `fighters.js`, attacks in `MOVES`, and when to use them in `think`.
 - Raise `version` in `index.html` after changing `sync` or the rules.
 
 Fonts: Dela Gothic One and Barlow Condensed, both under the SIL Open Font License.
