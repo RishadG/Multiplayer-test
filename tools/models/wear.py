@@ -13,7 +13,7 @@ class Wear:
     noarms=property(lambda s:(np.maximum(s.b.gw['aR'],s.b.gw['aL'])-.4)*.25)
     def scoop(s,r=.085,x=.0,y=None):
         '''a round neck hole seen from above; negative outside it'''
-        k=r-np.sqrt(((s.g.X-s.nb[0]-x)/1.12)**2+(s.g.Z/1.2)**2); return np.maximum(np.where(s.g.Y>s.nb[1]-.16,k,-.1),s.nb[1]+.055-9*0-s.g.Y if 0 else -9)
+        k=r-np.sqrt(((s.g.X-s.nb[0]-x)/1.12)**2+(s.g.Z/1.2)**2); back=ss(.02,-.05,s.g.X-s.nb[0]); return np.where(s.g.Y>s.nb[1]-.16,k,-.1)*(1-back)+back*np.minimum(k,s.g.Y-s.nb[1]-.005)
     def vee(s,y,k): return np.where(s.g.X>s.nb[0]-.01,(s.g.Y-y)*k-np.abs(s.g.Z),-9)*(1/np.sqrt(1+k*k))
     def neckcut(s,drop=.03,tilt=.55,x=0): return s.g.plane((s.nb[0]+x,s.nb[1]+.045-drop,0),(tilt,1,0))
     def ring(s,y,amp,w): return amp*np.exp(-((s.g.Y-y)/w)**2)

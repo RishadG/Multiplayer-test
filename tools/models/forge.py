@@ -141,8 +141,10 @@ class Model:
     def tidy(s,skinN=4200,margin=.004):
         """drop skin and lower layers that the clothes hide"""
         g=s.b.g; b=s.b; V,F=b.V,b.F; hid=np.zeros(len(V),bool); u=np.unique(F)
-        for f in s.cover: hid[u]|=g.at(f,V[u])<-margin*.5
-        F=F[hid[F].sum(1)<2]; 
+        for f in s.cover: hid[u]|=g.at(f,V[u])<-margin
+        deep=np.zeros(len(F),bool); mid=V[F].mean(1)
+        for q in s.cover: deep|=g.at(q,mid)<-.012
+        F=F[~(hid[F].all(1)|(deep&(hid[F].sum(1)>1)))]; 
         if len(F):
             v,f,w=compact(V,F,b.W); N=vnormals(v,f); sv,sf=simplify(v,f,skinN*Q[0]); from scipy.spatial import cKDTree as T; k=T(v).query(sv,3)[1]; w2=b.weights(sv,sf,2); s.put(sv,sf,s.skin,norm(N[k].mean(1)),W=w2,mat=SKIN,name='skin')
             if hasattr(s,'handcol'):           # gloves are the hands in another colour
