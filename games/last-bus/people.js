@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { drawFace } from './cel.js';
 
-export const KINDS = ['p0', 'p1', 'p2', 'p3', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'];
+export const KINDS = ['p0', 'p1', 'p2', 'p3', 'm0', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'];
 // Bones: hips, chest, head, right upper and lower arm, left arm, right thigh and shin, left leg, right hand (for props), hair or headband tail, right foot, left foot
 export const PARENT = [-1, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9, 4, 2, 8, 10];
 const HIPS = 0, RU = 3, RF = 4, RT = 7, RS = 8, RFT = 13;

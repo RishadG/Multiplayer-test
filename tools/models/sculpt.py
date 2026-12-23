@@ -36,7 +36,7 @@ class Head:
         g=s.g; f=s.f; U,Vv=np.meshgrid(np.linspace(-1,1,nu+1),np.linspace(0,1,nv+1)); az=U.ravel()*a; y=y0+(y1-y0)*Vv.ravel(); D=np.stack([np.cos(az),0*az,np.sin(az)],1); O=np.stack([0*az+.0,y,0*az],1); lo=np.zeros(len(az)); hi=np.full(len(az),.21)
         for i in range(60):               # walk inwards from outside until we meet the skin
             v=g.at(f,O+D*hi[:,None]); hi=np.where(v>0,hi-np.maximum(v*.8,.0004),hi)
-        P=O+D*(hi+.0012)[:,None]; N=g.normal(g.blur(f,.024),P); idx=[]
+        P=O+D*(hi+.0012+.0055*np.exp(-((y-.058)/.022)**2-(hi*np.sin(az)/.034)**2))[:,None]; N=g.normal(g.blur(f,.024),P); idx=[]
         for j in range(nv):
             for i in range(nu): q=j*(nu+1)+i; idx+=[(q,q+nu+1,q+1),(q+1,q+nu+1,q+nu+2)]
         F=A(idx); c=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); 

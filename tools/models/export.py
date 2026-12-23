@@ -1,7 +1,7 @@
 """Build a character and write it as a small file the game can read. python3 export.py [names] ; no names builds everyone."""
 import sys, json, struct, os, time, forge, cast; from forge import *
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../games/last-bus/models/'); os.makedirs(OUT,exist_ok=True)
-WHO=dict(p0='jo',p1='moose',p2='kiko',p3='vee',m0='skiver',m1='skid',m2='pitch',m3='lash',m4='hopper',m5='bouncer',m6='conductor')
+WHO=dict(p0='jo',p1='moose',p2='kiko',p3='vee',m0='skiver',m1='skid',m2='pitch',m3='lash',m4='hopper',m5='bouncer',m6='conductor',m7='pins',m8='stilts',m9='ringmaster')
 def quat(R):
     from scipy.spatial.transform import Rotation as r; return r.from_matrix(R).as_quat().round(6).tolist()
 def save(kind):

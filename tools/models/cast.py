@@ -271,3 +271,75 @@ def conductor():
     G4=Grid((.05,.10,-.19),(.32,.30,.19),.006); rr=np.sqrt((G4.X+.016)**2+(G4.Z*1.05)**2); vis=smax(np.sqrt((G4.X-.055)**2*.62+G4.Z**2)-.150,-(rr-.150),.004); vis=smax(vis,np.abs(G4.Y-(.236-(rr-.16)*.62-G4.Z**2*1.2))-.008,.004); h.put(vis,K,300,g=G4,mat=SHINY)
     V,F=lathe([(-.008,0,0,.020,.026),(.0,0,0,.024,.032),(.008,0,0,.016,.022)],10); m.put(h.out(V@rotm(z=-np.pi/2).T+[.160,.288,0]),F,Y,bone=HEAD,mat=SHINY,name='hat')
     return m,dict(iris=0x3a5a9a,brow=0x9698ac,browW=22,mean=.52,noMouth=1,eh=18,ew=24,lid=.15)
+def pins():
+    """a juggler from the closed funfair"""
+    b=Body('male',.50,.36,1.76,race=(.7,.1,.2),head=.33,hand=1.24,foot=1.12,leg=1.06); m=Model(b); m.skin=S=0xfbe3cf; w=Wear(m); g=b.g; T,P,W,L,Y,H,K=0x22b8c9,0xf0467e,0xfff6e6,0x5a2f8f,0xffcf3a,0xff7a1f,0x1d1a30; hy=w.hipY; sy=b.J['upperarm01.R'][1]; cy=w.crY
+    h=Head(m,S,male=.5,jaw=.2,nose=.7,lips=.8,wide=1.0); b.at[TAIL]=h.out([(-.12,.25,0)])[0]; G=h.g
+    # a two-tone top: turquoise on one side, pink on the other, with diamonds down the front
+    tp=w.top(T,off=.018,hem=hy-.03,sleeve=b.La-.02,neck=(.015,.35),r=.012,n=1900,folds=.6,puff=.008); w.patch(tp,P,g.Z,.0045,n=1300,ink=.5); w.belt(tp,Y,hy-.012,.016,up=.009,n=300); w.cuffs(tp,W,b.La-.036,.020,.012,n=320)
+    for i,y in enumerate((hy+.10,hy+.22,hy+.34)): w.patch(tp,Y,np.maximum(np.abs(g.Z)*1.5+np.abs(g.Y-y)-.052,-g.X),.0085,n=110,ink=.7)
+    creases(w,tp,T,.009,1)
+    # ruff
+    c=w.nb+A([.0,.028,0]); a=np.arctan2(g.Z,g.X-c[0]); R=np.sqrt((g.X-c[0])**2+(g.Z/1.05)**2); ru=np.maximum(np.abs(g.Y-c[1]-.016*np.sin(a*9)+.12*(R-.10))-.017,R-(.165+.010*np.cos(a*9))); m.field(ru.astype(np.float32),W,620,cover=False,only=lambda V,Q:onto(V,CHEST))
+    pt=w.pants(L,off=.026,waist=hy+.02,hem=w.ankY+.10,wide=.026,flare=-.024,r=.014,n=1500,folds=.8,stack=.006); w.legstripe(pt,Y,w=.016,n=340); w.legcuffs(pt,Y,w.ankY+.115,.012,n=240); jeans(w,pt,L,.012,x=.11,z=.10)
+    m.field(smax(b.smooth(0)-.006,np.maximum(np.abs(g.Y-(w.ankY+.10))-.06,w.noarms),.004),W,300,ink=.8)
+    shoe(m,col=P,sole=W,toe=Y,lace=W,top=.115,size=1.12,wide=1.08)
+    # hair in two orange clouds, a small bowler hat and a red nose
+    h.shell(H,h.line(.250,.165,.085),.010,360); L_=[]; rnd=np.random.RandomState(7)
+    for z in (1,-1):
+        for a0,e,r,o in ((1.35,.12,.060,.034),(1.75,.30,.066,.040),(2.15,.05,.066,.040),(1.55,-.18,.050,.030),(2.55,.25,.062,.036),(2.45,-.22,.054,.032),(1.25,.40,.046,.022)): L_.append((*h.on(a0*z,e,o),r*rnd.uniform(.94,1.08)))
+    h.balls(L_,H,round=.25); h.balls([(.166,.106,0,.021)],0xe8303a,mat=SHINY,round=0)
+    V,F=lathe([(.292,.012,.02,.150,.140),(.286,.012,.02,.152,.142),(.300,.012,.02,.112,.104),(.318,.012,.02,.100,.092),(.375,.012,.02,.094,.086),(.404,.012,.02,.070,.064),(.414,.012,.02,.03,.028)],16); m.put(h.out(V@rotm(x=.16).T),F,K,bone=HEAD,name='hat'); V,F=lathe([(.312,.012,.02,.105,.097),(.334,.012,.02,.102,.094)],16); m.put(h.out(V@rotm(x=.16).T),F,Y,bone=HEAD,name='hat',ink=.6)
+    return m,dict(iris=0x2f8f5a,brow=0xc94f0c,browW=9,mean=.42,mw=26,smile=1.2,eh=23,ew=25,lips=0xd83a4a,star=1)
+def stilts():
+    """long trousers hide the stilts, so he is all leg"""
+    b=Body('male',.62,.30,2.66,race=(.6,.2,.2),head=.33,hand=1.24,foot=.95,leg=2.15,arm=1.06); m=Model(b); m.skin=S=0xe2a878; w=Wear(m); g=b.g; W,R,G,K,Y,H=0xfff3df,0xd8322a,0x1f9a5b,0x1d1a30,0xffcf3a,0x3a2015; hy=w.hipY; sy=b.J['upperarm01.R'][1]; cy=w.crY; ky=w.kneeY; J=b.J['lowerleg01.R']
+    h=Head(m,S,male=.8,jaw=.45,nose=1.7,nosew=.9,wide=.93); b.at[TAIL]=h.out([(-.12,.25,0)])[0]; G_=h.g
+    tp=w.top(W,off=.010,hem=hy+.03,sleeve=b.La*.52,neck=(.012,.35),r=.008,n=1500,folds=.6)
+    for y in np.arange(hy+.10,sy+.02,.075): w.belt(tp,R,y,.015,up=.0028,n=200,ink=.2)
+    w.cuffs(tp,R,b.La*.52-.014,.012,.004,n=220); creases(w,tp,W,.008); w.collar(W,h=.036,r=.070,open=.012,n=260)
+    for z in (1,-1): V,F,N=strand([(.105,w.nb[1]-.028,.004*z),(.112,w.nb[1]-.020,.040*z),(.104,w.nb[1]-.022,.074*z)],.026,.012,(0,w.nb[1]-.03,0),nu=6,nv=5,root=.3,peak=.6,tip=.5); m.put(V,F,K,N,bone=CHEST,name='bow')
+    pt=w.pants(G,off=.016,waist=hy+.06,hem=.115,flare=.026,wide=.008,r=.012,n=2300,folds=.5)
+    w.legstripe(pt,W,w=.020,y0=.15,y1=cy-.01,n=420)
+    w.belt(pt,K,hy+.045,.018,up=.006,n=260); w.legcuffs(pt,Y,.135,.018,n=300)
+    base=smin(tp,pt,.02)
+    for z in (1,-1): w.patch(base,K,np.maximum(np.abs(g.Z-z*.080)-.013,hy+.05-g.Y),.008,n=260,ink=.8)
+    for p,r in (([(.09,cy+.02,.03),(.10,cy+.05,.07),(.08,cy+.08,.11)],.010),([(J[0]-.06,ky+.04,J[2]+.08),(J[0]+.05,ky+.09,J[2]+.06),(J[0]+.09,ky+.10,J[2]-.02)],.012),([(J[0]-.06,ky-.05,J[2]+.08),(J[0]+.03,ky-.09,J[2]+.08),(J[0]+.09,ky-.08,J[2])],.012),([(J[0]+.07,.18,J[2]),(J[0]+.07,.32,J[2]),(J[0]+.06,.52,J[2])],.012),([(J[0]-.08,.18,J[2]),(J[0]-.08,.34,J[2]),(J[0]-.07,.56,J[2])],.012)): w.mark(pt,G,p,r)
+    shoe(m,style='boot',col=0x7a4524,sole=0x3a2015,top=.10,size=.86)
+    h.shell(H,h.line(.240,.150,.080),.010,420); q=Hair(h,H)
+    for a in (1.5,2.0,2.6,3.12,-1.5,-2.0,-2.6): q.add([(a,.30,.004),(a,.02,.022),(a*1.01,-.28,.024)],.044,.018)
+    for z in (1,-1): q.add([(1.25*z,.10,.004),(1.18*z,-.18,.016),(1.10*z,-.44,.012)],.030,.014)
+    q.done()
+    for ys,col in (([(.262,.158,.146),(.270,.158,.146),(.340,.152,.140),(.350,.130,.120)],0xf2dfae),([(.272,.162,.150),(.300,.160,.148)],R)): V,F=lathe([(y,-.014,0,a,c) for y,a,c in ys],18); m.put(h.out(V),F,col,bone=HEAD,name='hat')
+    V,F=lathe([(.258,-.014,0,.215,.205),(.262,-.014,0,.225,.215),(.270,-.014,0,.225,.215),(.274,-.014,0,.215,.205)],20); m.put(h.out(V),F,0xf2dfae,bone=HEAD,name='hat')
+    return m,dict(iris=0x6a4a2a,brow=H,browW=12,mean=.48,mw=22,smile=1,eh=19,ew=24,lid=.1)
+def ringmaster():
+    b=Body('male',.72,.36,1.98,race=(1,0,0),head=.325,hand=1.26,foot=1.08,leg=1.10,wide=1.05,scale={'upperarm':(1.06,1)}); m=Model(b); m.skin=S=0xf2c39c; w=Wear(m); g=b.g; R,D,Y,W,K,V_,H=0xd3202c,0x8f1420,0xffc53d,0xfff6e6,0x17142a,0x5b2f9a,0x1c1526; hy=w.hipY; sy=b.J['upperarm01.R'][1]; cy=w.crY; ky=w.kneeY
+    h=Head(m,S,male=.95,jaw=.55,nose=1.6,nosew=.95,wide=.96,brow=.7,chin=.008); b.at[TAIL]=h.out([(-.12,.25,0)])[0]; G=h.g
+    # waistcoat and shirt front
+    vt=w.top(V_,off=.010,hem=hy+.0,sleeve=-.01,neck=('vee',w.nb[1]-.15,.45),r=.008,n=900,folds=0); w.top(W,off=.004,hem=hy+.12,sleeve=.0,neck=(.0,.3),r=.006,n=500,folds=0)
+    for y in (hy+.055,hy+.125,hy+.195): w.stud(vt,Y,(.3,y,.0),r=.013,both=0)
+    for z in (1,-1): V,F,N=strand([(.108,w.nb[1]-.034,.004*z),(.118,w.nb[1]-.022,.048*z),(.106,w.nb[1]-.028,.088*z)],.032,.014,(0,w.nb[1]-.03,0),nu=6,nv=5,root=.3,peak=.6,tip=.5); m.put(V,F,R,N,bone=CHEST,name='bow')
+    # tailcoat: cut away at the front, long behind
+    hem=cy-.30; ct=w.top(R,off=.024,hem=hem,sleeve=b.La-.035,neck=(.010,.28),r=.012,n=2600,folds=.5,skirt=(.150,.180,.060,-.015),open=(.42,-.50)); e=np.where(g.X>0,np.abs(np.abs(g.Z)-(.42-.50*np.clip(g.Y-hem,0,1)))-.010,9); w.patch(ct,Y,np.maximum(e,hem-g.Y),.005,n=420,ink=.4,only=w.coat)
+    w.belt(ct,Y,hem+.012,.010,up=.004,n=300,ink=.4); w.cuffs(ct,K,b.La-.066,.030,.006,n=280); w.cuffs(ct,Y,b.La-.100,.007,.007,n=200)
+    for z in (1,-1): w.patch(ct,K,np.maximum(np.maximum(np.abs(np.abs(g.Z)-(.050+.25*np.clip(g.Y-(sy-.20),0,1)))-.030,-.02-g.X),np.maximum(sy-.20-g.Y,g.Y-w.nb[1]-.02)),.006,n=200) if z>0 else None
+    w.collar(D,h=.050,r=.082,open=.050,n=300); q=9.
+    for d,z,*_ in SIDE: p=b.J['upperarm01.'+d]; q=np.minimum(q,g.egg((p[0],p[1]+.072,p[2]+.004*z),(.078,.028,.070),rotm(x=.35*z)))
+    m.field(q.astype(np.float32),Y,300,cover=False,mat=SHINY,only=lambda V,Q:b.weights(V)); creases(w,ct,R,.010,1)
+    for p,r in (([(-.17,hem+.03,.09),(-.17,hem+.14,.09),(-.14,cy+.05,.08)],.014),([(-.02,hem+.03,.24),(-.02,hem+.14,.23),(-.03,cy+.05,.20)],.013)): w.mark(ct,R,p,r)
+    pt=w.pants(W,off=.007,waist=hy+.02,hem=ky-.068,r=.006,n=1000,folds=.4); w.legstripe(pt,Y,w=.012,y1=cy,n=220); jeans(w,pt,W,.008,x=.09,z=.07)
+    # riding boots with gold tops
+    shoe(m,style='boot',col=K,sole=0x0e0c1c,top=.20,size=1.0); bf=w.pants(K,off=.016,waist=ky-.055,hem=.14,r=.010,n=700,folds=0,mat=SHINY); w.legcuffs(bf,Y,ky-.070,.016,n=260)
+    gl=9.
+    for d in 'RL': gl=np.minimum(gl,np.maximum(np.abs(b.arm[d]-(b.La-.008))-.022,(.5-b.gw['a'+d])*.3))
+    m.field(smax(b.smooth(.004)-.008,gl,.004),W,200,cover=False); m.handcol=W
+    # slick hair, curled moustache, pointed beard and the hat
+    h.shell(H,h.line(.250,.150,.075),.010,460); q=Hair(h,H)
+    for a in (1.55,2.05,2.6,3.12,-1.55,-2.05,-2.6): q.add([(a,.20,.004),(a,-.06,.024),(a*1.02,-.36,.030)],.044,.018)
+    for z in (1,-1): q.add([(1.22*z,.12,.004),(1.16*z,-.20,.014),(1.08*z,-.50,.010)],.024,.012)
+    q.done(); q=Hair(h,H)
+    for z in (1,-1): q.free([(.146,.084,.002*z),(.146,.076,.036*z),(.124,.082,.078*z),(.112,.118,.104*z),(.116,.140,.088*z)],.016,.013,mid=(.05,.09,0),root=.9,peak=.3,nv=8)
+    q.free([(.112,.036,0),(.122,.004,0),(.118,-.048,0)],.026,.020,mid=(0,.02,0),root=.9,peak=.2); q.done(round=0)
+    V,F=lathe([(.262,-.012,0,.225,.205),(.258,-.012,0,.228,.208),(.268,-.012,0,.228,.208),(.276,-.012,0,.165,.152),(.300,-.012,0,.152,.140),(.430,-.012,0,.150,.138),(.500,-.012,0,.168,.155),(.512,-.012,0,.164,.151),(.514,-.012,0,.05,.05)],20); tilt=rotm(x=-.10,z=-.05); m.put(h.out(V@tilt.T),F,K,bone=HEAD,name='hat',mat=SHINY); V,F=lathe([(.284,-.012,0,.164,.152),(.326,-.012,0,.156,.144)],20); m.put(h.out(V@tilt.T),F,R,bone=HEAD,name='hat',ink=.7)
+    return m,dict(iris=0xb02a3a,brow=H,browW=12,mean=.55,mw=22,smile=1.2,eh=20,ew=25,lid=.12)

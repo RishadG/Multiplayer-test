@@ -1,12 +1,12 @@
-// Bots play Last Bus Home without a browser: node tools/balance_last_bus.mjs [runs] [casual|good]
+// Bots play Last Bus Home without a browser: node tools/balance_last_bus.mjs [runs] [casual|good] [stage 1 or 2] [starting level]
 import * as R from '../games/last-bus/rules.js';
-const runs = +process.argv[2] || 20, skill = process.argv[3] || 'casual', S = skill === 'good' ? { react: .12, dodge: .75, idle: .05 } : { react: .3, dodge: .3, idle: .3 }, dt = 1 / 30, { A, M } = R;
+const runs = +process.argv[2] || 20, skill = process.argv[3] || 'casual', stage = (+process.argv[4] || 1) - 1, from = +process.argv[5] || 0, S = skill === 'good' ? { react: .12, dodge: .75, idle: .05 } : { react: .3, dodge: .3, idle: .3 }, dt = 1 / 30, { A, M } = R;
 function play(looks, seedStats) {
   const s = R.newState(), P = new Map(); s.others = [];
   looks.forEach((look, i) => { const p = { id: 'p' + i, slot: i, look, input: { x: 0, z: 0 } }; R.newPlayer(p, { ...s, others: [] }); P.set(p.id, p); });
   const acts = {}, by = {}, lv = []; let last = 0;
   let kos = 0; const emit = (k, d) => { if (k === 'ko') kos++; if (k === 'go') lv.push(Math.max(...[...P.values()].map(p => p.lvl)) + '@' + Math.round(s.time)); };
-  R.startRun(s, P, emit); let falls = 0, stuck = 0, lastArea = 0;
+  if (from) for (const p of P.values()) { p.lvl = from; p.xp = R.T.xp[from - 1]; } R.startRun(s, P, emit, stage, !!from); let falls = 0, stuck = 0, lastArea = 0;
   for (let t = 0; t < 60 * 25 / dt; t++) {
     for (const p of P.values()) {
       p.w = (p.w || 0) - dt;
@@ -19,7 +19,8 @@ function play(looks, seedStats) {
         else if (!m) go(1, 0);
         else {
           const dx = m.x - p.x, dz = m.z - p.z, danger = c.find(o => o.act > A.HELD && M[o.act].hits && o.at < .5 && Math.abs(o.x - p.x) < 3.5 && Math.abs(o.z - p.z) < .7), close = c.filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8).length;
-          if (danger && Math.random() < S.dodge) { go(-Math.sign(danger.x - p.x) * .3, p.z > 2.6 ? -1 : 1); if (Math.random() < .4) b('r'); p.w = .3; }
+          if (s.rigs.some(g => g.t <= 0 && Math.abs(g.x - p.x) < 2.4 && (g.x - p.x) * g.vx < 0 && Math.abs(g.z - p.z) < R.RIG[g.kind].hz) && Math.random() < S.dodge) { if (s.rigs[0].kind > 1) go(0, p.z > 2.6 ? -1 : 1); b('r'); p.w = .3; }
+          else if (danger && Math.random() < S.dodge) { go(-Math.sign(danger.x - p.x) * .3, p.z > 2.6 ? -1 : 1); if (Math.random() < .4) b('r'); p.w = .3; }
           else if (p.act === A.HOLD) b(Math.random() < .5 ? 'a' : R.has(p, 'pile') ? 'j' : 'h');
           else if (close >= 2 && p.sp > 35 || (R.FIGHTERS[p.look].sp === 'BLAST' && p.sp > 60 && Math.abs(dz) < .7)) { p.input = { x: Math.sign(dx), z: 0 }; b('s'); }
           else if (Math.abs(dx) < 1.1 && Math.abs(dz) < .5) { p.input = { x: Math.sign(dx) * .5, z: 0 }; if (!(p.stepT > 0)) p.plan = Math.floor(Math.random() * 6); b((p.stepT > 0 ? p.step : 0) >= p.plan ? 'h' : Math.random() < .08 ? 'j' : 'a'); p.w = Math.max(.12, S.react * .6); p.input = { x: 0, z: 0 }; }

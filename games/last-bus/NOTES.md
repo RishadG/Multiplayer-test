@@ -1,11 +1,16 @@
 # Last Bus Home
 
-One-stage demo: eight areas from Corner Street to the Bus Depot, six enemy types and a boss.
+Two stages, nine enemy types and two bosses.
+
+1. **The Last Stop:** eight areas from Corner Street to the Bus Depot, and the Conductor.
+2. **The Night Route:** the roof of the runaway bus, then a closed funfair (gates, dodgems, gallopers, ghost train, helter-skelter), and the Ringmaster in the big top.
+
+Levels carry over from stage 1. The lobby can also start at stage 2, where everyone begins at `T.startLevel`.
 
 ## Files
 
-- `rules.js`: everything that decides the game. `T` holds the tuning numbers, `FIGHTERS` the four characters and what they learn at levels 2 to 6, `MOBS` the enemies, `AREAS` the waves, `LAYOUT` the crates, `MOVES` the timing, reach and damage of every attack.
-- `cel.js`: the cel shader, line art and drawn faces. `models/`: the sculpted people, one file each. `people.js`: loads them. `fighters.js`: how they move, plus props. `street.js`: the stage. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
+- `rules.js`: everything that decides the game. `T` holds the tuning numbers, `FIGHTERS` the four characters and what they learn at levels 2 to 6, `MOBS` the enemies, `STAGES` the areas, waves and crates, `RIG` the moving hazards, `MOVES` the timing, reach and damage of every attack.
+- `cel.js`: the cel shader, line art and drawn faces. `models/`: the sculpted people, one file each. `people.js`: loads them. `fighters.js`: how they move, plus props. `street.js`: stage 1 and the shared building tools. `funfair.js`: stage 2. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
 
 ## Where the ideas come from
 
@@ -20,6 +25,16 @@ One-stage demo: eight areas from Corner Street to the Bus Depot, six enemy types
 | Special without meter costs health you can win back | Streets of Rage 4 | Pale part of the health bar |
 
 Changed on purpose: teammates share 70% of the XP so nobody falls behind, there are no purchases, and every fighter has a special from the start.
+
+## Stage 2
+
+- **Ring-outs:** on the roof, an enemy launched past either end is gone, for double XP (`roof` on the area, `off` in `body`). Players can't fall.
+- **Hazards** (`RIG`): the low bridge (roll under it), dodgems and the ghost train. Each marks its lane in red first, and hits enemies for `T.rigFoe` too.
+- **Fireworks crates** launch every enemy nearby. The **high striker** drops a mallet.
+- **Pins** lobs juggling pins at marked spots. **Stilts** ignores light hits until his poise breaks, then topples onto others (`topple`). Low moves such as Rasteira topple him at once.
+- **The Ringmaster:** long whip, vanishes and reappears behind you, drops stage weights below 62% health, sends dodgems below 34%.
+- **Levels 7 and 8** each teach a new ability.
+- `node tools/balance_last_bus.mjs 10 casual 2 6` plays stage 2 with bots starting at level 6.
 
 ## Fighting styles
 
@@ -54,7 +69,7 @@ The people are made by Python scripts in `tools/models`, not drawn by hand, so a
 
 To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.com/makehumancommunity/makehuman, and set `MAKEHUMAN` to its `makehuman/data` folder. That data (mesh, shapes, skeleton) is CC0, so the finished models are free to use.
 
-Fighters are 15,000 to 17,000 triangles and enemies 10,000 to 13,000. `forge.Q` in `export.py` scales everyone: lower it if phones struggle.
+`m7` Pins, `m8` Stilts and `m9` the Ringmaster were made the same way. Fighters are 15,000 to 17,000 triangles and enemies 10,000 to 13,000. `forge.Q` in `export.py` scales everyone: lower it if phones struggle.
 
 ## How a punch feels
 
@@ -65,7 +80,8 @@ Fighters are 15,000 to 17,000 triangles and enemies 10,000 to 13,000. `forge.Q` 
 
 ## Adding to it
 
-- **New area:** add `{ x, waves }` to `AREAS`, at least 11 m after the last one, and build the street there in `street.js`.
+- **New area:** add `{ x, waves }` to a stage in `STAGES`, at least 11 m after the last one, and build the scenery there. `rig` adds a hazard, `z` narrows the ground, `roof` opens the ends, `from` cuts to a new place.
+- **New stage:** add it to `STAGES`, its titles to `AREAS` and boss lines to `LINES` in `index.html`, its scenery beside `funfair.js`, and choose it in `setStage`.
 - **New enemy:** add it to `MOB` and `MOBS`, a function in `tools/models/cast.py` with its name in `WHO` in `export.py`, `'m7'` in `KINDS` in `people.js`, its size in `SCALE` in `fighters.js`, attacks in `MOVES`, and when to use them in `think`.
 - Raise `version` in `index.html` after changing `sync` or the rules.
 
