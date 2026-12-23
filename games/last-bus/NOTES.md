@@ -87,6 +87,8 @@ To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.co
 - **Weight of a blow:** `PACE` in `rules.js` sets three numbers per move: extra build-up, how long the finished pose is held, and how long both fighters freeze when it lands. Raise them for heavier, lower them for snappier. Everything else (poses, trails, sounds, damage) follows these.
 - **Four beats:** `WIND` in `fighters.js` holds the build-up poses; `phased` turns each attack into load, snap (3 frames), hold, recover. Fighters facing left are mirrored, so a pose only has to look right facing right.
 - **Hit stop:** `s` on each move freezes both fighters. Nobody can hurt you while your own blow freezes you.
+- **Stuns:** bosses are never stunned by a hit, only for a second when the Conductor charges into the edge of the screen. `poise`, `guard` and `firm` in `MOBS` decide how much a big enemy shrugs off, how long before he can be stunned again, and how much of each second hits may freeze him.
+- **Difficulty:** `MODES` in `rules.js` (damage dealt, enemy health, damage taken). `node tools/balance_last_bus.mjs 12 good 1 0 hard` plays it. Aim: casual bots always clear Easy and mostly clear Medium; Hard beats them, but `good` bots clear it on the first try about 9 times in 10.
 - **Breaking off attacks:** jump and roll cut a build-up short; jump, roll and special come out as soon as the last blow has landed (`out` in `plan`, `rules.js`). Any other press waits for its turn and rings its button in yellow.
 - **Touch:** in `index.html`, a touch within `REACH` pixels of a button presses the closest one, and sliding onto another button presses that.
 - **Health bars:** `gauge` in `index.html`. Lost health stays white for 0.4 s after the last hit, then drains.

@@ -22,7 +22,7 @@ canvas{display:block}
 #sel{display:flex;gap:16px;align-items:flex-end}#sel canvas{width:190px;height:240px;flex:none;border-radius:14px;background:radial-gradient(ellipse 46% 9% at 50% 89%,#0e1024 60%,transparent 62%),linear-gradient(#3b4282,#2b3064)}
 #sel .info{flex:1;min-width:0}#who{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
 .pk #who button{height:auto;aspect-ratio:1;padding:0;border:3px solid transparent;border-radius:10px;background:#3b4282;overflow:hidden}.pk #who button[aria-checked=true]{border-color:#ffb000;background:#5660b4}#who img{display:block;width:100%}
-#sel .last{display:flex;justify-content:space-between;align-items:center;gap:8px}#stg{display:flex;gap:6px;align-items:center;color:var(--pk-muted);font-size:16px;white-space:nowrap}.pk #stg button{width:42px;height:40px;min-width:0;padding:0;margin:0;border:3px solid transparent;border-radius:10px;background:#3b4282;color:#fff;font:800 19px/1 'LB Text',sans-serif}.pk #stg button[aria-checked=true]{border-color:#ffb000;background:#5660b4}
+#opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}#dif{display:flex;gap:4px;flex:1;max-width:300px}#dif,#stg{font-size:16px}#stg{display:flex;gap:6px;align-items:center;color:var(--pk-muted);font-size:16px;white-space:nowrap}.pk #dif button{flex:1 1 0;font-size:17px!important}.pk #stg button,.pk #dif button{width:42px;height:40px;min-width:0;padding:0;margin:0;border:3px solid transparent;border-radius:10px;background:#3b4282;color:#fff;font:800 19px/1 'LB Text',sans-serif}.pk #stg button[aria-checked=true],.pk #dif button[aria-checked=true]{border-color:#ffb000;background:#5660b4}
 #sel h2{margin:0;font-size:26px;line-height:1.1;font-weight:800}#sel h2 small{font-size:17px;font-weight:600;color:var(--pk-muted);margin-left:4px}#sel p{margin:2px 0 6px;font-size:17px;line-height:1.2}
 #sel dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin:0 0 6px;font-size:16px;line-height:1}#sel dt,#sel dd{margin:0}#sel dd{height:9px;border-radius:5px;background:var(--ink)}#sel dd i{display:block;height:100%;border-radius:5px;background:#ffb000}.spx{font-size:17px;line-height:1.2}.spx b{color:#ffb000}
 #hud{position:fixed;z-index:8;top:calc(8px + var(--st));left:calc(max(10px,var(--sl)) + 196px);right:calc(max(10px,var(--sr)) + 108px);display:flex;gap:6px;justify-content:center;align-items:flex-start;pointer-events:none}
@@ -91,13 +91,13 @@ let picker, seen = null, learning = false;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 8, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 9, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
   lobby(el) { picker = makePicker(el);
     const solo = document.querySelector('[data-solo]'), row = document.createElement('div'), b = document.createElement('button'); row.className = 'two'; solo.before(row); b.type = 'button'; b.id = 'tut'; b.textContent = 'Tutorial'; row.append(b, solo); b.onclick = () => { learning = true; solo.click(); };
   }, look: () => picker.value,
   sync: {
-    world: { phase: 'u8', stage: 'u8', area: 'u8', wave: 'u8', fight: 'bool', cam: 'f32', tickets: 'u8', time: 'f32', tries: 'u8' },
+    world: { phase: 'u8', stage: 'u8', diff: 'u8', area: 'u8', wave: 'u8', fight: 'bool', cam: 'f32', tickets: 'u8', time: 'f32', tries: 'u8' },
     player: { lvl: 'u8', xp: 'u16', hp: 'u16', max: 'u16', back: 'u8', sp: 'u8', act: 'u8', t8: 'u8', hf: 'bool', y: 'pos', hx: 'pos', hz: 'pos', wpn: 'u8', ice: 'bool', safe: 'bool', runs: 'bool', kos: 'u16', best: 'u16', dealt: 'u16', chain: 'u16', step: 'u8', stepT: 'f32', jumps: 'u8' },
     lists: {
       mobs: { id: 'u16', kind: 'u8', x: 'pos', z: 'pos', y: 'pos', act: 'u8', t8: 'u8', hf: 'bool', pct: 'unit', wpn: 'u8', ice: 'bool', safe: 'bool' },
@@ -115,7 +115,7 @@ const game = createGame({
   },
   move(p, input, dt, api) { R.move(p, input, dt, api.state, !api.isHost); },
   events: { fx: d => effect(d.k, d.d) },
-  start(api) { picker.stop(); initScene(); for (const id of ['hud', 'bA', 'bH', 'bJ', 'bS', 'mute']) $(id).hidden = false; if (api.solo) api.act('start', learning ? { tutorial: true } : { stage: picker.stage }); },
+  start(api) { picker.stop(); initScene(); for (const id of ['hud', 'bA', 'bH', 'bJ', 'bS', 'mute']) $(id).hidden = false; if (api.isHost) api.state.diff = picker.diff; if (api.solo) api.act('start', learning ? { tutorial: true } : { stage: picker.stage }); },
   playerLeft(p, api) { if (api.isHost) R.leave(p, api.state); const v = crew.get(p.id); if (v) { dropPerson(v); crew.delete(p.id); } hudKey = ''; },
   frame(dt, api) { draw(dt, api); hud(api); },
 });
@@ -207,6 +207,7 @@ function pose(v, e, dt, me) {       // shared by players and enemies: works out 
   const f = 1 - Math.exp(-dt * 10); v.vx += ((v.x - v.px) / Math.max(dt, .001) - v.vx) * f; v.vz += ((v.z - v.pz) / Math.max(dt, .001) - v.vz) * f; v.px = v.x; v.pz = v.z;
   v.root.position.set(v.x, v.y, v.z); v.iceT = e.ice ? (v.iceT || 0) + dt : 0;
   if (e.ice) { const hurt = act >= A.HURT && act <= A.HELD, n = (hurt ? .15 : .025) * Math.exp(-v.iceT * 7) + (hurt ? .02 : 0), q = Math.sin(v.iceT * 95 + 1.2) * n; v.root.position.x += q; if (v.y > .3) v.root.position.y += q * .7; }      // the one who was hit judders hard, dying away; the one who hit only trembles
+  else if (v.jud > 0) { v.jud -= dt; v.root.position.x += Math.sin(v.jud * 85) * .3 * v.jud; }      // someone too big to stop still shudders
   v.trails?.update(dt, act, v.at); v.blob.position.x = v.x; v.blob.position.z = v.z; v.blob.visible = v.y > -.05; const b = Math.max(.4, 1 - v.y * .18); v.blob.scale.set(.46 * v.m.size * b, 1, .28 * v.m.size * b);
   if (v.swish && v.at >= v.swish.t) { const [size, h, x, tilt, turn, color, round] = v.swish.s; v.swish = null; if (round) fx.swoosh(v, -v.way, { size: size * v.m.size, y: h * v.m.size, x, tilt, roll: turn, color, life: .26 }); fx.swoosh(v, v.way, { size: size * v.m.size, y: h * v.m.size, x, tilt: -tilt, roll: turn, color }); }
 }
@@ -254,7 +255,7 @@ let areaT = 0, cutAt = 0;
 function effect(k, d) {
   if (!fx) return; const vOf = id => crew.get(id) || gang.get(id), mine = id => id === game.myId;
   switch (k) {
-    case 'hit': { const own = !d.by || mine(d.by), b = gang.get(d.id); fx.hit(d, own ? 1 : .4); play(d.h > 1 || d.dead ? 'big' : d.h ? 'mid' : 'hit'); if (b) { b.m.hit(d.h > 1 ? 2.1 : 1.2, d.h > 1 || d.dead ? .1 : .06); if (own || !(shown.foeT > 0)) { shown.foe = b; shown.foeT = 3; } } if (own && d.by) try { navigator.vibrate?.(d.h > 1 ? 45 : d.h ? 25 : 12); } catch {} } break;
+    case 'hit': { const own = !d.by || mine(d.by), b = gang.get(d.id); fx.hit(d, own ? 1 : .4); play(d.h > 1 || d.dead ? 'big' : d.h ? 'mid' : 'hit'); if (b) { if (d.a) b.jud = .24; b.m.hit(d.h > 1 ? 2.1 : 1.2, d.h > 1 || d.dead ? .1 : .06); if (own || !(shown.foeT > 0)) { shown.foe = b; shown.foeT = 3; } } if (own && d.by) try { navigator.vibrate?.(d.h > 1 ? 45 : d.h ? 25 : 12); } catch {} } break;
     case 'ouch': fx.ouch(d); play('ouch'); vOf(d.id)?.m.hit(1); if (mine(d.id)) { flashT = .3; try { navigator.vibrate?.(d.h ? 60 : 25); } catch {} } break;
     case 'swing': { const b = crew.get(d.id); if (d.a && b && !(b === crew.get(game.myId) && !game.isHost && b.lastAct === d.a && performance.now() - b.lastSwish < 450)) swish(d.a, b); else if (!d.a) play('swing'); } break;
     case 'roll': { const v = vOf(d.id); if (v) fx.dust(v.x, v.z, 3, 1); play('roll'); } break;
@@ -305,7 +306,8 @@ const twiceKey = () => touchy ? 'Tap Jump twice' : 'Tap Space twice, or Shift,',
   ['special', (s, p) => s.fight && p.sp >= R.cost(p) && s.mobs.filter(m => m.act !== A.DOWN && near(p, m, 1.9, 1.3)).length >= 2, () => 'Surrounded? <b>Special</b> can\'t be interrupted. You can save up three.'],
   ['flash', (s, p) => s.area >= 1 && s.fight && s.mobs.some(m => near(p, m, 5, 2)), () => `Enemies <b>flash red</b> before they strike. ${twiceKey()} to <b>roll</b> clear.`],
   ['bottle', (s, p) => s.shots.some(b => b.kind === 1), () => 'Punch bottles <b>out of the air</b>, or jump over them.'],
-  ['tough', (s, p) => s.mobs.some(m => m.kind === 5 && near(p, m, 4, 3)), () => 'Bouncers ignore light hits. Use <b>Heavy</b>, weapons and thrown enemies.'],
+  ['boss', (s, p) => s.mobs.some(m => (m.kind === 6 || m.kind === 9) && near(p, m, 5, 3)), () => 'Nothing stuns a boss. Hit him, then <b>roll</b> clear when he flashes red.'],
+  ['tough', (s, p) => s.mobs.some(m => m.kind === 5 && near(p, m, 4, 3)), () => 'Bouncers shrug off almost everything. Hit hard, and <b>roll</b> when they flash red.'],
 ], touchy = matchMedia('(pointer:coarse)').matches;
 const nameOf = { a: 'Punch', h: 'Heavy', j: 'Jump', s: 'Special' }, words = f => ({ f, ...Object.fromEntries(Object.entries(nameOf).map(([b, n]) => [b, `<b class="${b}">${n}</b>${touchy ? '' : ` (${BTN[b][1]})`}`])), roll: touchy ? 'Tap <b class="j">Jump</b> twice' : 'Press Space twice, or Shift,', walk: touchy ? 'Drag on the left side to walk' : 'Walk with WASD or the arrows' });
 let lesKey = '', spotM = null;
@@ -320,7 +322,7 @@ function hud(api) {
   const list = [...api.players.values()].filter(p => p.act !== undefined).sort((a, b) => (b === me) - (a === me) || a.slot - b.slot), key = list.map(p => p.id + p.look + p.name).join('|');
   if (key !== hudKey) { hudKey = key; cards.clear(); $('hud').innerHTML = ''; for (const p of list) { const m = p === me, c = document.createElement(m ? 'button' : 'div'); c.className = 'pc' + (m ? ' me' : ''); c.style.setProperty('--k', p.color); c.innerHTML = `<img alt="" src="${FACES[p.look] || FACES[0]}"><div><div class="n"><span>${esc(p.name)}</span><em></em></div><div class="b hp"><i class="l"></i><i class="w"></i><i class="v"></i></div><div class="b xp"><i></i></div></div>`; if (m) { c.setAttribute('aria-label', 'Your moves'); c.onclick = e => { book(true); e.currentTarget.blur(); }; } $('hud').append(c); cards.set(p.id, { c, lv: c.querySelector('em'), hp: c.querySelector('.hp'), l: c.querySelector('.l'), w: c.querySelector('.w'), v: c.querySelector('.v'), x: c.querySelector('.xp i') }); } const t = document.createElement('div'); t.id = 'tix'; $('hud').append(t); }
   for (const p of list) { const c = cards.get(p.id), T = R.T.xp; set(c.lv, p === me ? `Level ${p.lvl}` : `${p.lvl}`); { const n = Math.max(0, p.hp / p.max), g = c.g ||= gauge(n); if (runGauge(g, n, dt)) jolt(c.c); sx(c.v, g.v); sx(c.l, g.lost); sx(c.w, g.v + (p.back || 0) / p.max); c.hp.classList.toggle('chip', g.wait > .28); } c.hp.classList.toggle('low', p.hp < p.max * .3); sx(c.x, p.lvl >= R.MAX_LEVEL ? 1 : (p.xp - T[p.lvl - 1]) / (T[p.lvl] - T[p.lvl - 1])); c.c.classList.toggle('out', p.act === A.KO); }
-  set($('tix'), s.phase === R.PLAY ? `${s.tickets} ${s.tickets === 1 ? 'life' : 'lives'}` : ''); show('tix', s.phase === R.PLAY && !s.coach);
+  set($('tix'), s.phase === R.PLAY ? `${s.tickets} ${s.tickets === 1 ? 'life' : 'lives'}${s.diff === 1 ? '' : ' · ' + R.MODES[s.diff]?.name}` : ''); show('tix', s.phase === R.PLAY && !s.coach);
   lesson(s);
   // the enemy you hit last, or the boss
   const boss = s.mobs.find(m => R.MOBS[m.kind].boss), v = boss ? gang.get(boss.id) : shown.foe; shown.foeT -= dt; const m = boss || v?.last, on = m && !s.coach && (boss || shown.foeT > 0); show('foe', on);
@@ -339,13 +341,13 @@ function hud(api) {
   // music, banners and results
   if (s.phase === R.PLAY) music(s.area === R.STAGES[s.stage].areas.length - 1 && s.fight ? (s.stage ? 'ring' : 'boss') : !s.stage ? 'street' : s.area ? 'fair' : 'ride'); else if (s.phase !== R.WAIT) music(null);
   { const c = (performance.now() - cutAt) / 1000, on = cutAt && c < 1.8; show('cut', on); if (on) $('cut').style.opacity = (c < .45 ? c / .45 : c < 1.25 ? 1 : 1 - (c - 1.25) / .5).toFixed(2); }
-  if (s.phase === R.WAIT) api.banner({ title: api.isHost ? 'Waiting for friends' : 'Ready to go', text: api.isHost ? `${api.players.size} of 4 here. Share the code, or start on your own.${picker.stage ? ' Starting at stage 2.' : ''}` : 'The host starts the fight. Try your moves while you wait.', button: api.isHost ? 'Start' : '', onClick: () => api.act('start', { stage: picker.stage }) });
+  if (s.phase === R.WAIT) api.banner({ title: api.isHost ? 'Waiting for friends' : 'Ready to go', text: api.isHost ? `${api.players.size} of 4 here. Share the code, or start on your own.${picker.stage ? ' Starting at stage 2.' : ''} ${R.MODES[s.diff].name}: ${R.MODES[s.diff].about.toLowerCase()}.` : `The host starts the fight, on ${R.MODES[s.diff]?.name || 'Medium'}. Try your moves while you wait.`, button: api.isHost ? 'Start' : '', onClick: () => api.act('start', { stage: picker.stage }) });
   else if (s.phase === R.OVER) api.banner({ title: s.stage ? 'The show is over' : 'Missed the bus', text: api.isHost ? 'Everyone keeps their level.' : 'The host can carry on from here.', button: api.isHost ? 'Try again from here' : '', onClick: () => api.act('retry'), invite: false }); else api.banner(null);
   const win = s.phase === R.CLEAR; if (win !== !$('res').hidden) { if (win && !(hud.wait > 0)) { hud.wait = 2.2; } if (!win) show('res', false); } if (win && $('res').hidden && (hud.wait -= dt) <= 0) results(api, list);
 }
 function results(api, list) {
   if (api.state.coach) { $('res').innerHTML = `<h2>You're ready</h2><p>To play with friends, leave and host a game.</p><div class="row"><button>Start stage 1</button><button class="alt">Tutorial again</button></div>`; $('res').hidden = false; areaT = 0; const [a, b] = $('res').querySelectorAll('button'); a.onclick = () => api.act('start', { stage: 0 }); b.onclick = () => api.act('start', { tutorial: true }); return; }
-  const s = api.state, m = Math.floor(s.time / 60), q = String(Math.floor(s.time % 60)).padStart(2, '0'); $('res').innerHTML = `<h2>${s.stage ? 'You stole the show' : 'You caught the bus'}<span class="rk">Rank ${R.rank(s)}</span></h2><table><tr><th>Time ${m}:${q}</th><th>Level</th><th>Knocked out</th><th>Damage</th><th>Best combo</th></tr>${list.map(p => `<tr><td style="color:${p.color}">${esc(p.name)}</td><td>${p.lvl}</td><td>${p.kos}</td><td>${Math.round(p.dealt)}</td><td>${p.best}</td></tr>`).join('')}</table>${api.isHost ? s.stage ? '<div class="row"><button data-s="0">Play again</button><button data-s="1" class="alt">Replay stage 2</button></div>' : '<p>But nobody is at the wheel.</p><div class="row"><button data-s="1" data-keep="1">On to stage 2</button><button data-s="0" class="alt">Replay stage 1</button></div>' : '<div>Waiting for the host.</div>'}`; $('res').hidden = false; learnT = areaT = 0; for (const b of $('res').querySelectorAll('button')) b.onclick = () => api.act('start', { stage: +b.dataset.s, keep: !!b.dataset.keep || s.stage && +b.dataset.s === 1 });
+  const s = api.state, m = Math.floor(s.time / 60), q = String(Math.floor(s.time % 60)).padStart(2, '0'); $('res').innerHTML = `<h2>${s.stage ? 'You stole the show' : 'You caught the bus'}<span class="rk">${R.MODES[s.diff]?.name || ''} · Rank ${R.rank(s)}</span></h2><table><tr><th>Time ${m}:${q}</th><th>Level</th><th>Knocked out</th><th>Damage</th><th>Best combo</th></tr>${list.map(p => `<tr><td style="color:${p.color}">${esc(p.name)}</td><td>${p.lvl}</td><td>${p.kos}</td><td>${Math.round(p.dealt)}</td><td>${p.best}</td></tr>`).join('')}</table>${api.isHost ? s.stage ? '<div class="row"><button data-s="0">Play again</button><button data-s="1" class="alt">Replay stage 2</button></div>' : '<p>But nobody is at the wheel.</p><div class="row"><button data-s="1" data-keep="1">On to stage 2</button><button data-s="0" class="alt">Replay stage 1</button></div>' : '<div>Waiting for the host.</div>'}`; $('res').hidden = false; learnT = areaT = 0; for (const b of $('res').querySelectorAll('button')) b.onclick = () => api.act('start', { stage: +b.dataset.s, keep: !!b.dataset.keep || s.stage && +b.dataset.s === 1 });
 }
 function book(on) {
   if (!on || !game.me) return show('book', false); const p = game.me, f = R.FIGHTERS[p.look]; const P = '<s>P</s>', H = '<s class="h">H</s>', J = '<s class="j">J</s>', row = (b, em, tx, no) => `<li class="${no ? 'no' : ''}"><em>${em}</em><b>${b}</b><br>${tx}</li>`;

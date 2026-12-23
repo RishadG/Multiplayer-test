@@ -1,8 +1,8 @@
-// Bots play Last Bus Home without a browser: node tools/balance_last_bus.mjs [runs] [casual|good] [stage 1 or 2] [starting level]
+// Bots play Last Bus Home without a browser: node tools/balance_last_bus.mjs [runs] [casual|good] [stage 1 or 2] [starting level] [easy|medium|hard]
 import * as R from '../games/last-bus/rules.js';
-const runs = +process.argv[2] || 20, skill = process.argv[3] || 'casual', stage = (+process.argv[4] || 1) - 1, from = +process.argv[5] || 0, S = skill === 'good' ? { react: .12, dodge: .75, idle: .05 } : { react: .3, dodge: .3, idle: .3 }, dt = 1 / 30, { A, M } = R;
+const runs = +process.argv[2] || 20, skill = process.argv[3] || 'casual', stage = (+process.argv[4] || 1) - 1, from = +process.argv[5] || 0, diff = Math.max(0, ['easy', 'medium', 'hard'].indexOf(process.argv[6] || 'medium')), S = skill === 'good' ? { react: .12, dodge: .75, idle: .05 } : { react: .3, dodge: .3, idle: .3 }, dt = 1 / 30, { A, M } = R;
 function play(looks, seedStats) {
-  const s = R.newState(), P = new Map(); s.others = [];
+  const s = Object.assign(R.newState(), { diff }), P = new Map(); s.others = [];
   looks.forEach((look, i) => { const p = { id: 'p' + i, slot: i, look, input: { x: 0, z: 0 } }; R.newPlayer(p, { ...s, others: [] }); P.set(p.id, p); });
   const acts = {}, by = {}, lv = []; let last = 0;
   let kos = 0; const emit = (k, d) => { if (k === 'ko') kos++; if (k === 'go') lv.push(Math.max(...[...P.values()].map(p => p.lvl)) + '@' + Math.round(s.time)); };

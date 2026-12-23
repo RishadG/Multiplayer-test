@@ -25,6 +25,9 @@ export const T = {
   startLevel: 5,                         // everyone's level when a run starts at stage 2
   rigFoe: 24,                            // damage to enemies from cars, trains and signs
 };
+// Difficulty. deal: damage players do. hp: enemy health. take: damage players receive.
+export const MODES = [{ name: 'Easy', about: 'You hit harder and enemies are weaker', deal: 1.2, hp: .75, take: .6 }, { name: 'Medium', about: 'The way it was made to be played', deal: 1, hp: 1, take: 1 }, { name: 'Hard', about: 'Enemies are tougher and hurt more', deal: .95, hp: 1.25, take: 1.2 }];
+const mode = s => MODES[s.coach ? 1 : s.diff ?? 1];
 export const WAIT = 0, PLAY = 1, CLEAR = 2, OVER = 3;
 export const MAX_LEVEL = T.xp.length;
 
@@ -36,7 +39,7 @@ export const FIGHTERS = [
     learn: [['grab', 'Bear Grab', 'Walk into anyone to grab them, dazed or not'], ['pile', 'Pile Driver', 'While holding someone, Jump: slam them for triple XP'], ['tough', 'Thick Skin', "Light hits don't interrupt your attacks"], ['bowl', 'Bowling', 'Thrown enemies hit twice as hard'], ['quake', 'Earthshaker', 'Lariat ends with a shockwave'], ['mail', 'Air Mail', 'Thrown enemies land with a shockwave'], ['feast', 'Big Appetite', 'Food heals you twice as much, and your team a little']] },
   { name: 'Kiko', style: 'Taekwondo', about: 'All kicks. Quick, long reach, light hits.', heavy: ['KI0', 'KI1', 'KI2', 'KI3'], hp: 88, atk: 8.4, spd: 4.4, haste: 1.25, special: 'Cyclone Kick', sp: 'CYCLONE',
     learn: [['chain', 'Quick Six', 'Your combo grows to six hits and ends in a launch'], ['dive', 'Dive Kick', 'Jump, then Heavy: dive, and bounce off whoever you hit'], ['slip', 'Counter Step', 'Attacks straight out of a dodge roll hit 60% harder'], ['air', 'Sky Cyclone', 'Use Cyclone Kick in the air'], ['blur', 'Blur', 'Run 20% faster, and running attacks launch'], ['comet', 'Comet Kick', 'Dive Kick lands with a shockwave'], ['cheap', 'Light Step', 'Cyclone Kick costs half as much']] },
-  { name: 'Vee', style: 'Capoeira', about: 'Spinning kicks hit both sides. Boombox for range.', heavy: ['VE0', 'VE1', 'VE2', 'VE3'], hp: 90, atk: 9, spd: 3.6, haste: 1, special: 'Bass Blast', sp: 'BLAST',
+  { name: 'Vee', style: 'Capoeira', about: 'Spinning kicks hit both sides. Boombox for range.', heavy: ['VE0', 'VE1', 'VE2', 'VE3'], hp: 99, atk: 9, spd: 3.6, haste: 1, special: 'Bass Blast', sp: 'BLAST',
     learn: [['wave', 'Feedback', 'A 4th hit blasts everyone in front of you'], ['pierce', 'Full Volume', 'Bass Blast goes through everyone and dazes them'], ['heal', 'Good Vibes', 'Bass Blast also heals you and nearby teammates'], ['slam', 'Drop the Beat', 'Jump, then Heavy: slam the ground'], ['cheap', 'Amplifier', 'Bass Blast costs half as much'], ['encore', 'Encore', 'Bass Blast fires both ways'], ['hype', 'Hype', 'Every enemy you finish charges your special']] },
 ];
 export const has = (p, a) => { const i = FIGHTERS[p.look].learn.findIndex(l => l[0] === a); return i >= 0 && p.lvl >= i + 2; };
@@ -47,17 +50,19 @@ export const speed = p => FIGHTERS[p.look].spd * (1 + T.spd * (p.lvl - 1));
 
 // ================= Enemies =================
 export const MOB = { SKIVER: 0, SKID: 1, PITCH: 2, LASH: 3, HOPPER: 4, BOUNCER: 5, BOSS: 6, PINS: 7, STILTS: 8, RINGMASTER: 9 };
+// poise: damage they shrug off before they are stunned. guard: seconds after that when nothing stuns them, and each time takes half as much again.
+// firm: how much of each second hits may freeze them for. Everyone else freezes for the full length of every hit, which is what makes combos stick. Bosses are never stunned by a hit.
 export const MOBS = [
   { name: 'Skiver', hp: 36, dmg: 9, spd: 2.3, xp: 9, r: 0.35 },                   // walks up and punches; sometimes brings a bat
   { name: 'Skid', hp: 28, dmg: 12, spd: 2.9, xp: 11, r: 0.35 },                    // lines up, then slides in from a distance
   { name: 'Pitch', hp: 26, dmg: 11, spd: 2.6, xp: 12, r: 0.35 },                   // keeps away and throws bottles
   { name: 'Lash', hp: 38, dmg: 12, spd: 2.5, xp: 14, r: 0.35 },                    // whip outranges your fists
   { name: 'Hopper', hp: 30, dmg: 11, spd: 3.1, xp: 14, r: 0.35 },                  // leaps over you and kicks from behind
-  { name: 'Bouncer', hp: 125, dmg: 18, spd: 1.7, xp: 40, r: 0.5, poise: 34, big: 1 },      // shrugs off light hits, grabs and charges
-  { name: 'The Conductor', hp: 620, dmg: 16, spd: 2.2, xp: 150, r: 0.6, poise: 75, big: 1, boss: 1 },
+  { name: 'Bouncer', hp: 125, dmg: 18, spd: 1.7, xp: 40, r: 0.5, poise: 80, guard: 7, firm: .2, big: 1 },      // shrugs off light hits, grabs and charges
+  { name: 'The Conductor', hp: 450, dmg: 16, spd: 2.2, xp: 150, r: 0.6, firm: .1, big: 1, boss: 1 },
   { name: 'Pins', hp: 32, dmg: 11, spd: 2.7, xp: 15, r: 0.35 },                    // keeps away and lobs juggling pins at your feet
-  { name: 'Stilts', hp: 62, dmg: 15, spd: 2.4, xp: 24, r: 0.4, poise: 26, topple: 1 },       // long kicks; shrugs off light hits until you topple him
-  { name: 'The Ringmaster', hp: 640, dmg: 15, spd: 2.6, xp: 220, r: 0.5, poise: 70, big: 1, boss: 1 },
+  { name: 'Stilts', hp: 62, dmg: 15, spd: 2.4, xp: 24, r: 0.4, poise: 26, guard: 3, firm: .4, topple: 1 },       // long kicks; shrugs off light hits until you topple him
+  { name: 'The Ringmaster', hp: 470, dmg: 15, spd: 2.6, xp: 220, r: 0.5, firm: .1, big: 1, boss: 1 },
 ];
 
 // ================= Items and things to smash =================
@@ -98,7 +103,7 @@ export const STAGES = [
   [0, 38.2, .7, 0], [1, 41, 4.4, ITEM.BAT], [0, 43, .8, ITEM.SNACK], [0, 50.8, 4.5, 0], [0, 54.4, .8, ITEM.SIGN], [2, 63.5, .5, ITEM.MEAL], [1, 67, 4.5, ITEM.BAT], [0, 69.4, .8, ITEM.SNACK],
   [1, 77.5, .7, 0], [0, 80.4, 4.4, ITEM.MEAL], [0, 83, .8, ITEM.SIGN], [1, 92, .7, ITEM.SNACK], [2, 95.6, .5, ITEM.SNACK], [0, 98.4, 4.5, ITEM.BAT], [0, 98.6, .8, ITEM.MEAL],
 ] },
-  { name: 'The Night Route', crowd: .4, tough: 4, hurt: .8, areas: FAIR, calls: [[[PINS, 'L'], [HOPPER, 'T'], [SKIVER, 'R']], [[STILTS, 'R'], [LASH, 'L'], [SKID, 'R']]], quick: [6, 8.5], layout: [
+  { name: 'The Night Route', crowd: .36, tough: 4, hurt: .76, areas: FAIR, calls: [[[PINS, 'L'], [HOPPER, 'T'], [SKIVER, 'R']], [[STILTS, 'R'], [LASH, 'L'], [SKID, 'R']]], quick: [6, 8.5], layout: [
   [3, 29.5, .7, ITEM.SNACK], [5, 32, 4.5, 0], [4, 40.8, .7, ITEM.MALLET], [3, 43, 4.5, ITEM.MEAL], [0, 45.2, .8, ITEM.BAT], [5, 56.6, .8, 0], [3, 58.4, .6, ITEM.SNACK], [4, 61.2, .7, ITEM.MALLET], [5, 66.8, 4.5, 0],
   [3, 71.4, .7, ITEM.MEAL], [0, 73, 4.5, ITEM.SIGN], [5, 74.2, .8, 0], [3, 85.6, .7, ITEM.SNACK], [4, 87.6, .7, ITEM.MALLET], [5, 89.4, 4.4, 0], [5, 96, .9, 0], [3, 99.4, .7, ITEM.MEAL], [0, 101.6, 4.5, ITEM.SIGN], [4, 103.2, .7, ITEM.MALLET], [3, 104.6, 4.5, ITEM.SNACK],
   ] },
@@ -196,7 +201,7 @@ export const free = p => p.act === A.IDLE;
 
 // ================= State =================
 const makeState = stage => ({ phase: WAIT, stage, coach: null, area: 0, wave: 0, fight: false, cam: 0, tickets: 0, time: 0, bossHp: 0, next: 1, over: 0, spawn: [], mobs: [], shots: [], rigs: [], rigT: 0, cutT: 0, moved: false, items: [], props: STAGES[stage].layout.map(([kind, x, z, loot], i) => ({ id: i + stage * 60, kind, x, z, loot, hp: PROPS[kind].hp })) });
-export const newState = () => makeState(0);
+export const newState = () => ({ ...makeState(0), diff: 1 });      // diff: which of MODES. Kept from one stage to the next
 export function newPlayer(p, s) {
   if (!FIGHTERS[p.look]) p.look = 0;
   const others = s.others || [];
@@ -336,22 +341,23 @@ function smash(o, s, emit, by) {
 }
 function hurtMob(o, p, h, s, emit, as) {
   const kind = MOBS[o.kind], airborne = o.act === A.FLY; if (airborne && o.jug >= 4) return;
-  let d = h.d * attack(p) * (p.power || 1) * (airborne ? .7 : 1) * (o.act === A.HELD ? 1.4 : 1) * rnd(.94, 1.06); if (airborne) o.jug++;
-  o.hp -= d; o.lastBy = p; p.dealt += d; if (h.low && kind.topple) o.poise = 0; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .1); } o.stop = h.s;      // nobody can hit you while your own blow freezes you
+  let d = h.d * attack(p) * mode(s).deal * (p.power || 1) * (airborne ? .7 : 1) * (o.act === A.HELD ? 1.4 : 1) * rnd(.94, 1.06); if (airborne) o.jug++;
+  o.hp -= d; o.lastBy = p; p.dealt += d; if (h.low && kind.topple) o.poise = 0; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .1); } if (kind.firm) { o.stop = Math.min(h.s, o.give); o.give -= o.stop; } else o.stop = h.s;      // nobody can hit you while your own blow freezes you
   if (as !== 'special') charge(p, T.spHit); if (p.back > 0) { const b = Math.min(p.back, d * T.winBack); p.back -= b; p.hp = Math.min(p.max, p.hp + b); }
   p.chain++; p.chainT = 2.2; p.best = Math.max(p.best, p.chain);
-  const way = h.flip ? -p.face : h.way || p.face, dead = o.hp <= 0; let type = h.kind; if (!kind.poise || dead) o.face = -way;
+  const way = h.flip ? -p.face : h.way || p.face, dead = o.hp <= 0; let type = h.kind; if (!kind.firm || dead) o.face = -way;
   if (dead) { type = 'l'; o.stop = Math.max(o.stop, .2); if (!h.quiet) p.stop = Math.max(p.stop, .17); }
-  else if (kind.poise) { o.poise -= d * (h.kind === 'l' ? 1.4 : 1); if (o.poise > 0) type = null; else { o.poise = kind.poise; type = kind.topple ? 'l' : 'z'; o.daze = 9; if (kind.topple) { h = { ...h, push: Math.max(4.5, Math.abs(h.push)), up: 4.5, ram: 1 }; emit('timber', { x: o.x, z: o.z }); } } }
-  emit('hit', { x: o.x - way * .2, y: o.y + (h.low ? .3 : 1), z: Math.max(p.z, o.z), d: Math.round(d), h: type === 'l' || h.kind === 'l' || h.daze ? 2 : h.s > .1 ? 1 : 0, s: Math.round((h.quiet ? 0 : o.stop) * 100), w: way, dead: dead ? 1 : 0, id: o.id, by: p.id });
+  else if (kind.boss) type = null;
+  else if (kind.poise) { if (!(o.guard > 0)) o.poise -= d * (h.kind === 'l' ? 1.4 : 1); if (o.poise > 0 || o.guard > 0) type = null; else { o.broke = (o.broke || 0) + 1; o.poise = kind.poise * o.tough * (1 + .5 * o.broke); o.guard = kind.guard; type = kind.topple ? 'l' : 'z'; o.daze = 9; if (kind.topple) { h = { ...h, push: Math.max(4.5, Math.abs(h.push)), up: 4.5, ram: 1 }; emit('timber', { x: o.x, z: o.z }); } } }
+  emit('hit', { x: o.x - way * .2, y: o.y + (h.low ? .3 : 1), z: Math.max(p.z, o.z), d: Math.round(d), h: type === 'l' || h.kind === 'l' || h.daze ? 2 : h.s > .1 ? 1 : 0, s: Math.round((h.quiet ? 0 : o.stop) * 100), w: way, dead: dead ? 1 : 0, id: o.id, by: p.id, a: type ? 0 : 1 });
   if (dead) finish(o, p, as, s, emit);
   if (o.act === A.HELD && type !== 'l') return;
   if (o.act === A.HELD || o.hold) letGo(o, s);
-  if (type === 'l') { launch(o, way * Math.abs(h.push) * (dead ? 1.15 : 1) * (kind.poise ? .7 : 1), Math.max(h.up || 0, dead ? 4 : 0)); if (h.ram) o.ram = { by: p, d: h.ram * attack(p), hit: new Set([o.id]), as }; }
+  if (type === 'l') { launch(o, way * Math.abs(h.push) * (dead ? 1.15 : 1) * (kind.firm ? .7 : 1), Math.max(h.up || 0, dead ? 4 : 0)); if (h.ram) o.ram = { by: p, d: h.ram * attack(p), hit: new Set([o.id]), as }; }
   else if (type === 'f' || type === 'z') {
     if (airborne) { o.vy = Math.max(o.vy, 3); o.vx = way * 1.5; return; }
     o.daze = (o.daze || 0) + (h.daze ? 9 : type === 'z' ? 2 : 1); o.dazeT = 1.4; o.vx = way * h.push * 1.6; o.tok = false;
-    if (o.daze >= 4 && !(h.hard && type === 'f')) { o.daze = 0; begin(o, A.DAZED); emit('daze', { id: o.id }); } else if (o.act !== A.DAZED || type === 'f' && o.at > 1) begin(o, A.HURT);
+    if (o.daze >= 4 && !(h.hard && type === 'f')) { o.daze = 0; begin(o, A.DAZED); if (kind.big) o.at = .5; emit('daze', { id: o.id }); } else if (o.act !== A.DAZED || type === 'f' && o.at > 1) begin(o, A.HURT);
   }
 }
 const launch = (o, vx, vy) => { if (o.act !== A.FLY) o.jug = 0; begin(o, A.FLY); o.inv = 0; o.y = Math.max(o.y, .05); o.vx = vx; o.vy = vy; o.vz = 0; o.bounced = false; o.tok = false; };
@@ -375,7 +381,7 @@ function gain(p, n, s, emit) {
 function hurtPlayer(p, o, h, s, emit) {
   if (p.inv > 0 || s.phase !== PLAY) return;
   if (h.grab) { if (!free(p) && p.act !== A.HURT && !M[p.act].next) return; o.hold = p; o.grip = 1; begin(o, A.E_HOLD); if (p.held) drop(p, s); begin(p, A.HELD); p.grabber = o; p.y = 0; emit('grab', { x: p.x, z: p.z }); return; }
-  const d = h.d * (MOBS[o.kind]?.dmg ?? o.dmg) * T.hurt * STAGES[s.stage].hurt * (1 + T.crowdHit * (s.crew.length - 1)) * rnd(.92, 1.08); p.hp = s.coach ? Math.max(p.hp - d, p.max * .2) : p.hp - d; p.back = 0; p.stop = h.s; if (o.stop !== undefined) o.stop = h.s; p.chain = 0; p.buf = null;
+  const d = h.d * (MOBS[o.kind]?.dmg ?? o.dmg) * mode(s).take * T.hurt * STAGES[s.stage].hurt * (1 + T.crowdHit * (s.crew.length - 1)) * rnd(.92, 1.08); p.hp = s.coach ? Math.max(p.hp - d, p.max * .2) : p.hp - d; p.back = 0; p.stop = h.s; if (o.stop !== undefined) o.stop = h.s; p.chain = 0; p.buf = null;
   const way = h.way || o.face; if (p.y < .1) p.face = -way; p.sore = p.soreT > 0 ? p.sore + 1 : 1; p.soreT = 1.3;
   const fall = h.kind === 'l' || p.y > .1 || p.sore >= 4 || p.hp <= 0;
   emit('ouch', { x: p.x, y: p.y + 1, z: p.z, d: Math.round(d), h: fall ? 1 : 0, w: way, id: p.id });
@@ -469,7 +475,7 @@ function stepPlayer(p, s, dt, emit) {
   if (p.act !== A.HOLD && !isAir(p.act) && p.act !== A.FLY && p.at >= m.dur && !free(p)) {
     if (p.act === A.KNEE && p.held) { p.act = A.HOLD; p.at = Math.min(1.6, p.knees * .3); } else if (p.act === A.DOWN) begin(p, A.RISEUP); else { p.act = 0; p.at = 0; }
   }
-  if (p.cheer && free(p)) { p.cheer = false; begin(p, A.LEVEL); p.at = .25; for (const o of s.mobs) if (o.hp > 0 && up(o) && !MOBS[o.kind].poise && !(o.inv > 0) && Math.hypot(o.x - p.x, o.z - p.z) < 2.2) launch(o, Math.sign(o.x - p.x || 1) * 5, 4); }
+  if (p.cheer && free(p)) { p.cheer = false; begin(p, A.LEVEL); p.at = .25; for (const o of s.mobs) if (o.hp > 0 && up(o) && !MOBS[o.kind].firm && !(o.inv > 0) && Math.hypot(o.x - p.x, o.z - p.z) < 2.2) launch(o, Math.sign(o.x - p.x || 1) * 5, 4); }
   if (p.act === A.LEVEL && p.at > .45) p.act = 0;
   tryBuf(p, s, emit); tryGrab(p, s, p.input, emit);
   for (const i of s.items) if (i.kind <= ITEM.MEAL && near(p, i, .7, .6) && p.hp < p.max && p.y < .6) { s.items.splice(s.items.indexOf(i), 1); const big = has(p, 'feast'), n = i.kind === ITEM.MEAL ? .6 : .25; p.hp = Math.min(p.max, p.hp + p.max * n * (big ? 2 : 1)); emit('eat', { id: p.id, k: i.kind }); if (big) for (const q of s.crew) if (q !== p && q.act !== A.KO) { q.hp = Math.min(q.max, q.hp + q.max * n * .4); emit('heal', { id: q.id }); } break; }
@@ -508,17 +514,17 @@ function stepShot(b, s, dt, emit) {
 
 // ================= Enemies =================
 export function spawn(s, kind, from, wpn, n = 1) {
-  const k = MOBS[kind], hp = k.hp * (1 + T.growth * (k.boss ? 7 : s.area + STAGES[s.stage].tough)) * (k.poise ? 1 + .55 * (n - 1) : 1 + .2 * (n - 1)), v = T.view;
-  const m = { id: s.next++ & 65535, kind, hp, max: hp, x: from === 'L' ? s.cam - v - 1.2 : from === 'R' ? s.cam + v + 1.2 : s.cam + rnd(-3, 4), z: from === 'D' ? -.5 : rnd(.8, T.depth - .6), y: from === 'T' ? 6 : 0, vx: 0, vy: 0, vz: 0, face: from === 'L' ? 1 : -1, act: 0, at: 0, stop: 0, inv: 0, wpn: wpn || 0, cd: rnd(.5, 1.3), side: from === 'L' ? -1 : 1, think: 0, tok: false, tokT: 0, poise: k.poise || 0, daze: 0, jug: 0, enter: true, t8: 0 };
+  const k = MOBS[kind], hp = k.hp * mode(s).hp * (1 + T.growth * (k.boss ? 7 : s.area + STAGES[s.stage].tough)) * (k.firm ? 1 + .45 * (n - 1) : 1 + .2 * (n - 1)), v = T.view;
+  const m = { id: s.next++ & 65535, kind, hp, max: hp, x: from === 'L' ? s.cam - v - 1.2 : from === 'R' ? s.cam + v + 1.2 : s.cam + rnd(-3, 4), z: from === 'D' ? -.5 : rnd(.8, T.depth - .6), y: from === 'T' ? 6 : 0, vx: 0, vy: 0, vz: 0, face: from === 'L' ? 1 : -1, act: 0, at: 0, stop: 0, inv: 0, wpn: wpn || 0, cd: rnd(.5, 1.3), side: from === 'L' ? -1 : 1, think: 0, tok: false, tokT: 0, poise: (k.poise || 0) * (1 + .55 * (n - 1)), tough: 1 + .55 * (n - 1), guard: 0, broke: 0, give: k.firm || 0, daze: 0, jug: 0, enter: true, t8: 0 };
   const [a, b] = lane(s); m.z = from === 'D' ? -.5 : clamp(m.z, a, b); if (from === 'T') begin(m, A.E_LEAP); if (from === 'C') { m.x = s.cam + rnd(2.2, 5.4) * (Math.random() < .5 ? 1 : -1); m.z = a - .35; m.y = -1.9; begin(m, A.E_LEAP); m.vy = 10.4; m.vz = 1.6; }
   if (k.boss) { m.x = s.cam + 4.9; begin(m, A.B_INTRO); m.calls = 0; m.last = ''; } s.mobs.push(m); return m;
 }
 function stepMob(m, s, dt, emit) {
-  const k = MOBS[m.kind]; m.inv = Math.max(0, m.inv - dt); if (m.stop > 0) { m.stop -= dt; return; }
+  const k = MOBS[m.kind]; m.inv = Math.max(0, m.inv - dt); if (k.firm) { m.guard -= dt; m.give = Math.min(k.firm, m.give + k.firm * dt); } if (m.stop > 0) { m.stop -= dt; return; }
   m.at += dt; m.cd -= dt; if (m.dazeT > 0 && (m.dazeT -= dt) <= 0) m.daze = 0;
   if (m.off) { m.vy -= T.gravity * dt; m.y += m.vy * dt; m.x += m.vx * dt; if (m.y < -5) s.mobs.splice(s.mobs.indexOf(m), 1); return; }
   const sent = m.act === A.FLY && m.ram?.as === 'throw' && has(m.ram.by, 'mail') ? m.ram.by : null, landed = body(m, s, dt, emit); if (landed && sent) boom({ x: m.x, z: m.z, ref: sent }, 1.9, 1, s, emit, m); if (m.act === A.FLY && m.ram && !landed) ram(m, s, emit);
-  if (landed) { begin(m, A.DOWN); m.wait = m.hp <= 0 ? .9 : k.poise ? .35 : rnd(.5, .9); }
+  if (landed) { begin(m, A.DOWN); m.wait = m.hp <= 0 ? .9 : k.firm ? .35 : rnd(.5, .9); }
   if (m.act === A.DOWN) { if (m.at > m.wait) { if (m.hp <= 0) s.mobs.splice(s.mobs.indexOf(m), 1); else begin(m, A.RISEUP); } return; }
   if (m.hp <= 0 && m.act !== A.FLY) { launch(m, -m.face * 3, 4); return; }
   if (m.act === A.HELD) { if (!s.crew.some(p => p.held === m)) begin(m, A.HURT); return; }
@@ -532,7 +538,7 @@ function stepMob(m, s, dt, emit) {
   if (m.act && m.at >= (m.act === A.HURT ? T.stagger : M[m.act].dur)) {
     const a = m.act; m.act = 0; m.at = 0;
     if (a === A.E_CROUCH) return leapAt(m, s, emit, A.E_LEAP); if (a === A.B_CROUCH) return leapAt(m, s, emit, A.B_LEAP);
-    if (a > A.HELD || a === A.DAZED || a === A.HURT) { m.tok = false; m.cd = k.boss ? (m.hp < m.max * .34 ? .45 : .85) + (a === A.R_DROP || a === A.R_RIDE ? .9 : 0) : a > A.HELD ? rnd(1.1, 2.4) : .5; }
+    if (a > A.HELD || a === A.DAZED || a === A.HURT) { m.tok = false; m.cd = k.boss ? (m.hp < m.max * .34 ? .8 : 1.25) + (a === A.R_DROP || a === A.R_RIDE ? .9 : 0) : a > A.HELD ? rnd(1.1, 2.4) : .5; }
   }
   if (m.act === 0 && s.phase !== OVER) (m.kind === BOSS ? boss : m.kind === RINGMASTER ? ringmaster : think)(m, k, s, dt, emit);
   if (m.enter) { if (Math.abs(m.x - s.cam) < T.view - .3 && m.z >= .15) m.enter = false; } else { m.x = clamp(m.x, s.cam - T.view + .2, s.cam + T.view - .2); m.z = clamp(m.z, ...lane(s)); }
@@ -545,7 +551,7 @@ function specials(m, s, emit) {
   if (m.act === A.R_RIDE && !m.did && m.at > .5) { m.did = true; const gap = Math.floor(rnd(0, 4)); [0, 1, 2, 3].forEach(i => { if (i !== gap) addRig(s, 2, .75 + i * 1.25, i % 2 ? 1 : -1, emit, i * .3); }); }
   if (m.act === A.E_THROW && !m.did && m.at > .5) { m.did = true; s.shots.push({ id: s.next++ & 65535, kind: 1, foe: 1, x: m.x + m.face * .5, z: m.z, y: 1.3, vx: m.face * 7.5, vy: 1.6, life: 2, dmg: MOBS[m.kind].dmg }); emit('swing', { x: m.x, z: m.z, a: 0 }); }
   if (m.act === A.E_HOLD) { const p = m.hold; if (!p || p.act !== A.HELD) { m.act = 0; m.hold = null; m.cd = 1; } else if (m.grip <= 0) { letGo(m, s); begin(m, A.HURT); emit('free', { id: p.id }); } else if (m.at > 1.05) { m.hold = null; p.grabber = null; begin(m, A.E_HURL); p.inv = 0; p.act = 0; hurtPlayer(p, m, { d: 1.35, kind: 'l', push: 8, up: 4.5, s: .1, way: m.face }, s, emit); } }
-  if (m.act === A.B_CHARGE && m.at > .8 && (m.x - s.cam) * m.face > T.view - .5) { begin(m, A.DAZED); m.at = -.3; emit('quake', { x: m.x, z: m.z, r: 1.2 }); }      // ran into the edge: free hits
+  if (m.act === A.B_CHARGE && m.at > .8 && (m.x - s.cam) * m.face > T.view - .5) { begin(m, A.DAZED); m.at = .5; emit('quake', { x: m.x, z: m.z, r: 1.2 }); }      // dodge his charge and he runs into the edge: the only opening he gives, and hits don't make it longer
   if (m.act === A.B_CALL && !m.did && m.at > .5) { m.did = true; const list = STAGES[s.stage].calls[m.calls - 1] || []; crowd(list, s).forEach((w, i) => s.spawn.push({ t: .3 + i * .5, w })); emit('say', { id: m.id, n: 1 + m.calls + s.stage * 3 }); }
 }
 function leapAt(m, s, emit, a) {
@@ -629,7 +635,7 @@ function stepRig(g, s, dt, emit) {
   for (const p of s.crew) if (over(p, .3) && p.hp > 0) { g.hit.add(p.id); hurtPlayer(p, { dmg: k.dmg, face: way, stop: 0 }, { d: 1, kind: 'l', push: 6, up: 5, s: .1 }, s, emit); }
   for (const o of s.mobs) if (over(o, .3) && o.hp > 0 && !o.enter && !MOBS[o.kind].boss) {
     g.hit.add(o.id); o.hp -= T.rigFoe; const by = o.lastBy || s.crew[0], dead = o.hp <= 0; emit('hit', { x: o.x, y: o.y + 1, z: o.z, d: T.rigFoe, h: 2, w: way, dead: dead ? 1 : 0, id: o.id, by: 'rig' });
-    if (o.hold) letGo(o, s); if (dead && by) finish(o, by, 'heavy', s, emit); if (MOBS[o.kind].big && !dead) { o.daze = 0; begin(o, A.DAZED); } else launch(o, way * 7, 5);
+    if (o.hold) letGo(o, s); if (dead && by) finish(o, by, 'heavy', s, emit); if (MOBS[o.kind].big && !dead) { if (!(o.guard > 0)) { o.daze = 0; o.guard = MOBS[o.kind].guard; begin(o, A.DAZED); } } else launch(o, way * 7, 5);
   }
   for (const o of [...s.props]) if (g.kind > 1 && Math.abs(o.x - g.x) < k.hx + .3 && Math.abs(o.z - g.z) < k.hz + .2 && !g.hit.has('p' + o.id)) { g.hit.add('p' + o.id); o.hp = 1; smash(o, s, emit, s.crew[0]); }
 }
