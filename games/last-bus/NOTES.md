@@ -21,6 +21,20 @@ One-stage demo: eight areas from Corner Street to the Bus Depot, six enemy types
 
 Changed on purpose: teammates share 70% of the XP so nobody falls behind, there are no purchases, and every fighter has a special from the start.
 
+## Fighting styles
+
+| Fighter | Style | Heavy | Punch, Heavy | 2 punches, Heavy | 3 punches, Heavy |
+|---|---|---|---|---|---|
+| Jo | Boxing | Haymaker | Liver Shot | Uppercut | Dempsey Roll |
+| Moose | Wrestling | Big Boot | Headbutt | Suplex | Dropkick |
+| Kiko | Taekwondo | Side Kick | Axe Kick | Rising Kick | Tornado Kick |
+| Vee | Capoeira | Meia Lua | Rasteira | Au Batido | Helicoptero |
+
+- Each fighter's `heavy` list in `FIGHTERS` names the four moves; their numbers, names and tips are in `MOVES` (`JO0` to `VE3`). Poses are in `fighters.js`: `STANCE`, `OWN` (shared moves in each style), and `SPIN`, `FLIP` and `HANDSTAND` for whole-body turns.
+- Quick taps are remembered: Heavy waits until the punches you tapped have come out.
+- **Dodge roll:** the second tap of Jump within `T.tapTwice` seconds, or Shift. `T.roll` and `T.rollTime` set its speed and length, `inv` on `ROLL` how long it is safe.
+- `node tools/test_last_bus_moves.mjs` checks every combo at four tapping speeds, and the roll.
+
 ## How a punch feels
 
 - **Reach:** `reach` on each move, plus a step towards the enemy you are facing (`T.stepIn`, stopping `T.gap` away).

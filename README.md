@@ -22,7 +22,7 @@ One device hosts and the others join with a 6-digit code. No server and no build
 - `games/skybreak/levels.js`: the three stages and the training ground, built from short lines such as `.g(12)` (ground), `.gap(3)`, `.p(3, 6, 2.3)` (platform) and `.e(RIFLE, 8)` (enemy).
 - `games/skybreak/art.js`, `scene.js`, `fx.js`, `sound.js`: characters, backgrounds, effects and sound, all drawn or made in code. `practice.js` is the training lesson.
 - Add `?stage=2` or `?stage=3` to the address before hosting to start Skybreak at a later stage.
-- `games/last-bus/`: see [its notes](games/last-bus/NOTES.md). `python3 tools/test_last_bus.py` plays it in four browsers; `node tools/balance_last_bus.mjs 24 casual` lets bots play the stage.
+- `games/last-bus/`: see [its notes](games/last-bus/NOTES.md). `python3 tools/test_last_bus.py` plays it in four browsers; `node tools/test_last_bus_moves.mjs` checks every combo; `node tools/balance_last_bus.mjs 24 casual` lets bots play the stage.
 - `dead-acre/icons.js`: the power-up pictures for Dead Acre.
 - `kit/homescreen.js`: full screen on iPhone through a Home Screen icon, and the space around the notch.
 - `kit/invite.js`: the room code with Copy code and Share code, the same in every game.

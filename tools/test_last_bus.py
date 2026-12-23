@@ -29,12 +29,11 @@ async def main():
             # a guest's own punches, daze, grab and throw, all through the network
             await host.evaluate(ONE, {"who": "Nivi"}); await asyncio.sleep(.6)
             for _ in range(10):
-                await nivi.keyboard.press("j"); await asyncio.sleep(.2)
-                if await host.evaluate("() => foe.act === rules.A.DAZED"): break
+                await nivi.keyboard.press("j")
+                if await soon(host, "() => foe.act === rules.A.DAZED && (foe.at = -4)", 400): break
             check("three punches daze an enemy", await host.evaluate("() => foe.act === rules.A.DAZED"), await host.evaluate("() => rules.ACT[foe.act]"))
-            await host.evaluate("() => { foe.at = -4 }"); await nivi.keyboard.down("d"); got = await soon(nivi, "() => rules.ACT[game.me.act] === 'HOLD'"); await nivi.keyboard.up("d"); check("walking into them grabs", got)
+            await host.evaluate("() => { foe.at = -4 }"); await nivi.keyboard.down("d"); got = await soon(nivi, "() => rules.ACT[game.me.act] === 'HOLD'"); await host.evaluate("() => { const p = [...game.players.values()].find(p => p.name === 'Nivi'); if (p.held) p.at = -30 }"); await nivi.keyboard.up("d"); check("walking into them grabs", got)      # a hold ends after 2.4 s, and the pictures below can take longer than that
             check("buttons say Knee and Throw", await soon(nivi, "() => document.querySelector('#bA span').textContent === 'Knee' && document.querySelector('#bH span').textContent === 'Throw'")); await nivi.screenshot(path=OUT + "/hold.png")
-            await host.evaluate("() => { const p = [...game.players.values()].find(p => p.name === 'Nivi'); if (p.held) p.at = -5 }")      # a hold ends after 2.4 s, and the picture above can take that long
             await nivi.keyboard.press("k"); check("heavy throws them", await soon(host, "() => foe.act === rules.A.FLY || foe.act === rules.A.DOWN")); await nivi.screenshot(path=OUT + "/throw.png")
             # levels: fixed abilities per fighter, and the finishing move decides the XP
             await host.evaluate(ONE, {"who": "Rishad", "hp": 1}); x0 = await host.evaluate("() => game.me.xp"); await host.keyboard.press("j"); await soon(host, "() => foe.hp <= 0"); light = await host.evaluate("() => game.me.xp") - x0
@@ -45,6 +44,11 @@ async def main():
             # every special and every weapon hits
             for g, n in zip(pages, ("Rishad", "Nivi", "Third", "Fourth")):
                 await host.evaluate(ONE, {"who": n}); await asyncio.sleep(.5); await g.keyboard.press("l"); check(f"special hits: {n}", await soon(host, "() => foe.hp < 500", 3000))
+            for g, n, i in zip(pages, ("Rishad", "Nivi", "Third", "Fourth"), range(4)):
+                await host.evaluate(ONE, {"who": n}); await host.evaluate("([n, i]) => { const p = [...game.players.values()].find(p => p.name === n); p.step = i; p.stepT = 60 }", [n, i]); await asyncio.sleep(.6); await g.keyboard.press("k")
+                check(f"heavy combo hits, with its name on screen: {n}", await soon(host, "() => foe.hp < 500", 3000) and await soon(g, "(i) => document.querySelector('#mv').textContent === rules.MOVES[rules.FIGHTERS[i].heavy[i]].name".replace("(i) =>", "() =>").replace("[i]", f"[{i}]"), 3000), await g.inner_text("#mv"))
+            await host.evaluate("() => { game.state.mobs = [] ; for (const p of game.players.values()) { p.act = 0; p.x = game.state.cam; p.z = 2 } }"); await asyncio.sleep(.5); x0 = await host.evaluate("() => [...game.players.values()].find(p => p.name === 'Nivi').x"); await nivi.keyboard.down("d"); await nivi.keyboard.press("Space"); await nivi.keyboard.press("Space"); rolled = await soon(host, "() => [...game.players.values()].find(p => p.name === 'Nivi').rollX === 1", 3000); await nivi.keyboard.up("d"); await asyncio.sleep(1)
+            check("a guest's double tap on Jump rolls", rolled and await host.evaluate("() => [...game.players.values()].find(p => p.name === 'Nivi').x") > x0 + 1.5); check("and both screens agree where they ended up", await soon(nivi, "() => Math.abs(game.me.x - game.me.hx) < .4"))
             await host.evaluate(ONE, {"who": "Third"}); await host.evaluate("() => { const p = [...game.players.values()].find(p => p.name === 'Third'); p.wpn = 4; p.uses = 6 }"); await asyncio.sleep(.5); await third.keyboard.press("j"); check("weapon hits", await soon(host, "() => foe.hp < 490", 3000)); await asyncio.sleep(1.2); await third.keyboard.press("k"); check("weapon can be thrown", await soon(third, "() => game.me.wpn === 0"))
             # each enemy's attack lands on someone who stands still
             for kind, act, dx in ((0, "E_JAB", .8), (0, "E_BAT", 1), (1, "E_SLIDE", 3), (2, "E_THROW", 4), (3, "E_WHIP", 2), (4, "E_CROUCH", 2.5), (5, "E_REACH", 1), (5, "E_CHARGE", 3), (6, "B_SWEEP", 1.4), (6, "B_CROUCH", 3)):
@@ -64,7 +68,7 @@ async def main():
                 await host.keyboard.press("k"); await asyncio.sleep(.8)
             won = await soon(nivi, "() => game.state.phase === 2 && !document.querySelector('#res').hidden", 40000); check("beating him clears the stage, with results", won); await nivi.screenshot(path=OUT + "/results.png")
             await host.click("#res button"); check("play again starts from the beginning", await soon(nivi, "() => game.state.phase === 1 && game.state.area === 0 && game.me.lvl === 1 && document.querySelector('#res').hidden"))
-            await host.click(".pc.me"); check("tapping your bar lists your moves", await host.locator("#book li").count() == 6); await host.screenshot(path=OUT + "/moves.png"); await host.click("#book button")
+            await host.click(".pc.me"); check("tapping your bar lists your moves", await host.locator("#book li").count() == 11); await host.screenshot(path=OUT + "/moves.png"); await host.click("#book button")
             await wide.context.close(); check("a player leaving doesn't stop the game", await soon(host, "() => game.players.size === 3", 25000))
             # phone buttons
             box = await host.evaluate("() => ['bA', 'bH', 'bJ', 'bS'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2] })"); check("buttons don't overlap", all(((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2) ** .5 > a[2] + c[2] - 4 for i, a in enumerate(box) for c in box[i + 1:]), str([[round(v) for v in a] for a in box]))

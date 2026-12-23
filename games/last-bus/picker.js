@@ -1,6 +1,6 @@
 // The lobby's fighter select: a moving model of your choice, its strengths and what it learns.
 import * as THREE from 'three';
-import { FIGHTERS } from './rules.js';
+import { FIGHTERS, MOVES, A } from './rules.js';
 import { makePerson } from './fighters.js';
 
 export const lights = s => { s.add(new THREE.HemisphereLight(0xc6d0ff, 0x5a4470, 1.75)); const d = new THREE.DirectionalLight(0xfff0d8, 2.3); d.position.set(3, 6, 8); s.add(d); };
@@ -15,7 +15,12 @@ export function makePicker(el) {
   FIGHTERS.forEach((f, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', f.name); b.innerHTML = `<img alt="" src="${FACES[i]}">`; b.onclick = () => { pick = i; try { localStorage.setItem('lb-pick', i); } catch {} show(); }; $('#who').append(b); });
   const bar = (n, v, hi) => `<dt>${n}</dt><dd><i style="width:${Math.round(v / hi * 100)}%"></i></dd>`;
   function show() { const f = FIGHTERS[pick]; [...$('#who').children].forEach((b, i) => b.setAttribute('aria-checked', i === pick)); people.forEach((p, i) => { p.g.visible = i === pick; }); $('h2').innerHTML = `${f.name} <small>${f.style}</small>`; $('p').textContent = f.about; $('dl').innerHTML = bar('Health', f.hp, 130) + bar('Power', f.atk, 12) + bar('Speed', f.spd, 4.6); $('.spx').innerHTML = `Special: <b>${f.special}</b>`; t = 0; }
-  let t = 0, prev = performance.now(); cam.position.set(1.3, 1.5, 5.4); cam.lookAt(.03, .98, 0); show();
-  (function loop(now) { if (!live) return; const dt = Math.min(.05, Math.max(0, (now || prev) - prev) / 1000); prev = now || prev; t += dt; people[pick].update(dt, { cheer: t < .9, way: 1 }); r.render(s, cam); requestAnimationFrame(loop); })();
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function show2(u) {        // the fighter shows off: three hits into the big finish, then the other heavies
+    if (u < 0) return null; const h = FIGHTERS[pick].heavy, list = ['J1', 'J2', 'J3', h[3], 0, h[0], 0, h[1], 0, h[2], 0, 0], len = k => k ? k.startsWith('J') && k.length === 2 ? .27 : MOVES[k].dur : .9; let n = u % list.reduce((a, k) => a + len(k), 0);
+    for (const k of list) { if (n < len(k)) return k ? [k, n] : null; n -= len(k); } return null;
+  }
+  let t = 0, prev = performance.now(); cam.position.set(1.45, 1.6, 6.6); cam.lookAt(.1, .98, 0); show();
+  (function loop(now) { if (!live) return; const dt = Math.min(.05, Math.max(0, (now || prev) - prev) / 1000); prev = now || prev; t += dt; const demo = calm ? null : show2(t - 1.4); people[pick].update(dt, demo ? { act: A[demo[0]], at: demo[1], way: 1 } : { cheer: t < .9, way: 1 }); r.render(s, cam); requestAnimationFrame(loop); })();
   return { get value() { return pick; }, stop() { live = false; for (const p of people) p.dispose(); r.dispose(); r.forceContextLoss?.(); } };
 }

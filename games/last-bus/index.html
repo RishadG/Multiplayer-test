@@ -34,6 +34,7 @@ canvas{display:block}
 #foe{position:fixed;z-index:7;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);width:210px;text-align:center;font-weight:800;font-size:16px;line-height:1.1;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none}#foe .b{height:9px;border:2px solid var(--ink);margin-top:2px;box-sizing:content-box}#foe .b .v{background:#ff7a45}
 #foe.boss{width:min(480px,56vw);font-family:'LB Title',Impact,sans-serif;font-weight:400;font-size:17px}#foe.boss .b{height:14px}#foe.boss .b .v{background:#e8322a}
 #combo{position:fixed;z-index:7;left:calc(16px + var(--sl));top:calc(74px + var(--st));font-family:'LB Title',Impact,sans-serif;color:#ffd23f;font-size:40px;line-height:.95;text-shadow:0 3px 0 var(--ink),0 0 3px var(--ink);pointer-events:none;transform-origin:0 50%}#combo small{display:block;font-size:15px;color:#fff}#combo.pop{animation:pop .16s}
+#mv{position:fixed;z-index:7;left:calc(16px + var(--sl));top:calc(134px + var(--st));font:800 22px/1 'LB Text',sans-serif;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none;transform-origin:0 50%}#mv.pop{animation:pop .16s}
 @keyframes pop{from{transform:scale(1.45)}}
 .btn{position:fixed;z-index:8;border:0;border-radius:50%;color:#fff;font:800 16px/1 'LB Text',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.38),inset 0 0 0 3px rgba(255,255,255,.22);opacity:.94}
 .btn svg{width:27px;height:27px}.btn.down{transform:translateY(4px) scale(.95);box-shadow:0 1px 0 rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.5)}.btn kbd{display:none;font:600 12px 'LB Text',sans-serif;opacity:.8}
@@ -48,7 +49,7 @@ canvas{display:block}
 #res,#book{position:fixed;inset:0;z-index:12;display:grid;place-content:center;justify-items:center;gap:10px;overflow:auto;padding:max(10px,var(--st)) calc(12px + var(--sr)) max(10px,var(--sb)) calc(12px + var(--sl));background:rgba(14,16,36,.94);touch-action:auto}
 #res h2,#book h2{margin:0;font:400 30px/1.1 'LB Title',Impact,sans-serif;color:#ffb000}#res table{border-collapse:collapse;font-size:18px}#res th,#res td{padding:5px 14px;text-align:right}#res th{color:var(--pk-muted);font-weight:600}#res td:first-child,#res th:first-child{text-align:left}#res tr+tr{border-top:1px solid var(--pk-line)}#res .rk{display:inline-block;margin-left:12px;padding:2px 14px;border-radius:8px;background:#d8322a;color:#fff}
 #res button,#book button{height:48px;padding:0 24px;border:0;border-radius:12px;background:#d8322a;color:#fff;font:800 19px 'LB Text',sans-serif;touch-action:manipulation}
-#book ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(760px,92vw)}#book li{padding:7px 12px;border-radius:9px;background:#2b3064;font-size:16px;line-height:1.2}#book li b{font-weight:800;font-size:18px;color:#ffd23f}#book li em{float:right;font-style:normal;color:var(--pk-muted)}#book li.no{background:#1b1e40}#book li.no b{color:#8d94c8}
+#book ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(860px,100%)}@media(min-width:800px){#book ul{grid-template-columns:1fr 1fr 1fr}}#book li{padding:6px 10px;border-radius:9px;background:#2b3064;font-size:15px;line-height:1.18}#book li s{display:inline-grid;place-items:center;width:21px;height:21px;margin-right:3px;border-radius:50%;background:#d8322a;color:#fff;font-weight:800;font-size:13px;text-decoration:none}#book li s.h{background:#e07a12}#book li s.j{background:#2f8fc4}#book li b{font-weight:800;font-size:18px;color:#ffd23f}#book li em{float:right;font-style:normal;color:var(--pk-muted);margin-left:6px}@media(max-height:480px){#book{gap:6px}#book h2{font-size:22px}#book button{height:38px}}#book li.no{background:#1b1e40}#book li.no b{color:#8d94c8}
 #mute{position:fixed;z-index:10;top:calc(56px + var(--st));right:max(10px,var(--sr));width:40px;height:40px;padding:0;border:0;border-radius:12px;background:rgba(14,16,36,.8);color:#fff;display:grid;place-items:center}#mute svg{width:22px;height:22px}
 #flash{position:fixed;inset:0;z-index:6;background:#ff2b3c;opacity:0;pointer-events:none}
 .pk-banner{background:rgba(14,16,36,.92)!important}
@@ -60,7 +61,7 @@ canvas{display:block}
 </head>
 <body>
 <div id="flash"></div>
-<div id="hud" hidden></div><div id="foe" hidden><span></span><div class="b"><i class="l"></i><i class="v"></i></div></div><div id="combo" hidden></div><div id="go" hidden>GO &#10148;</div><div id="tip" role="status" hidden></div><div id="learn" role="status" hidden></div><div id="area" hidden></div>
+<div id="hud" hidden></div><div id="foe" hidden><span></span><div class="b"><i class="l"></i><i class="v"></i></div></div><div id="combo" hidden></div><div id="mv" hidden></div><div id="go" hidden>GO &#10148;</div><div id="tip" role="status" hidden></div><div id="learn" role="status" hidden></div><div id="area" hidden></div>
 <button id="mute" hidden aria-label="Sound on or off"></button>
 <button id="bS" class="btn" hidden></button><button id="bH" class="btn" hidden></button><button id="bJ" class="btn" hidden></button><button id="bA" class="btn" hidden></button>
 <div id="book" role="dialog" aria-label="Your moves" hidden></div><div id="res" hidden></div>
@@ -81,7 +82,7 @@ let picker, seen = null;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 2, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 3, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
   lobby(el) { picker = makePicker(el); }, look: () => picker.value,
   sync: {
@@ -120,9 +121,10 @@ let ghost = null;       // the move a guest shows at once, before the host has a
 function press(b) {
   const me = game.me, s = game.state; if (!me || !s || s.phase === R.OVER || s.phase === R.CLEAR || !$('book').hidden) return;
   const dir = { x: +game.input.x.toFixed(2), z: +game.input.z.toFixed(2) };
-  if (!game.isHost && !(ghost?.t < .1)) {
-    const a = R.plan(me, b, dir, s);
-    if (a !== null && a !== A.KNEE && a !== A.THROW && a !== A.PILE) { ghost = { a, at: 0, t: 0, y: me.y || 0, vy: a === A.JUMP ? R.T.jump : 0 }; if (a !== A.JUMP && !R.isAirAct(a)) { me.pred = .16; if (Math.abs(dir.x) > .3 && a !== A.ELBOW) me.face = Math.sign(dir.x); } swish(a, crew.get(me.id), me); }
+  const twice = b === 'j' && ghost?.a === A.JUMP && ghost.t < R.T.tapTwice;       // second tap before the host has even answered the first
+  if (!game.isHost && (twice || !(ghost?.t < .1))) {
+    const a = twice ? A.ROLL : R.plan(me, b, dir, s);
+    if (a !== null && a !== A.KNEE && a !== A.THROW && a !== A.PILE) { ghost = { a, at: 0, t: 0, y: me.y || 0, vy: a === A.JUMP ? R.T.jump : 0 }; if (a === A.ROLL) R.startRoll(me, dir); else if (a !== A.JUMP && !R.isAirAct(a)) { me.pred = .16; if (Math.abs(dir.x) > .3 && a !== A.ELBOW) me.face = Math.sign(dir.x); } swish(a, crew.get(me.id), me); }
   }
   game.act('press', { b, ...dir }); try { navigator.vibrate?.(8); } catch {}
 }
@@ -130,6 +132,7 @@ const KEYS = { j: 'a', k: 'h', l: 's', i: 's', ' ': 'j', z: 'a', x: 'h', c: 's' 
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !game.role) return; const k = e.key.toLowerCase(); wake();
   if (KEYS[k]) { e.preventDefault(); if (!e.repeat) { press(KEYS[k]); $(BTN[KEYS[k]][0]).classList.add('down'); } }
+  else if (k === 'shift') { if (!e.repeat) press('r'); }
   else if (k === 'm' && !e.repeat) book($('book').hidden); else if (k === 'escape') book(false);
 });
 addEventListener('keyup', e => { const b = KEYS[e.key.toLowerCase()]; if (b) $(BTN[b][0]).classList.remove('down'); });
@@ -158,17 +161,19 @@ function dropPerson(v) { scene.remove(v.root, v.blob); if (v.halo) { scene.remov
 const hold = (v, k) => { if (v.wpn === k) return; v.wpn = k; if (v.w) v.m.hand.remove(v.w); v.w = k ? (k === 3 ? F.makeBat() : k === 4 ? F.makeSign() : F.makeBottle()) : null; if (v.w) { v.w.rotation.z = -1.35; v.m.hand.add(v.w); } };
 
 const SWISH = {       // which moves leave an arc: size, height, forward, tilt, start angle, colour
-  J1: [.8, 1.05, .6, 1.3, 0], J2: [.8, 1.05, .6, -1.3, 0], J3: [1, 1, .65, 1.1, 0], FIN: [1.4, 1, .75, 1.2, 0, 0xffd23f], HEAVY: [1.35, 1.05, .45, .15, .4, 0xffb04a], ELBOW: [.7, 1.1, -.7, 1.2, 0], RUSH: [1, .9, .6, 1.3, 0, 0xffd23f], AIRKICK: [.8, .7, .5, .9, -.3], DIVE: [.9, .5, .5, .6, -.8, 0x7fe0ff], SWING: [1.5, 1, .5, 1.3, 0, 0xffe2a0], BIGSWING: [1.7, 1.1, .3, .25, -.2, 0xffe2a0], RISE: [1.3, 1.5, .25, .1, .7, 0xff7a45], TOSS: [.7, 1.3, .4, .3, 0],
+  J1: [.8, 1.05, .6, 1.3, 0], J2: [.8, 1.05, .6, -1.3, 0], J3: [1, 1, .65, 1.1, 0], FIN: [1.4, 1, .75, 1.2, 0, 0xffd23f],
+  JO0: [1.45, 1.05, .7, 1.1, .2, 0xffb04a], JO1: [1, .7, .6, .9, -.4, 0xffd23f], JO2: [1.4, 1.15, .4, .15, .5, 0xffb04a], JO3: [1.2, 1.05, .6, 1.2, 0, 0xffd23f], MO0: [1.3, 1, .7, .9, 0, 0xffb04a], MO1: [.9, 1.4, .5, .4, -.5, 0xffd23f], MO2: [1.6, 1.2, 0, .1, 1.4, 0xffb04a], MO3: [1.5, .9, .8, 1.2, 0, 0xffb04a],
+  KI0: [1.3, 1, 1, 1.3, 0, 0x7fe0ff], KI1: [1.6, 1.2, .5, .1, -.3, 0x7fe0ff], KI2: [1.6, 1.2, .4, .1, .6, 0x7fe0ff], KI3: [1.6, 1.15, .1, 1.35, 0, 0x7fe0ff, 1], VE0: [1.6, .95, .1, 1.25, 0, 0xd58bff, 1], VE1: [1.6, .25, .1, 1.45, 0, 0xd58bff, 1], VE2: [1.6, 1, .3, .1, .2, 0xd58bff], VE3: [1.7, 1.25, 0, 1.4, 0, 0xd58bff, 1], ELBOW: [.7, 1.1, -.7, 1.2, 0], RUSH: [1, .9, .6, 1.3, 0, 0xffd23f], AIRKICK: [.8, .7, .5, .9, -.3], DIVE: [.9, .5, .5, .6, -.8, 0x7fe0ff], SWING: [1.5, 1, .5, 1.3, 0, 0xffe2a0], BIGSWING: [1.7, 1.1, .3, .25, -.2, 0xffe2a0], RISE: [1.3, 1.5, .25, .1, .7, 0xff7a45], TOSS: [.7, 1.3, .4, .3, 0],
 };
-function swish(a, v, p) { const n = R.ACT[a], s = SWISH[n]; if (!v) return; if (s) { v.swish = { s, t: (Array.isArray(M[a].hits?.[0]?.t) ? M[a].hits[0].t[0] : M[a].hits?.[0]?.t ?? .1) - .05 }; } play(['RISE', 'FIREBALL', 'LARIAT', 'CYCLONE'].includes(n) ? 'special' : n === 'BLAST' ? 'bass' : n === 'JUMP' ? 'jump' : 'swing'); }
+function swish(a, v, p) { const n = R.ACT[a], s = SWISH[n]; if (!v) return; v.lastSwish = performance.now(); v.lastAct = a; if (M[a].name && v === crew.get(game.myId)) { $('mv').textContent = M[a].name; $('mv').hidden = false; $('mv').classList.remove('pop'); void $('mv').offsetWidth; $('mv').classList.add('pop'); mvT = 1.1; } if (s) { v.swish = { s, t: (Array.isArray(M[a].hits?.[0]?.t) ? M[a].hits[0].t[0] : M[a].hits?.[0]?.t ?? .1) - .05 }; } play(['RISE', 'FIREBALL', 'LARIAT', 'CYCLONE'].includes(n) ? 'special' : M[a].as === 'heavy' || n === 'MO2' ? 'whoosh' : n === 'BLAST' ? 'bass' : n === 'JUMP' ? 'jump' : 'swing'); }
 function pose(v, e, dt, me) {       // shared by players and enemies: works out act and time, then moves the model
   let act = e.act, at = e.isMob || !game.isHost ? e.t8 / 50 : e.at, y = e.y;
   if (me && ghost) { ghost.t += dt; ghost.at += dt; if (ghost.a === A.JUMP || R.isAirAct(ghost.a)) { ghost.vy -= R.T.gravity * dt; ghost.y = Math.max(0, ghost.y + ghost.vy * dt); } if (e.act === ghost.a || ghost.t > .32 || M[e.act].dur === 9 && !R.isAirAct(e.act)) ghost = null; else { act = ghost.a; at = ghost.at; if (ghost.vy) y = Math.max(y, ghost.y); } }
-  if (act !== v.act || at < v.at - .2 && at < v.seenAt - .05) { v.act = act; v.at = at; v.fresh = true; } else { if (!e.ice) v.at += dt * (act > 0 && act < A.RISE && e.look !== undefined ? R.FIGHTERS[e.look].haste : 1); if (at !== v.seenAt && Math.abs(at - v.at) > .14 && !(me && !game.isHost && at < v.at)) v.at = at; }
+  if (act !== v.act || at < v.at - .2 && at < v.seenAt - .05) { v.act = act; v.at = at; v.fresh = true; } else { if (!e.ice) v.at += dt * (M[act].hits && act < A.RISE && e.look !== undefined ? R.FIGHTERS[e.look].haste : 1); if (at !== v.seenAt && Math.abs(at - v.at) > .14 && !(me && !game.isHost && at < v.at)) v.at = at; }
   v.seenAt = at; const k = 1 - Math.exp(-dt * 30); v.y += (y - v.y) * k; if (y === 0 && v.y < .02) v.y = 0;
   const f = 1 - Math.exp(-dt * 10); v.vx += ((v.x - v.px) / Math.max(dt, .001) - v.vx) * f; v.vz += ((v.z - v.pz) / Math.max(dt, .001) - v.vz) * f; v.px = v.x; v.pz = v.z;
   v.root.position.set(v.x, v.y, v.z); if (e.ice && act >= A.HURT && act <= A.HELD) v.root.position.x += Math.sin(performance.now() * .11) * .09; v.blob.position.x = v.x; v.blob.position.z = v.z; const b = Math.max(.4, 1 - v.y * .18); v.blob.scale.set(.46 * v.m.size * b, 1, .28 * v.m.size * b);
-  if (v.swish && v.at >= v.swish.t) { const [size, h, x, tilt, turn, color] = v.swish.s; v.swish = null; fx.swoosh(v, v.way, { size: size * v.m.size, y: h * v.m.size, x, tilt: -tilt, roll: turn, color }); }
+  if (v.swish && v.at >= v.swish.t) { const [size, h, x, tilt, turn, color, round] = v.swish.s; v.swish = null; if (round) fx.swoosh(v, -v.way, { size: size * v.m.size, y: h * v.m.size, x, tilt, roll: turn, color, life: .26 }); fx.swoosh(v, v.way, { size: size * v.m.size, y: h * v.m.size, x, tilt: -tilt, roll: turn, color }); }
 }
 const emptyInput = { x: 0, z: 0 };
 function draw(dt, api) {
@@ -212,7 +217,8 @@ function effect(k, d) {
   switch (k) {
     case 'hit': { const own = !d.by || mine(d.by), b = gang.get(d.id); fx.hit(d, own ? 1 : .4); play(d.h > 1 || d.dead ? 'big' : 'hit'); if (b) { b.m.hit(d.h > 1 ? 1.8 : 1.1, d.h > 1 || d.dead ? .15 : .08); if (own || !(shown.foeT > 0)) { shown.foe = b; shown.foeT = 3; } } if (own && d.by) try { navigator.vibrate?.(d.h > 1 ? 35 : 12); } catch {} } break;
     case 'ouch': fx.ouch(d); play('ouch'); vOf(d.id)?.m.hit(1); if (mine(d.id)) { flashT = .3; try { navigator.vibrate?.(d.h ? 60 : 25); } catch {} } break;
-    case 'swing': { let b = null; for (const v of crew.values()) if (Math.abs(v.x - d.x) < 1 && Math.abs(v.z - d.z) < .8 && (!b || Math.abs(v.x - d.x) < Math.abs(b.x - d.x))) b = v; if (d.a && b && !(b === crew.get(game.myId) && !game.isHost)) swish(d.a, b); else if (!d.a) play('swing'); } break;
+    case 'swing': { let b = null; for (const v of crew.values()) if (Math.abs(v.x - d.x) < 1 && Math.abs(v.z - d.z) < .8 && (!b || Math.abs(v.x - d.x) < Math.abs(b.x - d.x))) b = v; if (d.a && b && !(b === crew.get(game.myId) && !game.isHost && b.lastAct === d.a && performance.now() - b.lastSwish < 450)) swish(d.a, b); else if (!d.a) play('swing'); } break;
+    case 'roll': { const v = vOf(d.id); if (v) fx.dust(v.x, v.z, 3, 1); play('roll'); } break;
     case 'jump': fx.dust(d.x, d.z, 2, .7); if (game.isHost) play('jump'); break; case 'thud': case 'wall': fx.dust(d.x, d.z, 3); play('thud'); break; case 'quake': fx.quake(d); play('quake'); break;
     case 'smash': fx.scatter(d.x, .6, d.z, d.k === 1 ? 1 : d.k === 2 ? 2 : 0, d.dead ? 12 : 4); if (d.dead) fx.dust(d.x, d.z, 4, 1.2); fx.put('hit', d.x, .7, d.z + .4, { s0: .5, s1: 1.1, life: .14 }); play('smash'); break;
     case 'shatter': fx.scatter(d.x, d.y, d.z, 3, 6, .6); play('shatter'); break; case 'break': fx.scatter(d.x, .8, d.z, 0, 6, .7); play('smash'); break;
@@ -231,17 +237,18 @@ function effect(k, d) {
 const title = n => { const [a, b] = AREA[n]; $('area').innerHTML = `${a}<small>${b}</small>`; $('area').hidden = false; areaT = 2.6; };
 
 // ================= Bars, tips and panels =================
-let hudKey = '', flashT = 0, learnT = 0, goT = 0, lastCombo = 0, tipNow = null, tipT = 0; const cards = new Map(), told = new Set(), set = (el, t) => { if (el.textContent !== t) el.textContent = t; }, sx = (el, n) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, n)).toFixed(3)})`; }, show = (id, on) => { if ($(id).hidden === !!on) $(id).hidden = !on; };
+let mvT = 0, hudKey = '', flashT = 0, learnT = 0, goT = 0, lastCombo = 0, tipNow = null, tipT = 0; const cards = new Map(), told = new Set(), set = (el, t) => { if (el.textContent !== t) el.textContent = t; }, sx = (el, n) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, n)).toFixed(3)})`; }, show = (id, on) => { if ($(id).hidden === !!on) $(id).hidden = !on; };
 const near = (p, o, dx, dz) => Math.abs(p.x - o.x) < dx && Math.abs(p.z - o.z) < dz;
 const TIPS = [       // each is shown while it applies, until it has been read or done
   ['walk', (s, p) => s.phase === R.PLAY && !s.fight && s.area === 0, () => touchy ? 'Drag on the left side to walk. Keep pushing one way to <b>run</b>.' : 'Walk with WASD or the arrows. Keep going one way to <b>run</b>.'],
   ['hold', (s, p) => p.act === A.HOLD, () => '<b>Punch</b> to knee, <b>Heavy</b> to throw. Aim throws at the others.'],
-  ['daze', (s, p) => s.mobs.some(m => m.act === A.DAZED && near(p, m, 3, 2)), () => "They're <b>dazed</b>! Walk into them to grab, or hit Heavy to launch."],
+  ['daze', (s, p) => s.mobs.some(m => m.act === A.DAZED && near(p, m, 3, 2)), () => "They're <b>dazed</b>! Walk into them to grab, or hit them with Heavy."],
   ['punch', (s, p) => s.fight && s.area === 0 && s.mobs.some(m => near(p, m, 3, 2)), () => 'Punch three times in a row to <b>daze</b> an enemy.'],
+  ['heavy', (s, p) => s.fight && s.area === 0 && p.stepT > 0, () => 'Punch once, twice or three times, then <b>Heavy</b>. Each ends in a different move.'],
   ['weapon', (s, p) => s.items.some(i => i.kind > 2 && near(p, i, 1.6, 1.2)), () => 'Stand on a weapon and <b>Punch</b> to pick it up. Heavy throws it.'],
   ['crate', (s, p) => s.phase === R.PLAY && !s.fight && s.props.some(o => near(p, o, 2.5, 3)), () => 'Smash things. Some hide <b>food</b> or weapons.'],
   ['special', (s, p) => s.fight && p.sp >= R.cost(p) && s.mobs.filter(m => m.act !== A.DOWN && near(p, m, 1.9, 1.3)).length >= 2, () => 'Surrounded? <b>Special</b> can\'t be interrupted.'],
-  ['flash', (s, p) => s.area >= 1 && s.fight && s.mobs.some(m => m.act === A.E_SLIDE && near(p, m, 6, 1)), () => 'Enemies <b>flash red</b> before they strike. Step up or down out of the way.'],
+  ['flash', (s, p) => s.area >= 1 && s.fight && s.mobs.some(m => near(p, m, 5, 2)), () => `Enemies <b>flash red</b> before they strike. ${touchy ? 'Tap Jump twice' : 'Tap Space twice, or Shift,'} to <b>roll</b> clear.`],
   ['bottle', (s, p) => s.shots.some(b => b.kind === 1), () => 'Punch bottles <b>out of the air</b>, or jump over them.'],
   ['tough', (s, p) => s.mobs.some(m => m.kind === 5 && near(p, m, 4, 3)), () => 'Bouncers ignore light hits. Use <b>Heavy</b>, weapons and thrown enemies.'],
 ], touchy = matchMedia('(pointer:coarse)').matches;
@@ -254,7 +261,7 @@ function hud(api) {
   // the enemy you hit last, or the boss
   const boss = s.mobs.find(m => m.kind === 6), v = boss ? gang.get(boss.id) : shown.foe; shown.foeT -= dt; const m = boss || v?.last, on = m && (boss || shown.foeT > 0); show('foe', on);
   if (on) { const f = $('foe'); f.classList.toggle('boss', !!boss); set(f.firstChild, R.MOBS[m.kind].name); sx(f.querySelector('.v'), m.pct); sx(f.querySelector('.l'), m.pct); }
-  if (me.chain >= 3) { if (me.chain !== lastCombo) { const c = $('combo'); c.innerHTML = `${me.chain}<small>${me.chain > 40 ? 'UNSTOPPABLE' : me.chain > 25 ? 'BRUTAL' : me.chain > 12 ? 'GREAT' : 'HITS'}</small>`; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } lastCombo = me.chain; show('combo', me.chain >= 3 && s.phase !== R.CLEAR);
+  if (me.chain >= 3) { if (me.chain !== lastCombo) { const c = $('combo'); c.innerHTML = `${me.chain}<small>${me.chain > 40 ? 'UNSTOPPABLE' : me.chain > 25 ? 'BRUTAL' : me.chain > 12 ? 'GREAT' : 'HITS'}</small>`; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } lastCombo = me.chain; show('combo', me.chain >= 3 && s.phase !== R.CLEAR); if (mvT > 0 && (mvT -= dt) <= 0) show('mv', false);
   // what the buttons do right now
   const h = me.act === A.HOLD, arm = me.wpn > 0, air = me.act === A.JUMP, wp = !arm && s.items.some(i => i.kind > 2 && near(me, i, .95, .75)), n = { a: h ? 'Knee' : arm ? 'Swing' : wp ? 'Pick up' : me.act === A.HELD ? 'Struggle' : 'Punch', h: h || arm ? 'Throw' : air && R.has(me, 'slam') ? 'Slam' : air && R.has(me, 'dive') ? 'Dive' : 'Heavy', j: h && R.has(me, 'pile') ? 'Slam' : 'Jump', s: 'Special' };
   for (const b in n) if (names[b] !== n[b]) { names[b] = n[b]; $(BTN[b][0]).querySelector('span').textContent = n[b]; } const c = R.cost(me); $('bS').style.setProperty('--p', Math.min(1, me.sp / c).toFixed(2)); $('bS').classList.toggle('low', me.sp < c);
@@ -272,7 +279,8 @@ function results(api, list) {
   const s = api.state, m = Math.floor(s.time / 60), q = String(Math.floor(s.time % 60)).padStart(2, '0'); $('res').innerHTML = `<h2>You caught the bus<span class="rk">Rank ${R.rank(s)}</span></h2><table><tr><th>Time ${m}:${q}</th><th>Level</th><th>Knocked out</th><th>Damage</th><th>Best combo</th></tr>${list.map(p => `<tr><td style="color:${p.color}">${esc(p.name)}</td><td>${p.lvl}</td><td>${p.kos}</td><td>${Math.round(p.dealt)}</td><td>${p.best}</td></tr>`).join('')}</table>${api.isHost ? '<button>Play again</button>' : '<div>The host can start another run.</div>'}`; $('res').hidden = false; learnT = areaT = 0; const b = $('res').querySelector('button'); if (b) b.onclick = () => api.act('start');
 }
 function book(on) {
-  if (!on || !game.me) return show('book', false); const p = game.me, f = R.FIGHTERS[p.look]; $('book').innerHTML = `<h2>${f.name}'s moves</h2><ul><li><b>${f.special}</b><em>Special</em><br>${{ RISE: 'Leaping uppercut that beats everything', LARIAT: 'Spin and hit everyone around you. You can walk while spinning', CYCLONE: 'Flying kick through the crowd', BLAST: 'Sound wave that knocks people away' }[f.sp]}</li>${f.learn.map((l, i) => `<li class="${p.lvl >= i + 2 ? '' : 'no'}"><b>${l[1]}</b><em>${p.lvl >= i + 2 ? 'Learned' : 'Level ' + (i + 2)}</em><br>${l[2]}</li>`).join('')}</ul><button>Close</button>`; $('book').querySelector('button').onclick = () => book(false); show('book', true);
+  if (!on || !game.me) return show('book', false); const p = game.me, f = R.FIGHTERS[p.look]; const P = '<s>P</s>', H = '<s class="h">H</s>', J = '<s class="j">J</s>', row = (b, em, tx, no) => `<li class="${no ? 'no' : ''}"><em>${em}</em><b>${b}</b><br>${tx}</li>`;
+  $('book').innerHTML = `<h2>${f.name}: ${f.style}</h2><ul>${f.heavy.map((k, i) => row(R.MOVES[k].name, P.repeat(i) + H, R.MOVES[k].tip)).join('')}${row('Dodge roll', J + J, 'Any direction. Nothing can hit you mid-roll')}${row(f.special, 'Special', { RISE: 'Leaping uppercut that beats everything', LARIAT: 'Spin into everyone around you, and walk while you do', CYCLONE: 'Flying kick through the crowd', BLAST: 'Sound wave that knocks people away' }[f.sp])}${f.learn.map((l, i) => row(l[1], p.lvl >= i + 2 ? 'Learned' : 'Level ' + (i + 2), l[2], p.lvl < i + 2)).join('')}</ul><button>Close</button>`; $('book').querySelector('button').onclick = () => book(false); show('book', true);
 }
 </script>
 </body>

@@ -19,10 +19,10 @@ function play(looks, seedStats) {
         else if (!m) go(1, 0);
         else {
           const dx = m.x - p.x, dz = m.z - p.z, danger = c.find(o => o.act > A.HELD && M[o.act].hits && o.at < .5 && Math.abs(o.x - p.x) < 3.5 && Math.abs(o.z - p.z) < .7), close = c.filter(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8).length;
-          if (danger && Math.random() < S.dodge) { go(-Math.sign(danger.x - p.x) * .3, p.z > 2.6 ? -1 : 1); p.w = .3; }
+          if (danger && Math.random() < S.dodge) { go(-Math.sign(danger.x - p.x) * .3, p.z > 2.6 ? -1 : 1); if (Math.random() < .4) b('r'); p.w = .3; }
           else if (p.act === A.HOLD) b(Math.random() < .5 ? 'a' : R.has(p, 'pile') ? 'j' : 'h');
           else if (close >= 2 && p.sp > 35 || (R.FIGHTERS[p.look].sp === 'BLAST' && p.sp > 60 && Math.abs(dz) < .7)) { p.input = { x: Math.sign(dx), z: 0 }; b('s'); }
-          else if (Math.abs(dx) < 1.1 && Math.abs(dz) < .5) { p.input = { x: Math.sign(dx) * .5, z: 0 }; b(m.act === A.DAZED && Math.random() < .5 ? 'h' : Math.random() < .12 ? 'j' : 'a'); p.w = Math.max(.12, S.react * .6); p.input = { x: 0, z: 0 }; }
+          else if (Math.abs(dx) < 1.1 && Math.abs(dz) < .5) { p.input = { x: Math.sign(dx) * .5, z: 0 }; if (!(p.stepT > 0)) p.plan = Math.floor(Math.random() * 6); b((p.stepT > 0 ? p.step : 0) >= p.plan ? 'h' : Math.random() < .08 ? 'j' : 'a'); p.w = Math.max(.12, S.react * .6); p.input = { x: 0, z: 0 }; }
           else if (R.running(p) && Math.abs(dx) < 2 && Math.abs(dz) < .5) b('a'); else go(dx - Math.sign(dx) * .8, dz * 1.5);
         }
       }
