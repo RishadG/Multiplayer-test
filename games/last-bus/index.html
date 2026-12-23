@@ -29,7 +29,7 @@ canvas{display:block}
 .pc{position:relative;display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 112px;padding:4px 7px 4px 4px;border:0;border-radius:10px;background:rgba(14,16,36,.86);color:var(--cream);font:600 14px/1 'LB Text',system-ui,sans-serif;text-align:left}
 .pc.me{flex:0 1 236px;pointer-events:auto;cursor:pointer;touch-action:manipulation}.pc img{width:30px;height:30px;flex:none;border-radius:7px;background:var(--k)}.pc.me img{width:42px;height:42px}.pc>div{flex:1;min-width:0}
 .pc .n{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;overflow:hidden;font-weight:800;font-size:14px;margin-bottom:3px}.pc.me .n{font-size:16px}.pc .n span:first-child{overflow:hidden;text-overflow:ellipsis}.pc .n em{font-style:normal;color:#ffb000;flex:none}
-.b{position:relative;height:8px;border-radius:3px;background:#3a2140;overflow:hidden}.pc.me .b.hp{height:12px}.b i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%}.hp .w{background:#b9bfe6}.hp .v{background:#5fe06c}.hp.low .v{background:#ff4b4b}.hp .l{background:#fff;transition:transform .5s .15s}
+.b{position:relative;height:8px;border-radius:3px;background:#3a2140;overflow:hidden}.pc.me .b.hp{height:12px}.b i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%}.hp .w{background:#5b6bd6}.hp .v{background:#5fe06c}.hp.low .v{background:#ff4b4b}.b .l{background:#fff}.b.chip{box-shadow:0 0 0 2px #fff,0 0 10px 1px rgba(255,255,255,.75)}.jolt{animation:jolt .24s}@keyframes jolt{20%{translate:-5px 2px}45%{translate:5px -2px}70%{translate:-3px 0}}
 .b.xp{height:4px;margin-top:3px;background:#2b3064}.b.xp i{background:#ffb000}.pc.out img{filter:grayscale(1)}.pc.out{opacity:.75}
 #tix{flex:none;align-self:flex-start;padding:6px 9px;border-radius:9px;background:var(--cream);color:#1b1d38;font-weight:800;font-size:15px;line-height:1;white-space:nowrap}
 #foe{position:fixed;z-index:7;left:50%;top:calc(64px + var(--st));transform:translateX(-50%);width:210px;text-align:center;font-weight:800;font-size:16px;line-height:1.1;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none}#foe .b{height:9px;border:2px solid var(--ink);margin-top:2px;box-sizing:content-box}#foe .b .v{background:#ff7a45}
@@ -38,7 +38,7 @@ canvas{display:block}
 #mv{position:fixed;z-index:7;left:calc(16px + var(--sl));top:calc(134px + var(--st));font:800 22px/1 'LB Text',sans-serif;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none;transform-origin:0 50%}#mv.pop{animation:pop .16s}
 @keyframes pop{from{transform:scale(1.45)}}
 .btn{position:fixed;z-index:8;border:0;border-radius:50%;color:#fff;font:800 16px/1 'LB Text',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.38),inset 0 0 0 3px rgba(255,255,255,.22);opacity:.94}
-.btn svg{width:27px;height:27px}.btn.down{transform:translateY(4px) scale(.95);box-shadow:0 1px 0 rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.5)}.btn kbd{display:none;font:600 12px 'LB Text',sans-serif;opacity:.8}
+.btn svg{width:27px;height:27px}.btn{transition:transform .16s cubic-bezier(.2,2.2,.5,1),filter .16s,box-shadow .16s}.btn.down{transition:none;transform:translateY(5px) scale(.88);filter:brightness(1.45);box-shadow:0 0 0 rgba(0,0,0,.4),inset 0 0 0 4px #fff}.btn.wait{box-shadow:0 5px 0 rgba(0,0,0,.38),inset 0 0 0 4px #ffd23f}.btn.nope{animation:jolt .24s}.btn u{position:absolute;inset:0;border-radius:50%;border:5px solid #fff;opacity:0;pointer-events:none}.btn kbd{display:none;font:600 12px 'LB Text',sans-serif;opacity:.8}
 #bA{right:calc(12px + var(--sr));bottom:max(16px,var(--sb));width:84px;height:84px;background:#d8322a;font-size:18px}#bA svg{width:34px;height:34px}
 #bJ{right:calc(106px + var(--sr));bottom:max(8px,var(--sb));width:66px;height:66px;background:#2f8fc4}#bH{right:calc(88px + var(--sr));bottom:calc(76px + max(8px,var(--sb)));width:66px;height:66px;background:#e07a12}#bS{right:calc(12px + var(--sr));bottom:calc(100px + max(8px,var(--sb)));width:64px;height:64px;background:#7a3fd0}
 #bS::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:repeating-conic-gradient(from -5deg,#0e1024 0 10deg,transparent 0 120deg),conic-gradient(#8dff9a calc(var(--n,0)*1turn),#ffb000 0 calc(var(--p,0)*1turn),rgba(14,16,36,.7) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}#bS.low{background:#51486e}#bS b{position:absolute;top:-9px;left:-9px;min-width:25px;height:25px;border-radius:13px;background:#8dff9a;color:#0e1024;font:800 18px/25px 'LB Text',sans-serif;text-align:center}#bS b[hidden]{display:none}#bS b.pop{animation:pop .22s}
@@ -62,7 +62,7 @@ canvas{display:block}
 @media (max-height:480px){[data-lobby] .pk-card{padding:12px 18px!important;column-gap:20px!important;grid-template-columns:1.6fr 1fr!important;width:min(820px,100%)!important}[data-lobby] h1{font-size:23px}[data-lobby] [data-tag]{display:none}#sel{margin-top:8px}#sel canvas{width:158px;height:200px}.pk-over[data-lobby]{padding:8px max(8px,var(--sr)) 8px max(8px,var(--sl))}}
 @media (max-width:760px){#hud{left:calc(max(10px,var(--sl)) + 176px);gap:4px}.pc:not(.me){flex-basis:44px;padding:4px;display:block}.pc:not(.me) .n,.pc:not(.me) .xp{display:none}.pc:not(.me) img{display:block;margin:0 auto 3px}#sel canvas{width:120px;height:152px}#sel h2{font-size:21px}#sel h2 small{display:block;margin:0}#sel p{display:none}}
 @media (max-height:350px){#sel canvas{height:160px;width:126px}#bA{width:76px;height:76px}}
-@media (prefers-reduced-motion:reduce){#go,#combo.pop,#learn{animation:none}.btn.hint::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.jolt,.btn.nope{animation:none}#go,#combo.pop,#learn{animation:none}.btn.hint::after{animation:none}}
 </style>
 </head>
 <body>
@@ -91,7 +91,7 @@ let picker, seen = null, learning = false;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 7, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 8, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
   lobby(el) { picker = makePicker(el);
     const solo = document.querySelector('[data-solo]'), row = document.createElement('div'), b = document.createElement('button'); row.className = 'two'; solo.before(row); b.type = 'button'; b.id = 'tut'; b.textContent = 'Tutorial'; row.append(b, solo); b.onclick = () => { learning = true; solo.click(); };
@@ -127,8 +127,22 @@ const tidy = d => { const o = {}; for (const k in d) o[k] = typeof d[k] === 'num
 const I = p => `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = { a: I('<path d="M6 13c0-4 3-6 7-6h7c4 0 6 3 6 7v3c0 5-3 8-8 8h-5c-4 0-7-3-7-7z" fill="#fff" stroke="none"/><path d="M12 8v6M17 8v6M22 9v5" stroke="#d8322a" stroke-width="2.200"/>'), h: I('<path d="M16 3v5M5 8l4 4M27 8l-4 4M3 19h5M24 19h5"/><circle cx="16" cy="19" r="6" fill="#fff" stroke="none"/>'), j: I('<path d="M7 18l9-10 9 10M7 27l9-10 9 10"/>'), s: I('<path d="M18 3 7 18h8l-2 11 12-16h-8z" fill="#fff" stroke="none"/>') };
 const BTN = { a: ['bA', 'J'], h: ['bH', 'K'], j: ['bJ', 'Space'], s: ['bS', 'L'] }, names = {};
-for (const b in BTN) { const [id, key] = BTN[b], el = $(id); el.innerHTML = `${ICON[b]}<span></span><kbd>${key}</kbd>${b === 's' ? '<b hidden></b>' : ''}`; const up = () => el.classList.remove('down');
-  el.addEventListener('pointerdown', e => { e.preventDefault(); wake(); el.classList.add('down'); press(b); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, up); el.addEventListener('contextmenu', e => e.preventDefault()); }
+for (const b in BTN) { const [id, key] = BTN[b], el = $(id); el.innerHTML = `${ICON[b]}<span></span><kbd>${key}</kbd><u></u>${b === 's' ? '<b hidden></b>' : ''}`; el.addEventListener('contextmenu', e => e.preventDefault()); }
+// Lights a button the instant it is touched, and keeps it lit long enough to see even on the quickest tap.
+const lit = {}; function light(b, on) {
+  const el = $(BTN[b][0]), l = lit[b] ||= { n: 0, at: 0 }; if (on) { l.n++; l.at = performance.now(); clearTimeout(l.t); el.classList.add('down'); el.querySelector('u').animate([{ transform: 'scale(.95)', opacity: .95 }, { transform: 'scale(1.55)', opacity: 0 }], { duration: 260, easing: 'ease-out' }); }
+  else { l.n = Math.max(0, l.n - 1); if (!l.n) l.t = setTimeout(() => el.classList.remove('down'), Math.max(0, 90 - (performance.now() - l.at))); }
+}
+// Thumbs drift, so a touch that lands near a button counts as that button (the closest one wins), and sliding from one button onto another presses the next.
+const thumbs = new Map(), REACH = 30, nearest = (x, y, slack) => { let best = null, d = slack; for (const b in BTN) { const q = $(BTN[b][0]).getBoundingClientRect(); if (!q.width) continue; const n = Math.hypot(x - q.left - q.width / 2, y - q.top - q.height / 2) - $(BTN[b][0]).offsetWidth / 2; if (n < d) { d = n; best = b; } } return best; };
+addEventListener('pointerdown', e => {
+  if (!game.role || $('bA').hidden || !e.target.closest?.('.btn,.pk-touch') || e.button > 0) return; const b = nearest(e.clientX, e.clientY, e.pointerType === 'mouse' ? 1 : REACH); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); wake(); if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId); thumbs.set(e.pointerId, b); light(b, true); press(b);
+}, { capture: true, passive: false });
+addEventListener('pointermove', e => { const was = thumbs.get(e.pointerId); if (!was) return; e.stopPropagation(); const b = nearest(e.clientX, e.clientY, 0); if (b && b !== was) { light(was, false); thumbs.set(e.pointerId, b); light(b, true); press(b); } }, true);
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { const b = thumbs.get(e.pointerId); if (b) { thumbs.delete(e.pointerId); light(b, false); } }, true);
+addEventListener('blur', () => { thumbs.clear(); for (const b in BTN) { if (lit[b]) lit[b].n = 0; $(BTN[b][0]).classList.remove('down'); } });
+let queued = null;      // the last button pressed, until its move comes out
 let ghost = null;       // the move a guest shows at once, before the host has answered
 function press(b) {
   const me = game.me, s = game.state; if (!me || !s || s.phase === R.OVER || s.phase === R.CLEAR || !$('book').hidden) return;
@@ -138,16 +152,17 @@ function press(b) {
     const a = twice ? A.ROLL : R.plan(me, b, dir, s);
     if (a !== null && a !== A.KNEE && a !== A.THROW && a !== A.PILE) { ghost = { a, at: 0, t: 0, y: me.y || 0, vy: a === A.JUMP ? R.T.jump : 0 }; if (a === A.ROLL) R.startRoll(me, dir); else if (a !== A.JUMP && !R.isAirAct(a)) { me.pred = .16; if (Math.abs(dir.x) > .3 && a !== A.ELBOW) me.face = Math.sign(dir.x); } swish(a, crew.get(me.id), me); }
   }
-  game.act('press', { b, ...dir }); try { navigator.vibrate?.(8); } catch {}
+  if (b === 's' && R.free(me) && R.plan(me, b, dir, s) === null) { const el = $('bS'); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); play('nope'); }
+  const was = me.act; game.act('press', { b, ...dir }); queued = b !== 'r' && !(game.isHost ? !me.buf : ghost && ghost.t === 0) ? { b, act: was, t: 0 } : null; try { navigator.vibrate?.(18); } catch {}
 }
 const KEYS = { j: 'a', k: 'h', l: 's', i: 's', ' ': 'j', z: 'a', x: 'h', c: 's' };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !game.role) return; const k = e.key.toLowerCase(); wake();
-  if (KEYS[k]) { e.preventDefault(); if (!e.repeat) { press(KEYS[k]); $(BTN[KEYS[k]][0]).classList.add('down'); } }
+  if (KEYS[k]) { e.preventDefault(); if (!e.repeat) { light(KEYS[k], true); press(KEYS[k]); } }
   else if (k === 'shift') { if (!e.repeat) press('r'); }
   else if (k === 'm' && !e.repeat) book($('book').hidden); else if (k === 'escape') book(false);
 });
-addEventListener('keyup', e => { const b = KEYS[e.key.toLowerCase()]; if (b) $(BTN[b][0]).classList.remove('down'); });
+addEventListener('keyup', e => { const b = KEYS[e.key.toLowerCase()]; if (b && game.role) light(b, false); });
 addEventListener('pointerup', wake);
 const SPK = on => I(`<path d="M4 12v8h5l8 6V6l-8 6z" fill="#fff" stroke="none"/>${on ? '<path d="M21 11c2 3 2 7 0 10M25 7c4 5 4 13 0 18" stroke-width="2.600"/>' : '<path d="m22 12 7 8m0-8-7 8" stroke-width="2.800"/>'}`);
 $('mute').innerHTML = SPK(!isMuted()); $('mute').onclick = e => { mute(!isMuted()); $('mute').innerHTML = SPK(!isMuted()); e.currentTarget.blur(); };
@@ -266,7 +281,11 @@ function effect(k, d) {
 const title = (n, s = 0) => { const [a, b] = AREAS[s][n]; $('area').innerHTML = `${a}<small>${b}</small>`; $('area').hidden = false; areaT = 2.6; };
 
 // ================= Bars, tips and panels =================
-let spWas = -1, mvT = 0, hudKey = '', flashT = 0, learnT = 0, goT = 0, lastCombo = 0, tipNow = null, tipT = 0; const cards = new Map(), told = new Set(), set = (el, t) => { if (el.textContent !== t) el.textContent = t; }, sx = (el, n) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, n)).toFixed(3)})`; }, show = (id, on) => { if ($(id).hidden === !!on) $(id).hidden = !on; };
+let spWas = -1, mvT = 0, hudKey = '', flashT = 0, learnT = 0, goT = 0, lastCombo = 0, tipNow = null, tipT = 0;
+// A health bar with a memory: the colour drops fast, and what was just lost stays white, waits for the hits to stop, then drains away.
+const gauge = n => ({ v: n, lost: n, wait: 0, to: n }), runGauge = (g, n, dt) => { let hit = false; if (n < g.to - .001) { hit = true; g.wait = .4; } g.to = n; g.v += (n - g.v) * (1 - Math.exp(-dt * (n < g.v ? 22 : 9))); if (Math.abs(g.v - n) < .002) g.v = n; if (g.lost <= g.v) g.lost = g.v; else if ((g.wait -= dt) <= 0) g.lost = Math.max(g.v, g.lost - dt * (.28 + (g.lost - g.v) * 2.2)); return hit; };
+const jolt = el => { el.classList.remove('jolt'); void el.offsetWidth; el.classList.add('jolt'); };
+const cards = new Map(), told = new Set(), set = (el, t) => { if (el.textContent !== t) el.textContent = t; }, sx = (el, n) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, n)).toFixed(3)})`; }, show = (id, on) => { if ($(id).hidden === !!on) $(id).hidden = !on; };
 const near = (p, o, dx, dz) => Math.abs(p.x - o.x) < dx && Math.abs(p.z - o.z) < dz;
 const twiceKey = () => touchy ? 'Tap Jump twice' : 'Tap Space twice, or Shift,', TIPS = [       // each is shown while it applies, until it has been read or done
   ['lowsign', (s, p) => (s.rigs || []).some(g => g.kind === 1), () => `Low bridge! ${twiceKey()} to <b>roll</b> under it.`],
@@ -300,13 +319,16 @@ function hud(api) {
   const s = api.state, me = api.me; if (!me || me.act === undefined) return; const dt = Math.min(.25, (performance.now() - (hud.t || 0)) / 1000); hud.t = performance.now();
   const list = [...api.players.values()].filter(p => p.act !== undefined).sort((a, b) => (b === me) - (a === me) || a.slot - b.slot), key = list.map(p => p.id + p.look + p.name).join('|');
   if (key !== hudKey) { hudKey = key; cards.clear(); $('hud').innerHTML = ''; for (const p of list) { const m = p === me, c = document.createElement(m ? 'button' : 'div'); c.className = 'pc' + (m ? ' me' : ''); c.style.setProperty('--k', p.color); c.innerHTML = `<img alt="" src="${FACES[p.look] || FACES[0]}"><div><div class="n"><span>${esc(p.name)}</span><em></em></div><div class="b hp"><i class="l"></i><i class="w"></i><i class="v"></i></div><div class="b xp"><i></i></div></div>`; if (m) { c.setAttribute('aria-label', 'Your moves'); c.onclick = e => { book(true); e.currentTarget.blur(); }; } $('hud').append(c); cards.set(p.id, { c, lv: c.querySelector('em'), hp: c.querySelector('.hp'), l: c.querySelector('.l'), w: c.querySelector('.w'), v: c.querySelector('.v'), x: c.querySelector('.xp i') }); } const t = document.createElement('div'); t.id = 'tix'; $('hud').append(t); }
-  for (const p of list) { const c = cards.get(p.id), T = R.T.xp; set(c.lv, p === me ? `Level ${p.lvl}` : `${p.lvl}`); sx(c.v, p.hp / p.max); sx(c.l, p.hp / p.max); sx(c.w, (p.hp + (p.back || 0)) / p.max); c.hp.classList.toggle('low', p.hp < p.max * .3); sx(c.x, p.lvl >= R.MAX_LEVEL ? 1 : (p.xp - T[p.lvl - 1]) / (T[p.lvl] - T[p.lvl - 1])); c.c.classList.toggle('out', p.act === A.KO); }
+  for (const p of list) { const c = cards.get(p.id), T = R.T.xp; set(c.lv, p === me ? `Level ${p.lvl}` : `${p.lvl}`); { const n = Math.max(0, p.hp / p.max), g = c.g ||= gauge(n); if (runGauge(g, n, dt)) jolt(c.c); sx(c.v, g.v); sx(c.l, g.lost); sx(c.w, g.v + (p.back || 0) / p.max); c.hp.classList.toggle('chip', g.wait > .28); } c.hp.classList.toggle('low', p.hp < p.max * .3); sx(c.x, p.lvl >= R.MAX_LEVEL ? 1 : (p.xp - T[p.lvl - 1]) / (T[p.lvl] - T[p.lvl - 1])); c.c.classList.toggle('out', p.act === A.KO); }
   set($('tix'), s.phase === R.PLAY ? `${s.tickets} ${s.tickets === 1 ? 'life' : 'lives'}` : ''); show('tix', s.phase === R.PLAY && !s.coach);
   lesson(s);
   // the enemy you hit last, or the boss
   const boss = s.mobs.find(m => R.MOBS[m.kind].boss), v = boss ? gang.get(boss.id) : shown.foe; shown.foeT -= dt; const m = boss || v?.last, on = m && !s.coach && (boss || shown.foeT > 0); show('foe', on);
-  if (on) { const f = $('foe'); f.classList.toggle('boss', !!boss); set(f.firstChild, R.MOBS[m.kind].name); sx(f.querySelector('.v'), m.pct); sx(f.querySelector('.l'), m.pct); }
+  for (const q of shown.foe && !gang.has(shown.foe.last?.id) ? [...gang.values(), shown.foe] : gang.values()) if (q.last) q.struck = runGauge(q.g ||= gauge(1), q.last.pct, dt) || q.struck;      // everyone keeps their own, so the first hit on someone new shows too
+  if (on) { const f = $('foe'), q = v || shown.foe; if (q?.struck) { q.struck = false; jolt(f.lastChild); } f.classList.toggle('boss', !!boss); set(f.firstChild, R.MOBS[m.kind].name); sx(f.querySelector('.v'), q?.g?.v ?? m.pct); sx(f.querySelector('.l'), q?.g?.lost ?? m.pct); f.lastChild.classList.toggle('chip', q?.g?.wait > .28); }
   if (me.chain >= 3) { if (me.chain !== lastCombo) { const c = $('combo'); c.innerHTML = `${me.chain}<small>${me.chain > 40 ? 'UNSTOPPABLE' : me.chain > 25 ? 'BRUTAL' : me.chain > 12 ? 'GREAT' : 'HITS'}</small>`; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } lastCombo = me.chain; show('combo', me.chain >= 3 && s.phase !== R.CLEAR); if (mvT > 0 && (mvT -= dt) <= 0) show('mv', false);
+  // a button stays ringed in yellow while its press is waiting for its turn
+  if (queued && ((queued.t += dt) > .7 || me.act !== queued.act || game.isHost && !me.buf)) queued = null; for (const b in BTN) $(BTN[b][0]).classList.toggle('wait', queued?.b === b);
   // what the buttons do right now
   const h = me.act === A.HOLD, arm = me.wpn > 0, air = me.act === A.JUMP, wp = !arm && s.items.some(i => i.kind > 2 && near(me, i, .95, .75)), n = { a: h ? 'Knee' : arm ? 'Swing' : wp ? 'Pick up' : me.act === A.HELD ? 'Struggle' : 'Punch', h: h || arm ? 'Throw' : air && R.has(me, 'slam') ? 'Slam' : air && R.has(me, 'dive') ? 'Dive' : 'Heavy', j: h && R.has(me, 'pile') ? 'Slam' : 'Jump', s: 'Special' };
   for (const b in n) if (names[b] !== n[b]) { names[b] = n[b]; $(BTN[b][0]).querySelector('span').textContent = n[b]; } const c = R.cost(me); const full = R.stored(me); $('bS').style.setProperty('--p', Math.min(1, me.sp / c / R.T.spStore).toFixed(3)); $('bS').style.setProperty('--n', full / R.T.spStore); $('bS').classList.toggle('low', !full); if (full !== spWas) { const b = $('bS').querySelector('b'); b.textContent = full; b.hidden = !full; $('bS').setAttribute('aria-label', `Special, ${full} of ${R.T.spStore} saved`); if (full > spWas && spWas >= 0) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); play('ready'); } spWas = full; }

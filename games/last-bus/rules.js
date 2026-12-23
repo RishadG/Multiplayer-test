@@ -187,6 +187,7 @@ for (const [k, m] of Object.entries(MOVES)) {
   if (m.hits) m.hits = m.hits.map((h, i) => ({ ...h, t: later(h.t), d: h.d * (wind > .07 ? 1.2 : 1), s: stop && i === m.hits.length - 1 ? stop : h.s }));
   if (wind || hold) { m.dur += wind + hold; if (m.next) m.next += wind + hold * .4; if (m.go) m.go = [m.go[0] ? m.go[0] + wind : Math.max(0, wind - .02), m.go[1] + wind, m.go[2]]; if (m.inv) m.inv += wind; }
   const first = m.hits?.[0]?.t; m.strike = first !== undefined ? (Array.isArray(first) ? first[0] : first) : RELEASE[k] !== undefined ? RELEASE[k] + wind : 0; m.lunge = Math.max(0, m.strike - .13);
+  const end = m.hits?.at(-1)?.t; m.land = end !== undefined ? (Array.isArray(end) ? end[0] : end) : m.strike;
 }
 export const ACT = Object.keys(MOVES), A = Object.fromEntries(ACT.map((k, i) => [k, i])), M = ACT.map(k => MOVES[k]);
 const CHAIN = [A.J1, A.J2, A.J3], isAir = a => !!M[a].air, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -247,7 +248,9 @@ export function plan(p, b, dir, s) {
     if (b === 's') return has(p, 'air') && canSpecial(p) ? A.CYCLONE : null;
     return b === 'h' ? (has(p, 'slam') ? A.SLAM : has(p, 'dive') ? A.DIVE : A.AIRKICK) : A.AIRKICK;
   }
-  const chain = m.next && p.at >= m.next;
+  // Attacks can be broken off so the buttons never feel dead: jump and roll during the build-up, and jump, roll or special as soon as the last blow has landed. Heavy follows a light hit at once.
+  const blow = m.strike > 0 && p.act < A.HURT && m.as !== 'special' && m.as !== 'throw', out = blow && (p.at >= m.land + .07 && 'jrs'.includes(b) || p.at < m.strike - .06 && 'jr'.includes(b) || CHAIN.includes(p.act) && b === 'h' && p.at >= m.strike + .03);
+  const chain = m.next && p.at >= m.next || out;
   if (!free(p) && !chain) return null;
   if (b === 's') return canSpecial(p) ? (me.sp === 'RISE' && has(p, 'fire') && Math.abs(dir.x) > .4 ? A.FIREBALL : A[me.sp]) : null;
   if (b === 'j') return A.JUMP; if (b === 'r') return A.ROLL;
@@ -437,7 +440,7 @@ function body(e, s, dt, emit) {   // flying, sliding and landing, the same for e
 function stepPlayer(p, s, dt, emit) {
   if (p.stop > 0) { p.stop -= dt; return; } p.inv = Math.max(0, p.inv - dt);
   p.slip = Math.max(0, (p.slip || 0) - dt); p.stepT = Math.max(0, p.stepT - dt); p.soreT = Math.max(0, p.soreT - dt); p.noGrab = Math.max(0, (p.noGrab || 0) - dt); p.chainT -= dt; if (p.chainT <= 0) p.chain = 0;
-  charge(p, T.spIdle * dt); if (p.buf && !(CHAIN.includes(p.act) && p.at < M[p.act].next) && (p.buf.t -= dt) <= 0) p.buf = null;      // a button pressed during a light attack always waits for its turn
+  charge(p, T.spIdle * dt); if (p.buf && !(M[p.act].next && p.at < M[p.act].next) && (p.buf.t -= dt) <= 0) p.buf = null;      // a button pressed during an attack always waits for its turn
   const m = M[p.act], quick = m.hits && p.act < A.RISE ? haste(p) : 1; p.at += dt * quick;
   if (p.act === A.KO) { p.out -= dt; if (p.out <= 0 && s.tickets > 0 && s.phase === PLAY) { s.tickets--; revive(p, 1, emit); } return; }
   if (body(p, s, dt, emit)) { if (p.hp <= 0) { begin(p, A.KO); p.out = 2.5; emit('ko', { id: p.id, left: s.tickets }); return; } begin(p, A.DOWN); p.at = .3; }

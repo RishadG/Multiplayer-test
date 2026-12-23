@@ -87,6 +87,9 @@ To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.co
 - **Weight of a blow:** `PACE` in `rules.js` sets three numbers per move: extra build-up, how long the finished pose is held, and how long both fighters freeze when it lands. Raise them for heavier, lower them for snappier. Everything else (poses, trails, sounds, damage) follows these.
 - **Four beats:** `WIND` in `fighters.js` holds the build-up poses; `phased` turns each attack into load, snap (3 frames), hold, recover. Fighters facing left are mirrored, so a pose only has to look right facing right.
 - **Hit stop:** `s` on each move freezes both fighters. Nobody can hurt you while your own blow freezes you.
+- **Breaking off attacks:** jump and roll cut a build-up short; jump, roll and special come out as soon as the last blow has landed (`out` in `plan`, `rules.js`). Any other press waits for its turn and rings its button in yellow.
+- **Touch:** in `index.html`, a touch within `REACH` pixels of a button presses the closest one, and sliding onto another button presses that.
+- **Health bars:** `gauge` in `index.html`. Lost health stays white for 0.4 s after the last hit, then drains.
 - **Flash, burst and shake:** `hit` in `fighters.js` (white flash) and `hit` in `fx.js` (burst, shake, zoom). Teammates' blows shake your screen at 40%.
 - **Heavy blows** also darken the street behind the fighters while they are frozen (`burst` in `fx.js`), at most twice a second, and never for people who ask their device for reduced motion.
 - **Walking up and down:** `T.depthRun`. It is above 1 because the camera flattens depth.
