@@ -73,8 +73,8 @@ const STAND = pose({ r: [0, -.03, .02, 0], t: [.12, .25], h: -.08, R: [.55, .3, 
 const LOOSE = pose({ r: [0, -.01, 0, 0], t: [.04, .1], h: 0, R: [.1, .22, .5], L: [.05, .22, .55], p: [-.08, .1, .1], q: [.12, .1, .14] });
 const VEE = pose({ L: [-.1, .2, .5] }, STAND), BIG = pose({ t: [.22, .1], R: [.25, .55, .9], L: [.3, .55, .95], h: -.12 }, STAND);
 const K = (...keys) => keys.map(([t, o]) => [t, o]), kick = (t0, t1, o = {}) => K([0, { t: [-.1, 0], p: [.6, .1, 1.6] }], [t0, { r: [.1, .02, -.25, .3], t: [-.25, -.2], p: [1.75, .1, .05], q: [-.1, .1, .1], R: [-.4, .5, .8], L: [.9, .4, 1.4], ...o }], [t1, { p: [1.6, .1, .15], r: [.1, .02, -.2, .3] }], [t1 + .14, {}]);
-const punchR = (a, b, y = 1.5, o = {}) => K([0, { t: [.05, -.5], R: [-.3, .35, 2.1] }], [a, { r: [.12, -.05, .06, .2], t: [.2, .95], R: [y, .05, .05], L: [.5, .3, 1.9], p: [-.6, .12, .15], q: [.65, .12, .7], ...o }], [b, { t: [.2, .9], R: [y, .05, .12] }], [b + .14, {}]);
-const punchL = (a, b, y = 1.5, o = {}) => K([0, { t: [.05, .5], L: [.1, .3, 2.1] }], [a, { r: [.12, -.05, .06, -.1], t: [.2, -.65], L: [y, .05, .05], R: [.4, .3, 2], p: [-.5, .12, .15], q: [.6, .12, .7], ...o }], [b, { t: [.2, -.6], L: [y, .05, .12] }], [b + .14, {}]);
+const punchR = (a, b, y = 1.5, o = {}) => K([0, { t: [.05, -.5], R: [-.3, .35, 2.1] }], [a, { r: [.12, -.05, .06, .2], t: [.2, .95], R: [y, .05, .02], L: [.5, .3, 1.9], p: [-.85, .12, .1], q: [.85, .12, .7], ...o }], [b, { t: [.2, .9], R: [y, .05, .12] }], [b + .14, {}]);
+const punchL = (a, b, y = 1.5, o = {}) => K([0, { t: [.05, .5], L: [.1, .3, 2.1] }], [a, { r: [.12, -.05, .06, -.1], t: [.2, -.65], L: [y, .05, .02], R: [.4, .3, 2], p: [-.8, .12, .1], q: [.8, .12, .7], ...o }], [b, { t: [.2, -.6], L: [y, .05, .12] }], [b + .14, {}]);
 const upper = (a, b) => K([0, { r: [0, -.18, .2, 0], t: [.45, -.6], R: [-.5, .3, 1], p: [-.3, .15, 1], q: [.6, .15, 1.1] }], [a, { r: [.12, .06, -.15, .3], t: [-.25, .8], R: [2.6, .1, .5], L: [.2, .5, 1.4], p: [-.45, .1, .05], q: [.2, .1, .15], h: -.3 }], [b, { R: [2.7, .1, .4], t: [-.25, .7] }], [b + .2, {}]);
 const overhead = (a, b, w = 0) => K([0, { t: [-.3, -.5], R: [2.6, .3, .7], L: [2.2, .2, .9] }], [Math.max(w, a - .09), { t: [-.4, -.6], R: [3, .3, .6], L: [2.6, .2, .8] }], [a, { r: [.15, -.16, .2, .2], t: [.65, .6], R: [.9, .1, .1], L: [.8, .1, .4], p: [-.7, .15, .3], q: [.8, .15, 1] }], [b, { t: [.6, .5], R: [.75, .1, .1] }], [b + .2, {}]);
 const wide = (a, b, w = .1) => K([0, { t: [0, -1], R: [.8, .9, .7], r: [0, -.06, 0, -.4] }], [Math.max(w, a - .08), { t: [0, -1.2], R: [.9, 1.1, .5], r: [0, -.06, 0, -.6] }], [a, { t: [.15, .9], R: [1.45, .2, .1], r: [.1, -.06, .05, .5], p: [-.5, .15, .2], q: [.6, .15, .6] }], [b, { t: [.15, 1.3], R: [1.3, -.4, .3], r: [.1, -.06, .05, .7] }], [b + .2, {}]);
@@ -98,7 +98,7 @@ const ANIM = {
   CYCLONE: K([0, { r: [0, .2, .1, 0], t: [0, 0], p: [.2, 1.45, .05], q: [-.05, .05, .2], R: [.4, .9, 1.2], L: [.4, .9, 1.2] }], [.6, { r: [0, .3, .1, 0], p: [.2, 1.45, .05], R: [.4, .9, 1.2], L: [.4, .9, 1.2] }], [.72, {}]),
   BLAST: K([0, { t: [0, -.6], L: [.2, .3, 1.5], r: [-.1, -.1, 0, -.4] }], [.17, { r: [-.05, -.12, -.1, -.35], t: [-.05, -.5], L: [1.55, .02, .1], R: [1.2, .1, .9], p: [-.7, .2, .2], q: [.7, .2, .7] }], [.4, { t: [0, -.45], L: [1.5, .02, .15], R: [1.2, .1, .9] }], [.52, {}]),
   LEVEL: K([0, { t: [-.15, .2], R: [3, .15, .15], L: [.3, .5, 1.8], h: -.3, r: [0, .04, 0, .3] }]), WIN: K([0, { t: [-.12, .2], R: [2.9, .3, .3], L: [2.9, .3, .3], h: -.25, r: [0, .02, 0, .3] }]),
-  HURT: K([0, { r: [-.1, -.04, -.12, 0], t: [-.35, -.3], h: -.35, R: [.2, .7, .9], L: [.3, .7, .8] }], [.16, { r: [-.08, -.06, -.05, 0], t: [.2, -.2], h: .2, R: [.4, .5, 1.2], L: [.4, .5, 1.2] }], [.32, {}]),
+  HURT: K([0, { r: [-.18, -.06, -.28, 0], t: [-.55, -.45], h: -.6, R: [.7, 1, .5], L: [.8, 1, .4] }], [.16, { r: [-.08, -.06, -.05, 0], t: [.2, -.2], h: .2, R: [.4, .5, 1.2], L: [.4, .5, 1.2] }], [.32, {}]),
   DAZED: K([0, { r: [0, -.12, .1, 0], t: [.75, .1], h: .35, R: [.2, .15, .3], L: [.25, .15, .3], p: [-.2, .15, .7], q: [.45, .15, .9] }]),
   FLY: K([0, { r: [0, .1, -.6, 0], t: [-.4, 0], h: -.4, R: [1.7, .6, .3], L: [1.5, .6, .3], p: [.9, .15, .4], q: [1.2, .15, .6] }], [.3, { r: [0, 0, -1.15, 0], t: [-.2, 0], R: [2.2, .8, .2], L: [2, .8, .2], p: [.6, .2, .3], q: [.9, .2, .5] }]),
   DOWN: K([0, LIE]), KO: K([0, LIE]), RISEUP: K([0, { r: [0, -.42, -.7, 0], t: [.5, .4], R: [-.6, .4, .5], L: [.4, .3, 1], p: [1, .2, 1.6], q: [1.4, .2, 1.8] }], [.2, { r: [0, -.28, .2, 0], t: [.5, .2], p: [.1, .2, 1.6], q: [1.3, .2, 1.5] }], [.36, {}]),
@@ -134,10 +134,10 @@ export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6
   for (const m of [mat, outline]) { const s = new THREE.SkinnedMesh(geo(kind), m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; g.add(s); }
   const size = SCALE[kind]; g.scale.setScalar(size);
   const stance = kind === 'p3' ? VEE : b > 1.3 ? BIG : STAND, cur = Float32Array.from(LOOSE), goal = new Float32Array(SIZE);
-  let phase = Math.random() * 6, face = 1, squash = 0, flash = 0, calm = 0, t = 0;
+  let phase = Math.random() * 6, face = 1, squash = 0, flash = 0, glowT = 0, reachR = 0, reachL = 0, kickR = 0, calm = 0, t = 0;
   const me = {
     g, bones, kind, size, hand: bones[11], height: 1.72 * size,
-    hit(n = 1) { flash = 1; squash = n; }, tint(col, n) { mat.emissive.set(col); flash = Math.max(flash, n); },
+    hit(n = 1, hold = .07) { flash = 1; squash = n; glowT = hold; mat.emissive.set(0xffffff); }, tint(col, n) { mat.emissive.set(col); flash = Math.max(flash, n); },
     dispose() { mat.dispose(); sk.dispose(); },
     // act and at say which pose; vx and vz are how fast they are moving; way is 1 for right, -1 for left
     update(dt, { act = 0, at = 0, way = 1, vx = 0, vz = 0, run = false, high = false, cheer = false, idle = false, frozen = false }) {
@@ -155,9 +155,12 @@ export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6
       let turn = 0, flip = 0; const sp = SPIN[name], fl = FLIP[name]; if (sp) turn = clamp((at - sp[0]) / (sp[1] - sp[0]), 0, 1) * TAU * sp[2]; if (fl) flip = clamp((at - fl[0]) / (fl[1] - fl[0]), 0, 1) * TAU; if (high) flip = Math.PI;
       const B = bones; B[0].position.set(cur[0], .64 + cur[1], 0); B[0].rotation.set(0, cur[3], -cur[2]); B[1].rotation.set(0, cur[5], -cur[4]); B[2].rotation.set(0, -cur[5] * .75 - cur[3] * .7, -cur[6] + cur[4] * .5);
       B[3].rotation.set(-cur[8], 0, cur[7]); B[4].rotation.z = cur[9]; B[5].rotation.set(cur[11], 0, cur[10]); B[6].rotation.z = cur[12]; B[7].rotation.set(-cur[14], 0, cur[13]); B[8].rotation.z = -cur[15]; B[9].rotation.set(cur[17], 0, cur[16]); B[10].rotation.z = -cur[18];
+      // a straight arm or leg stretches at the end of a blow, so you can see how far it goes
+      const blow = act && M[act].hits, sr = 1 - Math.exp(-dt * 38), far = (swing, bend) => blow ? clamp((swing - .7) * 1.6, 0, 1) * clamp(1.25 - bend * 1.6, 0, 1) : 0, grow = (o, k) => o.scale.set(1 + k * .3, 1 + k * .5, 1 + k * .3);
+      reachR += (far(cur[7], cur[9]) - reachR) * sr; reachL += (far(cur[10], cur[12]) - reachL) * sr; kickR += (far(cur[13], cur[15]) - kickR) * sr; grow(B[3], reachR); grow(B[5], kind === 'p3' ? reachL * .3 : reachL); grow(B[7], kickR * .7);
       face += (way - face) * (1 - Math.exp(-dt * 24)); g.rotation.y = (1 - face) / 2 * Math.PI - .58 * face - turn * way;
       tilt.rotation.z = flip ? -flip : 0; tilt.position.y = flip ? .8 * (1 - Math.cos(flip)) : 0; if (flip) tilt.position.x = -.8 * Math.sin(flip); else tilt.position.x = 0;
-      squash *= Math.exp(-dt * 13); const q = squash * .16; g.scale.set(size * (1 + q), size * (1 - q), size * (1 + q)); flash *= Math.exp(-dt * 14); mat.emissiveIntensity = flash * .8; if (flash < .03) mat.emissive.set(0xffffff);
+      squash *= Math.exp(-dt * 13); const q = squash * .16; g.scale.set(size * (1 + q), size * (1 - q), size * (1 + q)); if ((glowT -= dt) <= 0) flash *= Math.exp(-dt * 13); mat.emissiveIntensity = glowT > 0 ? 1.7 : flash * .8; if (flash < .03) mat.emissive.set(0xffffff);
     },
   };
   return me;

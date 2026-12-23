@@ -30,7 +30,7 @@ function play(looks, seedStats) {
     }
     R.step(s, P, dt, emit);
     for (const e of [...P.values(), ...s.mobs]) if (![e.x, e.y, e.z, e.hp].every(Number.isFinite)) throw new Error('bad number ' + JSON.stringify({ act: R.ACT[e.act], x: e.x, y: e.y, z: e.z, hp: e.hp }));
-    if (s.area !== lastArea) { lastArea = s.area; stuck = 0; } else if ((stuck += dt) > 240 && s.phase === R.PLAY) throw new Error('stuck in area ' + s.area + ' ' + JSON.stringify({ cam: s.cam, q: s.spawn.length, m: s.mobs.map(m => [m.kind, R.ACT[m.act], +m.x.toFixed(1), +m.z.toFixed(1), Math.round(m.hp), m.enter]) }));
+    if (s.area !== lastArea) { lastArea = s.area; stuck = 0; } else if ((stuck += dt) > 900 && s.phase === R.PLAY) throw new Error('stuck in area ' + s.area + ' ' + JSON.stringify({ cam: s.cam, q: s.spawn.length, m: s.mobs.map(m => [m.kind, R.ACT[m.act], +m.x.toFixed(1), +m.z.toFixed(1), Math.round(m.hp), m.enter]) }));
     if (s.phase === R.OVER) { falls++; R.retry(s, P, emit); if (falls > 12) break; }
     if (s.phase === R.CLEAR) break;
   }

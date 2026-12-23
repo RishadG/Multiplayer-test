@@ -4,6 +4,8 @@
 // ================= Tuning =================
 export const T = {
   depth: 5.2, view: 6.4,                 // walkable depth; half the width of the shared screen
+  depthRun: 1.25,                        // walking up and down, against sideways: faster, because the camera flattens depth
+  stepIn: 1.2, gap: 0.85,                // punches step up to this far towards an enemy, and stop this close
   gravity: 22, jump: 8.2, run: 1.6, runAfter: 0.45,      // hold a direction this long to start running
   hp: 0.11, atk: 0.12, spd: 0.015,       // gained per level, as a share of the fighter's starting value
   xp: [0, 60, 170, 340, 580, 880],       // total XP needed for levels 1 to 6
@@ -78,20 +80,21 @@ const LAYOUT = [       // [prop, x, z, what is inside]
 //       kind f (flinch), l (launch), z (daze); push and up = how they fly; s = freeze on contact; ram = the body hits others; low = also hits people lying down
 // next: when the following attack may start. inv: safe until. go: [from, to, speed] slides forward. as: counts as this finishing move.
 const f = (t, d, o) => ({ t, d, kind: 'f', reach: 1.05, push: 1.2, s: .05, ...o }), l = (t, d, o) => ({ t, d, kind: 'l', reach: 1.15, push: 5, up: 4.6, s: .1, ...o });
+const JAB = { reach: 1.4, dz: .7, s: .09, push: 1.7 };
 export const MOVES = {
   IDLE: { dur: 0 },
-  J1: { dur: .3, next: .17, hits: [f(.08, .6)], go: [0, .1, 2] }, J2: { dur: .3, next: .17, hits: [f(.08, .6)], go: [0, .1, 2] }, J3: { dur: .38, next: .24, hits: [f(.12, .8, { kind: 'z', s: .08, push: .8 })], go: [0, .14, 2.4] },
-  FIN: { dur: .5, next: .4, as: 'heavy', hits: [l(.16, 1.5, { push: 7.5, up: 4.2, s: .13, ram: 1, reach: 1.3 })], go: [.06, .18, 4] },
-  HEAVY: { dur: .55, next: .42, as: 'heavy', hits: [l(.2, 1.3, { push: 4.6, up: 5.6, s: .11, dz: .75, ram: .6 })], go: [.08, .22, 3] },
-  ELBOW: { dur: .34, next: .24, hits: [l(.09, 1, { reach: .1, back: 1.15, push: -5 })] },
+  J1: { dur: .3, next: .17, hits: [f(.08, .6, JAB)], go: [0, .1, 2.6] }, J2: { dur: .3, next: .17, hits: [f(.08, .6, JAB)], go: [0, .1, 2.6] }, J3: { dur: .38, next: .24, hits: [f(.12, .8, { ...JAB, kind: 'z', reach: 1.5, s: .13, push: 1.4 })], go: [0, .14, 3] },
+  FIN: { dur: .5, next: .4, as: 'heavy', hits: [l(.16, 1.5, { push: 7.5, up: 4.2, s: .2, ram: 1, reach: 1.65, dz: .75 })], go: [.06, .18, 4] },
+  HEAVY: { dur: .55, next: .42, as: 'heavy', hits: [l(.2, 1.3, { push: 4.6, up: 5.6, s: .18, reach: 1.5, dz: .8, ram: .6 })], go: [.08, .22, 3] },
+  ELBOW: { dur: .34, next: .24, hits: [l(.09, 1, { reach: .1, back: 1.4, push: -5, s: .15 })] },
   STOMP: { dur: .4, next: .3, hits: [f(.16, .9, { reach: 1.1, low: 1, s: .07 })] },
-  RUSH: { dur: .6, next: .5, as: 'heavy', hits: [l([.05, .3], 1, { reach: .95, push: 5.5, up: 3.6, s: .08 })], go: [0, .3, 8] },
-  JUMP: { dur: 9, air: 1 }, AIRKICK: { dur: 9, air: 1, hits: [f([.05, .5], 1, { reach: 1, hy: 1.7, push: 3, s: .07, kind: 'l', up: 3 })] },
+  RUSH: { dur: .6, next: .5, as: 'heavy', hits: [l([.05, .3], 1, { reach: 1.2, dz: .7, push: 5.5, up: 3.6, s: .16 })], go: [0, .3, 8] },
+  JUMP: { dur: 9, air: 1 }, AIRKICK: { dur: 9, air: 1, hits: [f([.05, .5], 1, { reach: 1.25, dz: .7, hy: 1.7, push: 3, s: .12, kind: 'l', up: 3 })] },
   SLAM: { dur: 9, air: 1, as: 'heavy' }, SLAMMED: { dur: .45, as: 'heavy', inv: .3, hits: [l(.01, 1.7, { reach: 1.9, back: 1.9, dz: 1.3, push: 3.5, up: 5.8, s: .12, low: 1 })] },
   DIVE: { dur: 9, air: 1, hits: [f([.02, 2], 1.1, { reach: .8, hy: 1.4, push: 2.5, s: .07 })] },
   HOLD: { dur: 2.4 }, KNEE: { dur: .28, next: .2, hits: [] }, THROW: { dur: .45, as: 'throw', inv: .45 }, PILE: { dur: 1.05, as: 'slam', inv: 1.05 },
-  SWING: { dur: .42, next: .32, as: 'weapon', hits: [l(.15, 1.7, { reach: 1.75, dz: .8, push: 6, up: 4.2, s: .12, ram: .6 })], go: [0, .14, 2] },
-  BIGSWING: { dur: .68, next: .56, as: 'weapon', hits: [l(.28, 2.4, { reach: 1.9, back: 1.1, dz: 1.1, push: 6.5, up: 5, s: .15, ram: .8 })] },
+  SWING: { dur: .42, next: .32, as: 'weapon', hits: [l(.15, 1.7, { reach: 1.75, dz: .8, push: 6, up: 4.2, s: .18, ram: .6 })], go: [0, .14, 2] },
+  BIGSWING: { dur: .68, next: .56, as: 'weapon', hits: [l(.28, 2.4, { reach: 1.9, back: 1.1, dz: 1.1, push: 6.5, up: 5, s: .22, ram: .8 })] },
   TOSS: { dur: .36, as: 'weapon' }, PICK: { dur: .22 },
   RISE: { dur: .75, as: 'special', inv: .5, hits: [l(.1, 1.5, { reach: 1.2, back: .5, dz: .85, push: 2.4, up: 7.4, s: .13, hy: 2 }), l(.26, .9, { reach: 1.2, back: .5, dz: .85, push: 4, up: 5.5, s: .06, hy: 3 })], go: [.05, .2, 3] },
   FIREBALL: { dur: .5, as: 'special', inv: .2 },
@@ -150,9 +153,9 @@ export function move(p, input, dt, s, guest) {
     const way = Math.abs(input.x) > .75 ? Math.sign(input.x) : 0;
     p.runT = way && way === p.runWay ? p.runT + dt : 0; p.runWay = way;
     const k = running(p) ? T.run * (has(p, 'blur') ? 1.2 : 1) : 1;
-    sx = input.x * v * k; sz = input.z * v * .75; if (Math.abs(input.x) > .15) p.face = Math.sign(input.x);
-  } else if (isAir(p.act) && p.act !== A.DIVE && p.act !== A.SLAM) { sx = input.x * v * (p.fast ? T.run : 1.1); sz = input.z * v * .6; }
-  else if (p.act === A.LARIAT) { sx = input.x * v * .8; sz = input.z * v * .6; }
+    sx = input.x * v * k; sz = input.z * v * T.depthRun; if (Math.abs(input.x) > .15) p.face = Math.sign(input.x);
+  } else if (isAir(p.act) && p.act !== A.DIVE && p.act !== A.SLAM) { sx = input.x * v * (p.fast ? T.run : 1.1); sz = input.z * v * T.depthRun * .75; }
+  else if (p.act === A.LARIAT) { sx = input.x * v * .8; sz = input.z * v; }
   p.x += sx * dt; p.z += sz * dt; fence(p, s);
 }
 export const running = p => p.runT > T.runAfter;
@@ -178,7 +181,7 @@ export function plan(p, b, dir, s) {
   if (running(p) && free(p)) return A.RUSH;
   if (b === 'h') return A.HEAVY;
   if (s.items.some(i => i.kind >= ITEM.BAT && near(p, i, .95, .75)) && !s.mobs.some(o => up(o) && near(p, o, 1.4, .7))) return A.PICK;
-  const face = Math.abs(dir.x) > .3 ? Math.sign(dir.x) : p.face, ahead = o => { const d = (o.x - p.x) * face; return d > -.2 && d < 1.5 && Math.abs(o.z - p.z) < .75; };
+  const face = Math.abs(dir.x) > .3 ? Math.sign(dir.x) : p.face, ahead = o => { const d = (o.x - p.x) * face; return d > -.2 && d < (o.act === A.DOWN ? 1.4 : 2.4) && Math.abs(o.z - p.z) < .85; };
   if (!s.mobs.some(o => up(o) && ahead(o))) {
     if (has(p, 'elbow') && s.mobs.some(o => up(o) && (p.x - o.x) * p.face > .1 && (p.x - o.x) * p.face < 1.3 && Math.abs(o.z - p.z) < .6)) return A.ELBOW;
     if (s.mobs.some(o => o.act === A.DOWN && o.hp > 0 && ahead(o))) return A.STOMP;
@@ -215,8 +218,8 @@ function tryBuf(p, s, emit) {
 }
 function begin(e, a) { e.act = a; e.at = 0; e.hitSet = new Map(); e.did = false; e.inv = Math.max(e.inv || 0, M[a].inv || 0); if (e.runT) e.runT = 0; }
 function aimAssist(p, s) {      // lines you up with the person you are clearly aiming at
-  let best = null, bd = 9; for (const o of s.mobs) if (up(o)) { const d = (o.x - p.x) * p.face, dz = Math.abs(o.z - p.z); if (d > -.1 && d < 1.9 && dz < 1 && d + dz * 2 < bd) { bd = d + dz * 2; best = o; } }
-  p.lean = best ? clamp((best.z - p.z), -.5, .5) : 0;
+  let best = null, bd = 9; for (const o of s.mobs) if (up(o)) { const d = (o.x - p.x) * p.face, dz = Math.abs(o.z - p.z); if (d > -.1 && d < 2.5 && dz < 1.15 && d + dz * 2 < bd) { bd = d + dz * 2; best = o; } }
+  const steps = !!M[p.act].go || p.act === A.STOMP; p.lean = best ? clamp((best.z - p.z), -.8, .8) : 0; p.aim = !!best && steps && p.act !== A.RUSH; p.stride = p.aim ? clamp(Math.abs(best.x - p.x) - T.gap - (MOBS[best.kind].r - .35), 0, T.stepIn) : 0;
 }
 
 // ================= Hitting =================
@@ -247,13 +250,13 @@ function smash(o, s, emit, by) {
 function hurtMob(o, p, h, s, emit, as) {
   const kind = MOBS[o.kind], airborne = o.act === A.FLY; if (airborne && o.jug >= 4) return;
   let d = h.d * attack(p) * (airborne ? .7 : 1) * (o.act === A.HELD ? 1.4 : 1) * rnd(.94, 1.06); if (airborne) o.jug++;
-  o.hp -= d; p.dealt += d; if (!h.quiet) p.stop = Math.max(p.stop, h.s); o.stop = h.s;
+  o.hp -= d; p.dealt += d; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .04); } o.stop = h.s;      // nobody can hit you while your own blow freezes you
   p.sp = Math.min(100, p.sp + (as === 'special' ? 0 : T.spHit)); if (p.back > 0) { const b = Math.min(p.back, d * T.winBack); p.back -= b; p.hp = Math.min(p.max, p.hp + b); }
   p.chain++; p.chainT = 2.2; p.best = Math.max(p.best, p.chain);
   const way = h.way || p.face, dead = o.hp <= 0; let type = h.kind; if (!kind.poise || dead) o.face = -way;
-  if (dead) { type = 'l'; o.stop = Math.max(o.stop, .14); if (!h.quiet) p.stop = Math.max(p.stop, .1); }
+  if (dead) { type = 'l'; o.stop = Math.max(o.stop, .2); if (!h.quiet) p.stop = Math.max(p.stop, .17); }
   else if (kind.poise) { o.poise -= d * (h.kind === 'l' ? 1.4 : 1); if (o.poise > 0) type = null; else { o.poise = kind.poise; type = 'z'; o.daze = 9; } }
-  emit('hit', { x: (p.x + o.x) / 2 + way * .2, y: o.y + (h.low ? .3 : 1), z: Math.max(p.z, o.z), d: Math.round(d), h: type === 'l' || h.s > .1 ? 1 : 0, w: way, dead: dead ? 1 : 0 });
+  emit('hit', { x: o.x - way * .2, y: o.y + (h.low ? .3 : 1), z: Math.max(p.z, o.z), d: Math.round(d), h: type === 'l' || h.kind === 'l' ? 2 : h.s > .1 ? 1 : 0, w: way, dead: dead ? 1 : 0, id: o.id, by: p.id });
   if (dead) finish(o, p, as, s, emit);
   if (o.act === A.HELD && type !== 'l') return;
   if (o.act === A.HELD || o.hold) letGo(o, s);
@@ -306,7 +309,7 @@ function tryGrab(p, s, input, emit) {
 }
 function knee(p, s, emit) {
   const o = p.held; if (!o) { p.act = 0; return; } p.knees++; begin(p, A.KNEE);
-  hurtMob(o, p, p.knees >= 3 ? { ...MOVES.HEAVY.hits[0], d: 1.1 } : { d: .75, s: .06, kind: 'f', push: 0 }, s, emit, p.knees >= 3 ? 'heavy' : 'light');
+  hurtMob(o, p, p.knees >= 3 ? { ...MOVES.HEAVY.hits[0], d: 1.1 } : { d: .75, s: .11, kind: 'f', push: 0 }, s, emit, p.knees >= 3 ? 'heavy' : 'light');
   if (p.knees >= 3) p.held = null;
 }
 function throwHeld(p, s, emit) {
@@ -335,7 +338,7 @@ export function step(s, players, dt, emit) {
 }
 function body(e, s, dt, emit) {   // flying, sliding and landing, the same for everyone
   const m = M[e.act];
-  if (m.go && e.at >= m.go[0] && e.at < m.go[1]) e.x += e.face * m.go[2] * dt;
+  if (m.go && !(e.aim && e.act < A.HURT) && e.at >= m.go[0] && e.at < m.go[1]) e.x += e.face * m.go[2] * dt;
   if (e.act === A.FLY) {
     e.vy -= T.gravity * dt; e.y += e.vy * dt; e.x += e.vx * dt;
     const lo = s.cam - T.view, hi = s.cam + T.view; if ((e.x < lo && e.vx < 0) || (e.x > hi && e.vx > 0)) { e.x = clamp(e.x, lo, hi); if (Math.abs(e.vx) > 3) emit('wall', { x: e.x, y: e.y + .6, z: e.z }); e.vx *= -.4; }
@@ -344,14 +347,14 @@ function body(e, s, dt, emit) {   // flying, sliding and landing, the same for e
   return false;
 }
 function stepPlayer(p, s, dt, emit) {
-  p.inv = Math.max(0, p.inv - dt); if (p.stop > 0) { p.stop -= dt; return; }
+  if (p.stop > 0) { p.stop -= dt; return; } p.inv = Math.max(0, p.inv - dt);
   p.stepT = Math.max(0, p.stepT - dt); p.soreT = Math.max(0, p.soreT - dt); p.noGrab = Math.max(0, (p.noGrab || 0) - dt); p.chainT -= dt; if (p.chainT <= 0) p.chain = 0;
   p.sp = Math.min(100, p.sp + T.spIdle * dt); if (p.buf && (p.buf.t -= dt) <= 0) p.buf = null;
   const m = M[p.act], quick = m.hits && p.act < A.RISE ? FIGHTERS[p.look].haste : 1; p.at += dt * quick;
   if (p.act === A.KO) { p.out -= dt; if (p.out <= 0 && s.tickets > 0 && s.phase === PLAY) { s.tickets--; revive(p, 1, emit); } return; }
   if (body(p, s, dt, emit)) { if (p.hp <= 0) { begin(p, A.KO); p.out = 2.5; emit('ko', { id: p.id, left: s.tickets }); return; } begin(p, A.DOWN); p.at = .3; }
   if (p.act === A.HELD) { const o = p.grabber; if (!o || o.hold !== p || o.hp <= 0) { p.act = 0; p.grabber = null; } else { p.x = o.x + o.face * .75; p.z = o.z + .02; p.y = .35; } return; }
-  if (p.lean && p.at < .15) { const k = p.lean * Math.min(1, dt * 14); p.z += k; p.lean -= k; }
+  if (p.at < .15 && !free(p)) { const k = Math.min(1, dt * 16), a = p.lean * k || 0, b = p.stride * k || 0; p.z += a; p.lean -= a; p.x += p.face * b; p.stride -= b; }
   swing(p, s, true, emit);
   if (isAir(p.act) || p.y > 0) {
     if (p.act !== A.CYCLONE) { p.vy -= (p.act === A.SLAM && p.at > .15 ? 60 : T.gravity) * dt; p.y += p.vy * dt; } if (p.act === A.DIVE) p.x += p.vx * dt;
@@ -448,7 +451,7 @@ function target(m, s) {
 }
 function walk(m, tx, tz, v, dt) {
   const dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz); if (d < .06) return true;
-  const st = Math.min(d, v * dt); m.x += dx / d * st; m.z += dz / d * st * .85; return d < .12;
+  const st = Math.min(d, v * dt); m.x += dx / d * st; m.z += dz / d * st * 1.1; return d < .12;
 }
 function think(m, k, s, dt, emit) {
   m.tgtT -= dt; const t = target(m, s); if (!t) { walk(m, m.x + m.side * .5, m.z, k.spd * .3, dt); return; }

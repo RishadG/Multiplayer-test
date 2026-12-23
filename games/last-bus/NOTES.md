@@ -21,6 +21,13 @@ One-stage demo: eight areas from Corner Street to the Bus Depot, six enemy types
 
 Changed on purpose: teammates share 70% of the XP so nobody falls behind, there are no purchases, and every fighter has a special from the start.
 
+## How a punch feels
+
+- **Reach:** `reach` on each move, plus a step towards the enemy you are facing (`T.stepIn`, stopping `T.gap` away).
+- **Hit stop:** `s` on each move freezes both fighters. Nobody can hurt you while your own blow freezes you.
+- **Flash, burst and shake:** `hit` in `fighters.js` (white flash) and `hit` in `fx.js` (burst, shake, zoom). Teammates' blows shake your screen at 40%.
+- **Walking up and down:** `T.depthRun`. It is above 1 because the camera flattens depth.
+
 ## Adding to it
 
 - **New area:** add `{ x, waves }` to `AREAS`, at least 11 m after the last one, and build the street there in `street.js`.

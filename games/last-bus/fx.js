@@ -11,6 +11,7 @@ export function makeFx(scene) {
     big: draw(128, (x, n) => { spiky(x, n, 11, 1, .54); x.fillStyle = '#14132b'; x.fill(); spiky(x, n, 11, .9, .46); x.fillStyle = '#ff5a2b'; x.fill(); spiky(x, n, 11, .68, .36, .15); x.fillStyle = '#ffd23f'; x.fill(); spiky(x, n, 9, .42, .22, .3); x.fillStyle = '#fff'; x.fill(); }),
     ouch: draw(128, (x, n) => { spiky(x, n, 8, .98, .44); x.fillStyle = '#14132b'; x.fill(); spiky(x, n, 8, .84, .36); x.fillStyle = '#ff3b5c'; x.fill(); spiky(x, n, 8, .5, .22, .2); x.fillStyle = '#fff'; x.fill(); }),
     puff: draw(64, (x, n) => { x.fillStyle = '#e8e4f4'; for (const [a, b, r] of [[.4, .55, .26], [.62, .5, .24], [.5, .36, .22]]) { x.beginPath(); x.arc(a * n, b * n, r * n, 0, 7); x.fill(); } }),
+    ring: draw(128, (x, n) => { x.lineWidth = 9; x.strokeStyle = '#fff'; x.beginPath(); x.arc(n / 2, n / 2, n / 2 - 8, 0, 7); x.stroke(); }),
     star: draw(64, (x, n) => { spiky(x, n, 5, .98, .42, -Math.PI / 2); x.fillStyle = '#14132b'; x.fill(); spiky(x, n, 5, .72, .32, -Math.PI / 2); x.fillStyle = '#ffd23f'; x.fill(); }),
     plus: draw(64, (x, n) => { x.fillStyle = '#14132b'; x.fillRect(20, 6, 24, 52); x.fillRect(6, 20, 52, 24); x.fillStyle = '#7dff8a'; x.fillRect(25, 11, 14, 42); x.fillRect(11, 25, 42, 14); }), glow: softDot(),
   };
@@ -27,18 +28,19 @@ export function makeFx(scene) {
   const write = (s, text, color, size = 40) => { const x = s.c.getContext('2d'); x.clearRect(0, 0, 256, 64); x.font = `${size}px "LB Title", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 11; x.strokeStyle = '#14132b'; x.strokeText(text, 128, 34); x.fillStyle = color; x.fillText(text, 128, 34); s.material.map.needsUpdate = true; };
   const say = (text, x, y, z, o = {}) => { const s = words[wi = (wi + 1) % words.length]; write(s, text, o.color || '#fff', o.px); s.position.set(x, y, z); s.d = { t: 0, life: .8, w: 1.7, vy: 1.1, ...o }; s.visible = true; s.material.opacity = 1; s.scale.set(s.d.w, s.d.w / 4, 1); };
   const fx = {
-    shake: 0, put, flat, swoosh, scatter, say, write,
+    shake: 0, zoom: 0, jolt: 0, put, flat, swoosh, scatter, say, write,
     dust(x, z, n = 3, v = 1) { for (let i = 0; i < n; i++) put('puff', x + (Math.random() - .5) * .4, .12, z + .1, { life: .3 + Math.random() * .2, s0: .2, s1: .55 * v, vx: (i - (n - 1) / 2) * 1.6 * v, vy: .5, a: .75 }); },
-    hit(d) { const b = d.h, x = d.x, y = d.y, z = d.z + .3; put(b ? 'big' : 'hit', x, y, z, { s0: b ? .8 : .45, s1: b ? 1.6 : .95, life: b ? .2 : .13 }); for (let i = 0; i < (b ? 5 : 2); i++) put('glow', x, y, z, { add: 1, color: 0xffd060, s0: .22, s1: .05, vx: d.w * (2 + Math.random() * 6), vy: Math.random() * 6 - 1.5, g: 12, life: .32 }); fx.shake = Math.max(fx.shake, d.dead ? .16 : b ? .1 : .03); },
-    ouch(d) { put('ouch', d.x, d.y, d.z + .3, { s0: .6, s1: d.h ? 1.5 : 1, life: .17 }); fx.shake = Math.max(fx.shake, d.h ? .17 : .08); },
-    quake(d) { const c = d.foe ? 0xff5a5a : 0xffd23f; flat(d.x, d.z, { color: c, r1: d.r, life: .38 }); flat(d.x, d.z, { color: 0xffffff, r1: d.r * .75, life: .28 }); fx.dust(d.x, d.z, 7, 1.7); scatter(d.x, .1, d.z, 1, 5, .7); fx.shake = Math.max(fx.shake, .22); },
+    hit(d, near = 1) {      // d.h: 0 light, 1 the third punch, 2 heavy. near: 1 for your own blows, less for a teammate's
+      const b = d.h > 1 || d.dead, x = d.x, y = d.y, z = d.z + .3; put(b ? 'big' : 'hit', x, y, z, { s0: b ? 1.1 : .7, s1: b ? 2.2 : d.h ? 1.5 : 1.2, life: b ? .24 : .16 }); if (d.h) put('ring', x, y, z, { s0: .4, s1: b ? 3.2 : 1.9, life: b ? .26 : .18, a: .9 }); for (let i = 0; i < (b ? 9 : 4); i++) put('glow', x, y, z, { add: 1, color: 0xffd060, s0: .22, s1: .05, vx: d.w * (2 + Math.random() * 6), vy: Math.random() * 6 - 1.5, g: 12, life: .32 }); fx.shake = Math.max(fx.shake, (d.dead ? .38 : b ? .34 : d.h ? .14 : .06) * near); if (b) { fx.zoom = Math.max(fx.zoom, .045 * near); fx.jolt = d.w * .22 * near; } },
+    ouch(d) { put('ouch', d.x, d.y, d.z + .3, { s0: .6, s1: d.h ? 1.5 : 1, life: .17 }); fx.shake = Math.max(fx.shake, d.h ? .3 : .12); },
+    quake(d) { const c = d.foe ? 0xff5a5a : 0xffd23f; flat(d.x, d.z, { color: c, r1: d.r, life: .38 }); flat(d.x, d.z, { color: 0xffffff, r1: d.r * .75, life: .28 }); fx.dust(d.x, d.z, 7, 1.7); scatter(d.x, .1, d.z, 1, 5, .7); fx.shake = Math.max(fx.shake, .4); },
     update(dt) {
       for (const s of sprites) if (s.visible) { const d = s.d; if ((d.t += dt) >= d.life) { s.visible = false; continue; } const u = d.t / d.life, e = 1 - (1 - u) * (1 - u); d.vy -= d.g * dt; s.position.x += d.vx * dt; s.position.y += d.vy * dt; s.scale.setScalar(d.s0 + (d.s1 - d.s0) * e); s.material.opacity = d.a * Math.min(1, (1 - u) * 2.2); }
       for (const m of flats) if (m.visible) { const d = m.d; if ((d.t += dt) >= d.life) { m.visible = false; continue; } const u = d.t / d.life; m.scale.setScalar(d.r0 + (d.r1 - d.r0) * (d.disc ? 1 : 1 - (1 - u) ** 3)); m.material.opacity = d.disc ? d.a * (.35 + .3 * Math.sin(d.t * 28)) : d.a * (1 - u); }
       for (const m of arcs) if (m.visible) { const d = m.d; if ((d.t += dt) >= d.life) { m.visible = false; continue; } const u = d.t / d.life, q = d.follow; m.position.set(q.x + d.x * d.way, q.y + d.y, q.z + .12); m.rotation.set(d.tilt, d.way > 0 ? 0 : Math.PI, d.roll + (.5 - u) * (d.turn ?? 1.6)); m.scale.setScalar(d.size * (.75 + .35 * u)); m.material.opacity = .85 * (1 - u); }
       for (const m of bits) if (m.visible) { const d = m.d; if ((d.t += dt) > 1.1) { m.visible = false; continue; } d.vy -= 18 * dt; m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt; if (m.position.y < .06) { m.position.y = .06; d.vy *= -.4; d.vx *= .6; d.vz *= .6; } m.rotation.x += dt * 9; m.rotation.z += dt * 7; if (d.t > .8) m.scale.multiplyScalar(.88); }
       for (const s of words) if (s.visible) { const d = s.d; if ((d.t += dt) >= d.life) { s.visible = false; continue; } const u = d.t / d.life, k = d.w * (u < .15 ? .6 + u * 3.4 : 1.1 - Math.min(.1, (u - .15))); s.position.y += d.vy * dt * (1 - u); s.scale.set(k, k / 4, 1); s.material.opacity = Math.min(1, (1 - u) * 3); }
-      fx.shake *= Math.exp(-dt * 9);
+      fx.shake *= Math.exp(-dt * 8); fx.zoom *= Math.exp(-dt * 11); fx.jolt *= Math.exp(-dt * 12);
     },
   };
   return fx;

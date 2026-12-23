@@ -81,7 +81,7 @@ let picker, seen = null;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 1, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 2, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
   lobby(el) { picker = makePicker(el); }, look: () => picker.value,
   sync: {
@@ -158,7 +158,7 @@ function dropPerson(v) { scene.remove(v.root, v.blob); if (v.halo) { scene.remov
 const hold = (v, k) => { if (v.wpn === k) return; v.wpn = k; if (v.w) v.m.hand.remove(v.w); v.w = k ? (k === 3 ? F.makeBat() : k === 4 ? F.makeSign() : F.makeBottle()) : null; if (v.w) { v.w.rotation.z = -1.35; v.m.hand.add(v.w); } };
 
 const SWISH = {       // which moves leave an arc: size, height, forward, tilt, start angle, colour
-  J1: [.55, 1.05, .45, 1.3, 0], J2: [.55, 1.05, .45, -1.3, 0], J3: [.75, 1, .5, 1.1, 0], FIN: [1.1, 1, .6, 1.2, 0, 0xffd23f], HEAVY: [1.05, 1.05, .3, .15, .4, 0xffb04a], ELBOW: [.7, 1.1, -.7, 1.2, 0], RUSH: [1, .9, .6, 1.3, 0, 0xffd23f], AIRKICK: [.8, .7, .5, .9, -.3], DIVE: [.9, .5, .5, .6, -.8, 0x7fe0ff], SWING: [1.5, 1, .5, 1.3, 0, 0xffe2a0], BIGSWING: [1.7, 1.1, .3, .25, -.2, 0xffe2a0], RISE: [1.3, 1.5, .25, .1, .7, 0xff7a45], TOSS: [.7, 1.3, .4, .3, 0],
+  J1: [.8, 1.05, .6, 1.3, 0], J2: [.8, 1.05, .6, -1.3, 0], J3: [1, 1, .65, 1.1, 0], FIN: [1.4, 1, .75, 1.2, 0, 0xffd23f], HEAVY: [1.35, 1.05, .45, .15, .4, 0xffb04a], ELBOW: [.7, 1.1, -.7, 1.2, 0], RUSH: [1, .9, .6, 1.3, 0, 0xffd23f], AIRKICK: [.8, .7, .5, .9, -.3], DIVE: [.9, .5, .5, .6, -.8, 0x7fe0ff], SWING: [1.5, 1, .5, 1.3, 0, 0xffe2a0], BIGSWING: [1.7, 1.1, .3, .25, -.2, 0xffe2a0], RISE: [1.3, 1.5, .25, .1, .7, 0xff7a45], TOSS: [.7, 1.3, .4, .3, 0],
 };
 function swish(a, v, p) { const n = R.ACT[a], s = SWISH[n]; if (!v) return; if (s) { v.swish = { s, t: (Array.isArray(M[a].hits?.[0]?.t) ? M[a].hits[0].t[0] : M[a].hits?.[0]?.t ?? .1) - .05 }; } play(['RISE', 'FIREBALL', 'LARIAT', 'CYCLONE'].includes(n) ? 'special' : n === 'BLAST' ? 'bass' : n === 'JUMP' ? 'jump' : 'swing'); }
 function pose(v, e, dt, me) {       // shared by players and enemies: works out act and time, then moves the model
@@ -167,7 +167,7 @@ function pose(v, e, dt, me) {       // shared by players and enemies: works out 
   if (act !== v.act || at < v.at - .2 && at < v.seenAt - .05) { v.act = act; v.at = at; v.fresh = true; } else { if (!e.ice) v.at += dt * (act > 0 && act < A.RISE && e.look !== undefined ? R.FIGHTERS[e.look].haste : 1); if (at !== v.seenAt && Math.abs(at - v.at) > .14 && !(me && !game.isHost && at < v.at)) v.at = at; }
   v.seenAt = at; const k = 1 - Math.exp(-dt * 30); v.y += (y - v.y) * k; if (y === 0 && v.y < .02) v.y = 0;
   const f = 1 - Math.exp(-dt * 10); v.vx += ((v.x - v.px) / Math.max(dt, .001) - v.vx) * f; v.vz += ((v.z - v.pz) / Math.max(dt, .001) - v.vz) * f; v.px = v.x; v.pz = v.z;
-  v.root.position.set(v.x, v.y, v.z); if (e.ice && act) v.root.position.x += Math.sin(performance.now() * .09) * .035; v.blob.position.x = v.x; v.blob.position.z = v.z; const b = Math.max(.4, 1 - v.y * .18); v.blob.scale.set(.46 * v.m.size * b, 1, .28 * v.m.size * b);
+  v.root.position.set(v.x, v.y, v.z); if (e.ice && act >= A.HURT && act <= A.HELD) v.root.position.x += Math.sin(performance.now() * .11) * .09; v.blob.position.x = v.x; v.blob.position.z = v.z; const b = Math.max(.4, 1 - v.y * .18); v.blob.scale.set(.46 * v.m.size * b, 1, .28 * v.m.size * b);
   if (v.swish && v.at >= v.swish.t) { const [size, h, x, tilt, turn, color] = v.swish.s; v.swish = null; fx.swoosh(v, v.way, { size: size * v.m.size, y: h * v.m.size, x, tilt: -tilt, roll: turn, color }); }
 }
 const emptyInput = { x: 0, z: 0 };
@@ -178,7 +178,7 @@ function draw(dt, api) {
   for (const p of api.players.values()) {
     if (p.act === undefined) continue; const me = p === api.me; let v = crew.get(p.id); if (!v || v.look !== p.look || v.name !== p.name) { if (v) dropPerson(v); v = addPerson('p' + (R.FIGHTERS[p.look] ? p.look : 0), p.look, p.name, p.color); v.look = p.look; v.name = p.name; crew.set(p.id, v); v.px = p.drawX; v.pz = p.drawZ; hudKey = ''; }
     v.x = p.drawX; v.z = p.drawZ; v.way = p.face || 1; pose(v, p, dt, me); hold(v, p.wpn); const run = me && !guest ? R.running(p) : me ? R.running(p) : p.runs;
-    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run, cheer: s.phase === R.CLEAR && p.act === 0, idle: s.phase === R.WAIT && !v.act, frozen: p.ice });
+    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run, cheer: s.phase === R.CLEAR && p.act === 0, idle: s.phase === R.WAIT && !v.act });
     v.m.g.visible = !(p.safe && !p.act && Math.floor(t * 14) % 2); v.halo.position.set(v.x, .02, v.z); v.tag.position.set(v.x, v.y + v.m.height + .28, v.z); v.tag.visible = !me || s.phase === R.WAIT || api.players.size > 1;
     if (run && !p.act && Math.random() < dt * 9) fx.dust(v.x - v.way * .3, v.z, 1, .7);
   }
@@ -186,13 +186,13 @@ function draw(dt, api) {
     live.add(m.id); m.isMob = true; let v = gang.get(m.id); if (!v) { v = addPerson('m' + m.kind); v.x = v.px = m.x; v.z = v.pz = m.z; v.y = m.y; gang.set(m.id, v); }
     const k = 1 - Math.exp(-dt * 20); v.x += (m.x - v.x) * k; v.z += (m.z - v.z) * k; v.way = m.hf ? 1 : -1; v.last = m; pose(v, m, dt); hold(v, m.wpn || (m.kind === 2 && !(m.act === A.E_THROW && m.t8 > 25) ? 9 : 0));
     const warn = m.act > A.HELD && M[m.act].hits && v.at < (Array.isArray(M[m.act].hits[0].t) ? M[m.act].hits[0].t[0] : M[m.act].hits[0].t) || m.act === A.E_THROW && v.at < .5 || m.act === A.E_CROUCH || m.act === A.B_CROUCH; if (warn && Math.floor(v.at * 11) % 2) v.m.tint(0xff4a2a, .5);
-    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run: Math.hypot(v.vx, v.vz) > 4.5, high: m.act === A.HELD && v.y > .3, frozen: m.ice }); v.m.g.visible = !(m.pct <= 0 && m.act === A.DOWN && Math.floor(t * 16) % 2);
+    v.m.update(dt, { act: v.act, at: v.at, way: v.way, vx: v.vx, vz: v.vz, run: Math.hypot(v.vx, v.vz) > 4.5, high: m.act === A.HELD && v.y > .3 }); v.m.g.visible = !(m.pct <= 0 && m.act === A.DOWN && Math.floor(t * 16) % 2);
     const dz = m.act === A.DAZED; v.stars.forEach((q, i) => { q.visible = dz; if (dz) { const a = t * 5 + i * 2.1; q.position.set(v.x + v.way * .22 + Math.cos(a) * .36, v.y + v.m.height * .93, v.z + Math.sin(a) * .26); q.rotation.y = a; } });
     if (v.whip) { const on = m.act === A.E_WHIP && v.at > .47 && v.at < .74; v.whip.visible = on; if (on) { const q = Math.min(1, (v.at - .47) / .06) * (v.at > .64 ? 1 - (v.at - .64) * 7 : 1); v.whip.position.set(v.x + v.way * .5, 1.05, v.z + .1); v.whip.scale.set(2.35 * v.way * Math.max(.05, q), 1.6 - q, 1); } }
   }
   for (const [id, v] of gang) if (!live.has(id)) { fx.dust(v.x, v.z, 4, 1); dropPerson(v); gang.delete(id); }
   things(s, dt, t); fx.update(dt);
-  const d = camera.userData.d, q = fx.shake * (still ? .25 : 1), a = 18 * Math.PI / 180; camera.position.set(camX + (Math.random() - .5) * q, 1.55 + d * Math.sin(a) + (Math.random() - .5) * q, 2.6 + d * Math.cos(a)); camera.lookAt(camera.position.x, 1.55, 2.6); const low = innerHeight < 520; camera.setViewOffset(innerWidth, innerHeight, low ? innerWidth * .035 : 0, low ? innerHeight * .085 : 0, innerWidth, innerHeight);      // on phones the street sits higher and further left, clear of the buttons
+  const calmer = still ? .25 : 1, d = camera.userData.d * (1 - fx.zoom * calmer), q = fx.shake * calmer, a = 26 * Math.PI / 180; camera.position.set(camX + fx.jolt * calmer + (Math.random() - .5) * q, 1.55 + d * Math.sin(a) + (Math.random() - .5) * q, 2.6 + d * Math.cos(a)); camera.lookAt(camera.position.x, 1.55, 2.6); const low = innerHeight < 520; camera.setViewOffset(innerWidth, innerHeight, low ? innerWidth * .035 : 0, low ? innerHeight * .085 : 0, innerWidth, innerHeight);      // on phones the street sits higher and further left, clear of the buttons
   renderer.render(scene, camera);
 }
 function things(s, dt, t) {
@@ -210,7 +210,7 @@ let areaT = 0;
 function effect(k, d) {
   if (!fx) return; const vOf = id => crew.get(id) || gang.get(id), mine = id => id === game.myId;
   switch (k) {
-    case 'hit': fx.hit(d); play(d.h ? 'big' : 'hit'); { let b = null, bd = 1.6; for (const v of gang.values()) { const n = Math.abs(v.x - d.x) + Math.abs(v.z + .1 - d.z); if (n < bd) { bd = n; b = v; } } if (b && d.d) { b.m.hit(d.h ? 1.3 : .8); shown.foe = b; shown.foeT = 3; } } break;
+    case 'hit': { const own = !d.by || mine(d.by), b = gang.get(d.id); fx.hit(d, own ? 1 : .4); play(d.h > 1 || d.dead ? 'big' : 'hit'); if (b) { b.m.hit(d.h > 1 ? 1.8 : 1.1, d.h > 1 || d.dead ? .15 : .08); if (own || !(shown.foeT > 0)) { shown.foe = b; shown.foeT = 3; } } if (own && d.by) try { navigator.vibrate?.(d.h > 1 ? 35 : 12); } catch {} } break;
     case 'ouch': fx.ouch(d); play('ouch'); vOf(d.id)?.m.hit(1); if (mine(d.id)) { flashT = .3; try { navigator.vibrate?.(d.h ? 60 : 25); } catch {} } break;
     case 'swing': { let b = null; for (const v of crew.values()) if (Math.abs(v.x - d.x) < 1 && Math.abs(v.z - d.z) < .8 && (!b || Math.abs(v.x - d.x) < Math.abs(b.x - d.x))) b = v; if (d.a && b && !(b === crew.get(game.myId) && !game.isHost)) swish(d.a, b); else if (!d.a) play('swing'); } break;
     case 'jump': fx.dust(d.x, d.z, 2, .7); if (game.isHost) play('jump'); break; case 'thud': case 'wall': fx.dust(d.x, d.z, 3); play('thud'); break; case 'quake': fx.quake(d); play('quake'); break;
