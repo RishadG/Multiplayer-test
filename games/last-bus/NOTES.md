@@ -86,6 +86,7 @@ To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.co
 - **Reach:** `reach` on each move, plus a step towards the enemy you are facing (`T.stepIn`, stopping `T.gap` away).
 - **Weight of a blow:** `PACE` in `rules.js` sets three numbers per move: extra build-up, how long the finished pose is held, and how long both fighters freeze when it lands. Raise them for heavier, lower them for snappier. Everything else (poses, trails, sounds, damage) follows these.
 - **Four beats:** `WIND` in `fighters.js` holds the build-up poses; `phased` turns each attack into load, snap (3 frames), hold, recover. Fighters facing left are mirrored, so a pose only has to look right facing right.
+- **Idles:** each fighter has a way of standing (in `update`) and two longer routines in `IDLES` (`fighters.js`) that play in turn after a few quiet seconds. Any input cuts them short.
 - **Hit stop:** `s` on each move freezes both fighters. Nobody can hurt you while your own blow freezes you.
 - **Stuns:** bosses are never stunned by a hit, only for a second when the Conductor charges into the edge of the screen. `poise`, `guard` and `firm` in `MOBS` decide how much a big enemy shrugs off, how long before he can be stunned again, and how much of each second hits may freeze him.
 - **Warnings:** `WARN` in `aura.js` lists the attacks that get a shape on the ground. Its size and timing are read from that attack's hit box in `rules.js`, so change them there. Red is a blow, purple a grab. `LOOKS` holds each big enemy's particles.
