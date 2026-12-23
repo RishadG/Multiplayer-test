@@ -153,7 +153,7 @@ const WIND = {
   p2FIN: { r: [-.1, -.3, .2, -.2], t: [.35, 0], p: [.6, .1, 2.1], q: [.8, .1, 1.6], R: [-.5, .5, 1], L: [.6, .4, 1.5] }, p3FIN: { r: [-.12, .02, -.3, 0], t: [-.5, 0], h: -.35, L: [3.1, .2, .5], R: [2.9, .2, .8], p: [-.4, .15, .4], q: [.6, .12, .3] },
 };
 const past = (a, b, k) => a.map((v, j) => v + (v - b[j]) * k), SNAP = .05;
-export const spun = (kind, name) => { const w = MOVES[name]?.wind || 0, t = SPIN[kind + name] || SPIN[name] || FLIP[kind + name] || FLIP[name]; return HANDSTAND[name] ? [HANDSTAND[name][0] + w, HANDSTAND[name][1] + w] : t && kind[0] === 'p' && [t[0] + w, t[1] + w]; };
+export const spun = (kind, name) => { const w = MOVES[name]?.wind || 0, t = SPIN[kind + name] || SPIN[name] || FLIP[kind + name] || FLIP[name]; return HANDSTAND[name] ? [HANDSTAND[name][0] + w, HANDSTAND[name][1] + w] : t && [t[0] + w, t[1] + w]; };
 function phased(kind, name, keys, stance) {
   const m = MOVES[name]; if (kind[0] !== 'p' || !m || !(m.wind || m.hold)) return keys;
   const w = m.wind, T = m.strike, last = m.hits ? [m.hits.at(-1).t].flat()[0] - w : T - w, later = t => t + w + (t > last + .01 ? m.hold : 0), load = pose(WIND[kind + name] || WIND[name] || {}, stance);
@@ -164,7 +164,7 @@ function phased(kind, name, keys, stance) {
 }
 const compiled = {}; function keysFor(kind, name, stance) { const id = kind + name; return compiled[id] ||= phased(kind, name, (OWN[kind]?.[name] || ANIM[name] || [[0, {}]]).map(([t, o]) => [t, pose(o, stance)]), stance); }
 // Which part does the hitting: R and L fists, p and q right and left feet, E elbow, H head, W whatever is held.
-const LEAD = { J1: 'L', J2: 'R', J3: 'R', FIN: 'R', JO0: 'R', JO1: 'L', JO2: 'R', JO3: 'R', MO0: 'p', MO1: 'H', MO2: 'R', MO3: 'pq', KI0: 'p', KI1: 'p', KI2: 'p', KI3: 'p', VE0: 'p', VE1: 'p', VE2: 'pq', VE3: 'pq', ELBOW: 'E', STOMP: 'p', RUSH: 'E', SWING: 'W', BIGSWING: 'W', SMASH: 'W', TOSS: 'R', THROW: 'R', RISE: 'R', FIREBALL: 'R', LARIAT: 'RL', CYCLONE: 'p', BLAST: 'L', AIRKICK: 'p', KNEE: 'p',
+const LEAD = { J1: 'L', J2: 'R', J3: 'R', FIN: 'R', JO0: 'R', JO1: 'L', JO2: 'R', JO3: 'R', MO0: 'p', MO1: 'H', MO2: 'R', MO3: 'pq', KI0: 'p', KI1: 'p', KI2: 'p', KI3: 'p', VE0: 'p', VE1: 'p', VE2: 'pq', VE3: 'pq', ELBOW: 'E', STOMP: 'p', RUSH: 'E', SWING: 'W', BIGSWING: 'W', SMASH: 'W', TOSS: 'R', THROW: 'R', RISE: 'R', FIREBALL: 'R', LARIAT: 'RL', CYCLONE: 'p', BLAST: 'L', AIRKICK: 'p', KNEE: 'p', E_SLAP: 'R', E_LEGS: 'p', B_PUNCH: 'R', B_SWEEP: 'RL', R_CANE: 'R',
   p0J3: 'L', p0AIRKICK: 'R', p1J1: 'R', p1J2: 'L', p1AIRKICK: 'H', p2J1: 'p', p2J2: 'q', p2J3: 'p', p2FIN: 'p', p2RUSH: 'p', p3J1: 'p', p3J2: 'q', p3J3: 'p', p3FIN: 'L', p3RUSH: 'pq' }, LIMB = { R: 3, L: 5, p: 7, q: 9 };
 
 // ================= One person on screen =================

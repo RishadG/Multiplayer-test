@@ -5,6 +5,7 @@ import { makePerson, spun } from './fighters.js';
 import { ACT, MOVES } from './rules.js';
 
 const NAMES = 'J1 J2 J3 FIN JO0 JO1 JO2 JO3 MO0 MO1 MO2 MO3 KI0 KI1 KI2 KI3 VE0 VE1 VE2 VE3 ELBOW STOMP RUSH SWING BIGSWING SMASH TOSS THROW RISE LARIAT CYCLONE AIRKICK KNEE'.split(' ');
+const BIG = { m5: ['E_SLAP'], m6: ['B_PUNCH', 'B_SWEEP'], m8: ['E_LEGS'], m9: ['R_CANE'] }, HUE = { m5: 0x9fe8dc, m6: 0xff5a48, m8: 0xffc53a, m9: 0xff5fd0 };      // the big enemies' own swings
 const TINT = [0xff8a2b, 0xffa53a, 0x38c8ff, 0xc56bff], doubles = {}, made = {}, VIEW = new THREE.Vector3(0, -.44, -.9), UP = new THREE.Vector3(0, 1, 0);
 const vert = 'attribute vec2 way; varying vec2 vW; void main(){ vW = way; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
 // way.x runs from the tail (0) to the fist (1), way.y from the inside edge (0) to the outside (1). Hard steps instead of soft fades keep it looking drawn.
@@ -16,8 +17,8 @@ void main(){ float u = vW.x, v = vW.y; if (u > head || u < tail + rag(v * 7.) * 
 function build(kind, name, way) {
   const id = kind + name + way; if (made[id] !== undefined) return made[id];
   const act = ACT.indexOf(name), m = MOVES[name], who = doubles[kind] ||= makePerson(kind), limbs = who.lead(name); if (!limbs) return made[id] = null;
-  const turn = spun(kind, name), big = m.as === 'heavy' || m.as === 'weapon' || m.as === 'special', T = m.strike, tint = name.endsWith('SWING') || name === 'SMASH' ? 0xffe2a0 : TINT[+kind[1]] || 0xffffff, out = [];
-  const cuts = name === 'JO3' ? m.hits.map((h, i) => [h.t - (i ? .1 : .062), h.t + .012, i % 2 ? 'R' : 'L']) : [turn || (name === 'MO2' ? [T, T + .3] : [Math.max(0, T - .062), T + (name === 'RISE' ? .12 : .012)])];
+  const turn = spun(kind, name), big = kind[0] === 'm' || m.as === 'heavy' || m.as === 'weapon' || m.as === 'special', T = m.strike, tint = name.endsWith('SWING') || name === 'SMASH' ? 0xffe2a0 : HUE[kind] || TINT[+kind[1]] || 0xffffff, out = [];
+  const cuts = name === 'B_PUNCH' || name === 'R_CANE' ? m.hits.map((h, i) => [h.t - .075, h.t + .02, i && name === 'B_PUNCH' ? 'L' : 'R']) : name === 'E_SLAP' ? [[T - .09, T + .16]] : name === 'E_LEGS' ? [[T - .11, T]] : name === 'JO3' ? m.hits.map((h, i) => [h.t - (i ? .1 : .062), h.t + .012, i % 2 ? 'R' : 'L']) : [turn || (name === 'MO2' ? [T, T + .3] : [Math.max(0, T - .062), T + (name === 'RISE' ? .12 : .012)])];
   for (const [from, to, only] of cuts) {
     for (let i = 0; i < 40; i++) who.update(.03, { way }); for (let at = 0; at < from; at += 1 / 240) who.update(1 / 240, { act, at, way });
     const use = only ? [only] : limbs, paths = use.map(() => []), N = turn ? 200 : 90, dt = (to - from) / N; for (let i = 0; i <= N; i++) { who.update(dt, { act, at: from + i * dt, way }); who.g.updateMatrixWorld(true); use.forEach((l, j) => paths[j].push([who.tip(l, new THREE.Vector3()), who.joint(l, new THREE.Vector3())])); }
@@ -41,11 +42,11 @@ function ribbon(path, long, wide, sweep, round) {
   });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('way', new THREE.Float32BufferAttribute(w, 2)); g.setIndex(ix); g.when = path.when; return g;
 }
-const warmed = new Set(); export function warmTrails(kind) { if (warmed.has(kind)) return; warmed.add(kind); const jobs = NAMES.flatMap(n => [[n, 1], [n, -1]]), next = () => { const j = jobs.shift(); if (!j) return; build(kind, ...j); setTimeout(next, 40); }; setTimeout(next, 400); }      // works them out one at a time in the lobby, so nothing hitches mid-fight
+const warmed = new Set(); export function warmTrails(kind) { if (warmed.has(kind)) return; warmed.add(kind); const jobs = (BIG[kind] || NAMES).flatMap(n => [[n, 1], [n, -1]]), next = () => { const j = jobs.shift(); if (!j) return; build(kind, ...j); setTimeout(next, 40); }; setTimeout(next, 400); }      // works them out one at a time in the lobby, so nothing hitches mid-fight
 export function makeTrails(root) {      // one per player
   const pool = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color() }, head: { value: 0 }, tail: { value: 0 }, fade: { value: 1 } } })); m.visible = false; m.frustumCulled = false; m.renderOrder = 4; root.add(m); return m; }); let i = 0;
   return {
-    start(kind, act, way) { const t = NAMES.includes(ACT[act]) && build(kind, ACT[act], way); if (t) for (const c of t) { const m = pool[i = (i + 1) % pool.length]; m.geometry = c.g; m.material.uniforms.tint.value.set(c.tint); m.d = { t: c, act, at: 0, live: true }; m.visible = false; } },
+    start(kind, act, way) { const t = (BIG[kind] || NAMES).includes(ACT[act]) && build(kind, ACT[act], way); if (t) for (const c of t) { const m = pool[i = (i + 1) % pool.length]; m.geometry = c.g; m.material.uniforms.tint.value.set(c.tint); m.d = { t: c, act, at: 0, live: true }; m.visible = false; } },
     update(dt, act, at) { for (const m of pool) { const d = m.d; if (!d) continue; if (d.live && d.act === act && at >= d.at - .1) d.at = at; else { d.live = false; d.at += dt; } const { from, to, big, trail } = d.t, T = to, out = big ? .17 : .11, u = m.material.uniforms; if (d.at > T + out || !d.live && d.at < from) { m.visible = false; m.d = null; continue; } m.visible = d.at >= from; { const w = m.geometry.when; u.head.value = w[Math.max(0, Math.min(w.length - 1, Math.round((d.at - from) / (to - from) * (w.length - 1))))] + .02; } u.tail.value = Math.max(d.at > T ? (d.at - T) / out * 1.1 : 0, u.head.value - trail) ; u.fade.value = 1; } },
     dispose() { for (const m of pool) m.material.dispose(); },
   };
