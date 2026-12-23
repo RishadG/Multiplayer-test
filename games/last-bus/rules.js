@@ -7,6 +7,7 @@ export const T = {
   depthRun: 1.25,                        // walking up and down, against sideways: faster, because the camera flattens depth
   stepIn: 1.2, gap: 0.85,                // punches step up to this far towards an enemy, and stop this close
   roll: 8.5, rollTime: 0.36, tapTwice: 0.32,             // dodge roll: speed, length, and how soon the second tap of Jump must come
+  stagger: 0.5,                          // how long a light hit keeps an enemy reeling: long enough for the next blow to wind up
   gravity: 22, jump: 8.2, run: 1.6, runAfter: 0.45,      // hold a direction this long to start running
   hp: 0.11, atk: 0.12, spd: 0.015,       // gained per level, as a share of the fighter's starting value
   xp: [0, 60, 170, 340, 580, 880, 1550, 2300],       // total XP needed for levels 1 to 8. Stage 1 gets you to 6
@@ -97,7 +98,7 @@ export const STAGES = [
   [0, 38.2, .7, 0], [1, 41, 4.4, ITEM.BAT], [0, 43, .8, ITEM.SNACK], [0, 50.8, 4.5, 0], [0, 54.4, .8, ITEM.SIGN], [2, 63.5, .5, ITEM.MEAL], [1, 67, 4.5, ITEM.BAT], [0, 69.4, .8, ITEM.SNACK],
   [1, 77.5, .7, 0], [0, 80.4, 4.4, ITEM.MEAL], [0, 83, .8, ITEM.SIGN], [1, 92, .7, ITEM.SNACK], [2, 95.6, .5, ITEM.SNACK], [0, 98.4, 4.5, ITEM.BAT], [0, 98.6, .8, ITEM.MEAL],
 ] },
-  { name: 'The Night Route', crowd: .55, tough: 4, hurt: .88, areas: FAIR, calls: [[[PINS, 'L'], [HOPPER, 'T'], [SKIVER, 'R']], [[STILTS, 'R'], [LASH, 'L'], [SKID, 'R']]], quick: [6, 8.5], layout: [
+  { name: 'The Night Route', crowd: .4, tough: 4, hurt: .8, areas: FAIR, calls: [[[PINS, 'L'], [HOPPER, 'T'], [SKIVER, 'R']], [[STILTS, 'R'], [LASH, 'L'], [SKID, 'R']]], quick: [6, 8.5], layout: [
   [3, 29.5, .7, ITEM.SNACK], [5, 32, 4.5, 0], [4, 40.8, .7, ITEM.MALLET], [3, 43, 4.5, ITEM.MEAL], [0, 45.2, .8, ITEM.BAT], [5, 56.6, .8, 0], [3, 58.4, .6, ITEM.SNACK], [4, 61.2, .7, ITEM.MALLET], [5, 66.8, 4.5, 0],
   [3, 71.4, .7, ITEM.MEAL], [0, 73, 4.5, ITEM.SIGN], [5, 74.2, .8, 0], [3, 85.6, .7, ITEM.SNACK], [4, 87.6, .7, ITEM.MALLET], [5, 89.4, 4.4, 0], [5, 96, .9, 0], [3, 99.4, .7, ITEM.MEAL], [0, 101.6, 4.5, ITEM.SIGN], [4, 103.2, .7, ITEM.MALLET], [3, 104.6, 4.5, ITEM.SNACK],
   ] },
@@ -171,6 +172,22 @@ export const MOVES = {
   R_CANE: { dur: 1, hits: [f(.34, .7, { reach: 1.4, dz: .7 }), l(.62, 1, { reach: 1.6, dz: .75, push: 5, up: 4 })], go: [.28, .62, 2] },
   R_VANISH: { dur: .5, inv: .55 }, R_DROP: { dur: 1.7 }, R_RIDE: { dur: 1.7 },
 };
+// ================= Pacing =================
+// How heavy each blow feels: [extra build-up before it lands, extra time holding the finished pose, freeze when it lands], in seconds.
+// A long build-up also earns 20% more damage. The times in MOVES are the bare move; this is added on top. Light attacks stay quick so buttons feel instant, heavy ones wind up, land and hang.
+const PACE = {
+  J1: [.02, .03, .1], J2: [.02, .03, .1], J3: [.05, .06, .16], FIN: [.12, .1, .25], ELBOW: [.03, .04, .16], STOMP: [.06, .04, .12], RUSH: [.03, .05, .18],
+  JO0: [.13, .1, .25], JO1: [.12, .1, .25], JO2: [.13, .1, .24], JO3: [.06, .1, .27], MO0: [.16, .1, .25], MO1: [.16, .1, .26], MO2: [.1, .06, .2], MO3: [.16, .06, .27],
+  KI0: [.13, .1, .24], KI1: [.12, .1, .25], KI2: [.13, .1, .23], KI3: [.13, .08, .24], VE0: [.12, .1, .23], VE1: [.12, .08, .19], VE2: [.1, .08, .22], VE3: [.12, .06, .24],
+  SWING: [.08, .06, .22], BIGSWING: [.08, .08, .26], SMASH: [.12, .1, .28], TOSS: [.05, .05], THROW: [.08, .06], RISE: [.06, .06, .2], FIREBALL: [.08, .08], LARIAT: [.12, .06, .2], CYCLONE: [.09, .06, .18], BLAST: [.1, .08],
+};
+const RELEASE = { THROW: .16, TOSS: .12, FIREBALL: .18, BLAST: .2, KNEE: .05, PILE: .62 };        // when these let go or land, since they have no hits of their own
+for (const [k, m] of Object.entries(MOVES)) {
+  const [wind = 0, hold = 0, stop] = PACE[k] || []; m.wind = wind; m.hold = hold; const later = t => Array.isArray(t) ? t.map(n => n + wind) : t + wind;
+  if (m.hits) m.hits = m.hits.map((h, i) => ({ ...h, t: later(h.t), d: h.d * (wind > .07 ? 1.2 : 1), s: stop && i === m.hits.length - 1 ? stop : h.s }));
+  if (wind || hold) { m.dur += wind + hold; if (m.next) m.next += wind + hold * .4; if (m.go) m.go = [m.go[0] ? m.go[0] + wind : Math.max(0, wind - .02), m.go[1] + wind, m.go[2]]; if (m.inv) m.inv += wind; }
+  const first = m.hits?.[0]?.t; m.strike = first !== undefined ? (Array.isArray(first) ? first[0] : first) : RELEASE[k] !== undefined ? RELEASE[k] + wind : 0; m.lunge = Math.max(0, m.strike - .13);
+}
 export const ACT = Object.keys(MOVES), A = Object.fromEntries(ACT.map((k, i) => [k, i])), M = ACT.map(k => MOVES[k]);
 const CHAIN = [A.J1, A.J2, A.J3], isAir = a => !!M[a].air, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
 export const isAirAct = isAir;
@@ -283,7 +300,7 @@ function tryBuf(p, s, emit) {
   begin(p, a); aimAssist(p, s); emit('swing', { x: p.x, z: p.z, a, id: p.id });
 }
 export function startRoll(p, dir) { const n = Math.hypot(dir.x, dir.z); p.rollX = n > .3 ? dir.x / n : p.face; p.rollZ = n > .3 ? dir.z / n : 0; if (Math.abs(p.rollX) > .3) p.face = Math.sign(p.rollX); p.rollT = T.rollTime; }
-function begin(e, a) { e.act = a; e.at = 0; e.hitSet = new Map(); e.did = e.boomed = false; e.inv = Math.max(e.inv || 0, M[a].inv || 0); if (e.runT) e.runT = 0; }
+function begin(e, a) { e.act = a; e.at = 0; e.hitSet = new Map(); e.did = e.boomed = e.aimed = false; e.inv = Math.max(e.inv || 0, M[a].inv || 0); if (e.runT) e.runT = 0; }
 function aimAssist(p, s) {      // lines you up with the person you are clearly aiming at
   let best = null, bd = 9; for (const o of s.mobs) if (up(o)) { const d = (o.x - p.x) * p.face, dz = Math.abs(o.z - p.z); if (d > -.1 && d < 2.5 && dz < 1.15 && d + dz * 2 < bd) { bd = d + dz * 2; best = o; } }
   const steps = !!M[p.act].go || p.act === A.STOMP; p.lean = best ? clamp((best.z - p.z), -.8, .8) : 0; p.aim = !!best && steps && p.act !== A.RUSH; p.stride = p.aim ? clamp(Math.abs(best.x - p.x) - T.gap - (MOBS[best.kind].r - .35), 0, T.stepIn) : 0;
@@ -317,13 +334,13 @@ function smash(o, s, emit, by) {
 function hurtMob(o, p, h, s, emit, as) {
   const kind = MOBS[o.kind], airborne = o.act === A.FLY; if (airborne && o.jug >= 4) return;
   let d = h.d * attack(p) * (p.power || 1) * (airborne ? .7 : 1) * (o.act === A.HELD ? 1.4 : 1) * rnd(.94, 1.06); if (airborne) o.jug++;
-  o.hp -= d; o.lastBy = p; p.dealt += d; if (h.low && kind.topple) o.poise = 0; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .04); } o.stop = h.s;      // nobody can hit you while your own blow freezes you
+  o.hp -= d; o.lastBy = p; p.dealt += d; if (h.low && kind.topple) o.poise = 0; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .1); } o.stop = h.s;      // nobody can hit you while your own blow freezes you
   if (as !== 'special') charge(p, T.spHit); if (p.back > 0) { const b = Math.min(p.back, d * T.winBack); p.back -= b; p.hp = Math.min(p.max, p.hp + b); }
   p.chain++; p.chainT = 2.2; p.best = Math.max(p.best, p.chain);
   const way = h.flip ? -p.face : h.way || p.face, dead = o.hp <= 0; let type = h.kind; if (!kind.poise || dead) o.face = -way;
   if (dead) { type = 'l'; o.stop = Math.max(o.stop, .2); if (!h.quiet) p.stop = Math.max(p.stop, .17); }
   else if (kind.poise) { o.poise -= d * (h.kind === 'l' ? 1.4 : 1); if (o.poise > 0) type = null; else { o.poise = kind.poise; type = kind.topple ? 'l' : 'z'; o.daze = 9; if (kind.topple) { h = { ...h, push: Math.max(4.5, Math.abs(h.push)), up: 4.5, ram: 1 }; emit('timber', { x: o.x, z: o.z }); } } }
-  emit('hit', { x: o.x - way * .2, y: o.y + (h.low ? .3 : 1), z: Math.max(p.z, o.z), d: Math.round(d), h: type === 'l' || h.kind === 'l' ? 2 : h.s > .1 ? 1 : 0, w: way, dead: dead ? 1 : 0, id: o.id, by: p.id });
+  emit('hit', { x: o.x - way * .2, y: o.y + (h.low ? .3 : 1), z: Math.max(p.z, o.z), d: Math.round(d), h: type === 'l' || h.kind === 'l' || h.daze ? 2 : h.s > .1 ? 1 : 0, s: Math.round((h.quiet ? 0 : o.stop) * 100), w: way, dead: dead ? 1 : 0, id: o.id, by: p.id });
   if (dead) finish(o, p, as, s, emit);
   if (o.act === A.HELD && type !== 'l') return;
   if (o.act === A.HELD || o.hold) letGo(o, s);
@@ -420,12 +437,13 @@ function body(e, s, dt, emit) {   // flying, sliding and landing, the same for e
 function stepPlayer(p, s, dt, emit) {
   if (p.stop > 0) { p.stop -= dt; return; } p.inv = Math.max(0, p.inv - dt);
   p.slip = Math.max(0, (p.slip || 0) - dt); p.stepT = Math.max(0, p.stepT - dt); p.soreT = Math.max(0, p.soreT - dt); p.noGrab = Math.max(0, (p.noGrab || 0) - dt); p.chainT -= dt; if (p.chainT <= 0) p.chain = 0;
-  charge(p, T.spIdle * dt); if (p.buf && (p.buf.t -= dt) <= 0) p.buf = null;
+  charge(p, T.spIdle * dt); if (p.buf && !(CHAIN.includes(p.act) && p.at < M[p.act].next) && (p.buf.t -= dt) <= 0) p.buf = null;      // a button pressed during a light attack always waits for its turn
   const m = M[p.act], quick = m.hits && p.act < A.RISE ? haste(p) : 1; p.at += dt * quick;
   if (p.act === A.KO) { p.out -= dt; if (p.out <= 0 && s.tickets > 0 && s.phase === PLAY) { s.tickets--; revive(p, 1, emit); } return; }
   if (body(p, s, dt, emit)) { if (p.hp <= 0) { begin(p, A.KO); p.out = 2.5; emit('ko', { id: p.id, left: s.tickets }); return; } begin(p, A.DOWN); p.at = .3; }
   if (p.act === A.HELD) { const o = p.grabber; if (!o || o.hold !== p || o.hp <= 0) { p.act = 0; p.grabber = null; } else { p.x = o.x + o.face * .75; p.z = o.z + .02; p.y = .35; } return; }
-  if (p.at < .15 && !free(p)) { const k = Math.min(1, dt * 16), a = p.lean * k || 0, b = p.stride * k || 0; p.z += a; p.lean -= a; p.x += p.face * b; p.stride -= b; }
+  if (m.lunge > 0 && !p.aimed && p.at >= m.lunge) { p.aimed = true; if (p.aim) aimAssist(p, s); }      // people move while you wind up, so aim again just before the blow
+  if (p.at >= m.lunge && p.at < m.lunge + .15 && !free(p)) { const k = Math.min(1, dt * 16), a = p.lean * k || 0, b = p.stride * k || 0; p.z += a; p.lean -= a; p.x += p.face * b; p.stride -= b; }
   swing(p, s, true, emit);
   if (isAir(p.act) || p.y > 0) {
     if (p.act !== A.CYCLONE) { p.vy -= (p.act === A.SLAM && p.at > .15 ? 60 : T.gravity) * dt; p.y += p.vy * dt; } if (p.act === A.DIVE) p.x += p.vx * dt;
@@ -433,17 +451,17 @@ function stepPlayer(p, s, dt, emit) {
     if (p.y <= 0 && p.act !== A.CYCLONE && p.act !== A.FLY) { p.y = 0; p.vy = 0; if (p.act === A.SLAM) { begin(p, A.SLAMMED); emit('quake', { x: p.x, z: p.z, r: 1.9 }); } else if (isAir(p.act)) { if (p.act === A.DIVE && has(p, 'comet')) boom(p, 1.8, 1, s, emit); p.act = 0; p.at = 0; p.jumps = 0; } }
   }
   if (p.act === A.HOLD || p.act === A.KNEE) { const o = p.held; if (!o || o.act !== A.HELD) { if (p.act === A.HOLD) { p.act = 0; p.held = null; } } else { o.x = p.x + p.face * .62; o.z = p.z - .01; o.face = -p.face; if (p.act === A.HOLD && p.at > m.dur) { drop(p, s); p.act = 0; p.noGrab = .6; } } }
-  const f = p.face, sh = (kind, o) => s.shots.push({ id: s.next++ & 65535, kind, x: p.x + f * .7, z: p.z, y: .95, vx: f * 11, vy: 0, by: p, life: 1.1, hit: new Set(), ...o });
+  const w = m.wind || 0, f = p.face, sh = (kind, o) => s.shots.push({ id: s.next++ & 65535, kind, x: p.x + f * .7, z: p.z, y: .95, vx: f * 11, vy: 0, by: p, life: 1.1, hit: new Set(), ...o });
   if (!p.did) {
-    if (p.act === A.THROW && p.at > .16) { p.did = true; throwHeld(p, s, emit); }
+    if (p.act === A.THROW && p.at > .16 + w) { p.did = true; throwHeld(p, s, emit); }
     if (p.act === A.PILE) { const o = p.held; if (o) { o.x = p.x + f * .15; o.y = p.y = Math.sin(Math.min(1, p.at / .62) * Math.PI) * 1.9; } if (p.at > .62) { p.did = true; p.y = 0; if (o) { p.held = null; o.y = 0; o.act = A.HURT; hurtMob(o, p, { d: 3.6, kind: 'l', push: 2, up: 4.6, s: .16, way: f }, s, emit, 'slam'); } boom(p, 1.8, .9, s, emit, o); } }
-    if (p.act === A.TOSS && p.at > .12) { p.did = true; sh([2, 3, 6][p.wpn - 3], { d: [1.8, 2.6, 3][p.wpn - 3], vx: f * 13, as: 'weapon' }); p.wpn = 0; }
-    if (p.act === A.FIREBALL && p.at > .18) { p.did = true; if (has(p, 'twin')) for (const o of [-.6, .6]) sh(4, { d: 1.6, as: 'special', vx: f * 10, z: p.z + o }); else sh(4, { d: 2, as: 'special', vx: f * 10 }); }
-    if (p.act === A.BLAST && p.at > .2) { p.did = true; const all = has(p, 'pierce'); for (const w of has(p, 'encore') ? [f, -f] : [f]) sh(5, { d: all ? 1.6 : 1.9, pierce: all ? 9 : 2, as: 'special', x: p.x + w * .7, vx: w * 8.5, wide: 1.1, life: .85 }); if (has(p, 'heal')) for (const q of s.crew) if (q.act !== A.KO && Math.hypot(q.x - p.x, q.z - p.z) < 5) { q.hp = Math.min(q.max, q.hp + q.max * .06); emit('heal', { id: q.id }); } }
-    if (p.act === A.FIN && has(p, 'wave') && p.at > .16) { p.did = true; boom({ ...p, x: p.x + f * 1.1, ref: p }, 1.5, .9, s, emit); }
-    if (p.act === A.SMASH && p.at > .31 && !p.boomed) { p.boomed = true; boom({ x: p.x + f * 1.1, z: p.z, ref: p }, 1.9, .9, s, emit); }
-    if ((p.act === A.SWING || p.act === A.BIGSWING || p.act === A.SMASH) && p.at > .3) { p.did = true; if ([...p.hitSet.keys()].some(k => !k.startsWith('x')) && --p.uses <= 0) { p.wpn = 0; emit('break', { x: p.x + f, z: p.z }); } }
-    if (p.act === A.LARIAT && has(p, 'quake') && p.at > .78) { p.did = true; boom(p, 3, 1.3, s, emit); }
+    if (p.act === A.TOSS && p.at > .12 + w) { p.did = true; sh([2, 3, 6][p.wpn - 3], { d: [1.8, 2.6, 3][p.wpn - 3], vx: f * 13, as: 'weapon' }); p.wpn = 0; }
+    if (p.act === A.FIREBALL && p.at > .18 + w) { p.did = true; if (has(p, 'twin')) for (const o of [-.6, .6]) sh(4, { d: 1.6, as: 'special', vx: f * 10, z: p.z + o }); else sh(4, { d: 2, as: 'special', vx: f * 10 }); }
+    if (p.act === A.BLAST && p.at > .2 + w) { p.did = true; const all = has(p, 'pierce'); for (const w of has(p, 'encore') ? [f, -f] : [f]) sh(5, { d: all ? 1.6 : 1.9, pierce: all ? 9 : 2, as: 'special', x: p.x + w * .7, vx: w * 8.5, wide: 1.1, life: .85 }); if (has(p, 'heal')) for (const q of s.crew) if (q.act !== A.KO && Math.hypot(q.x - p.x, q.z - p.z) < 5) { q.hp = Math.min(q.max, q.hp + q.max * .06); emit('heal', { id: q.id }); } }
+    if (p.act === A.FIN && has(p, 'wave') && p.at > .16 + w) { p.did = true; boom({ ...p, x: p.x + f * 1.1, ref: p }, 1.5, .9, s, emit); }
+    if (p.act === A.SMASH && p.at > .31 + w && !p.boomed) { p.boomed = true; boom({ x: p.x + f * 1.1, z: p.z, ref: p }, 1.9, .9, s, emit); }
+    if ((p.act === A.SWING || p.act === A.BIGSWING || p.act === A.SMASH) && p.at > .3 + w) { p.did = true; if ([...p.hitSet.keys()].some(k => !k.startsWith('x')) && --p.uses <= 0) { p.wpn = 0; emit('break', { x: p.x + f, z: p.z }); } }
+    if (p.act === A.LARIAT && has(p, 'quake') && p.at > .78 + w) { p.did = true; boom(p, 3, 1.3, s, emit); }
   }
   if (p.act !== A.HOLD && !isAir(p.act) && p.act !== A.FLY && p.at >= m.dur && !free(p)) {
     if (p.act === A.KNEE && p.held) { p.act = A.HOLD; p.at = Math.min(1.6, p.knees * .3); } else if (p.act === A.DOWN) begin(p, A.RISEUP); else { p.act = 0; p.at = 0; }
@@ -508,7 +526,7 @@ function stepMob(m, s, dt, emit) {
     return;
   }
   swing(m, s, false, emit); specials(m, s, emit);
-  if (m.act && m.at >= M[m.act].dur) {
+  if (m.act && m.at >= (m.act === A.HURT ? T.stagger : M[m.act].dur)) {
     const a = m.act; m.act = 0; m.at = 0;
     if (a === A.E_CROUCH) return leapAt(m, s, emit, A.E_LEAP); if (a === A.B_CROUCH) return leapAt(m, s, emit, A.B_LEAP);
     if (a > A.HELD || a === A.DAZED || a === A.HURT) { m.tok = false; m.cd = k.boss ? (m.hp < m.max * .34 ? .45 : .85) + (a === A.R_DROP || a === A.R_RIDE ? .9 : 0) : a > A.HELD ? rnd(1.1, 2.4) : .5; }

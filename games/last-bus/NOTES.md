@@ -10,7 +10,7 @@ Levels carry over from stage 1. The lobby can also start at stage 2, where every
 ## Files
 
 - `rules.js`: everything that decides the game. `T` holds the tuning numbers, `FIGHTERS` the four characters and what they learn at levels 2 to 6, `MOBS` the enemies, `STAGES` the areas, waves and crates, `RIG` the moving hazards, `MOVES` the timing, reach and damage of every attack.
-- `cel.js`: the cel shader, line art and drawn faces. `models/`: the sculpted people, one file each. `people.js`: loads them. `fighters.js`: how they move, plus props. `street.js`: stage 1 and the shared building tools. `funfair.js`: stage 2. `tutorial.js`: the ten lessons. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
+- `cel.js`: the cel shader, line art and drawn faces. `models/`: the sculpted people, one file each. `people.js`: loads them. `fighters.js`: how they move, plus props. `street.js`: stage 1 and the shared building tools. `funfair.js`: stage 2. `tutorial.js`: the ten lessons. `trails.js`: the streak each fist, foot or weapon leaves. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
 
 ## Where the ideas come from
 
@@ -84,8 +84,11 @@ To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.co
 ## How a punch feels
 
 - **Reach:** `reach` on each move, plus a step towards the enemy you are facing (`T.stepIn`, stopping `T.gap` away).
+- **Weight of a blow:** `PACE` in `rules.js` sets three numbers per move: extra build-up, how long the finished pose is held, and how long both fighters freeze when it lands. Raise them for heavier, lower them for snappier. Everything else (poses, trails, sounds, damage) follows these.
+- **Four beats:** `WIND` in `fighters.js` holds the build-up poses; `phased` turns each attack into load, snap (3 frames), hold, recover. Fighters facing left are mirrored, so a pose only has to look right facing right.
 - **Hit stop:** `s` on each move freezes both fighters. Nobody can hurt you while your own blow freezes you.
 - **Flash, burst and shake:** `hit` in `fighters.js` (white flash) and `hit` in `fx.js` (burst, shake, zoom). Teammates' blows shake your screen at 40%.
+- **Heavy blows** also darken the street behind the fighters while they are frozen (`burst` in `fx.js`), at most twice a second, and never for people who ask their device for reduced motion.
 - **Walking up and down:** `T.depthRun`. It is above 1 because the camera flattens depth.
 
 ## Adding to it

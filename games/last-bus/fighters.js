@@ -1,7 +1,7 @@
 // How the people move: every pose they strike, and the things they hold and break. Their bodies are in people.js, the shading in cel.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { A, ACT, M, isAirAct } from './rules.js';
+import { A, ACT, M, MOVES, isAirAct } from './rules.js';
 import { cel, line, light, faceMaterial, LOOK } from './cel.js';
 import { build, PARENT } from './people.js';
 
@@ -130,7 +130,42 @@ const OWN = {       // the shared moves in each fighter's own style
 // Whole-body turns. SPIN: [from, to, turns] about the upright axis. FLIP: [from, to, turns, height of the middle] head over heels. HANDSTAND: [upside down by, stays until, back up by, height].
 const SPIN = { LARIAT: [.02, .86, 5], CYCLONE: [.02, .62, 4], B_SWEEP: [.66, 1.02, 2], KI3: [.03, .6, 3], VE0: [.06, .4, 1], VE1: [.03, .32, 1], VE3: [.1, .84, 4], p2J3: [0, .13, 1], p3J3: [0, .13, 1], p3AIRKICK: [0, .36, 1] };
 const FLIP = { E_LEAP: [.05, .66, 1, .9], ROLL: [0, .36, 1, .74], VE2: [.02, .48, 1, 1.02], p3RUSH: [.02, .42, 1, 1.02] }, HANDSTAND = { VE3: [.14, .84, .98, 1.02] };
-const compiled = {}; function keysFor(kind, name, stance) { const id = kind + name; return compiled[id] ||= (OWN[kind]?.[name] || ANIM[name] || [[0, {}]]).map(([t, o]) => [t, pose(o, stance)]); }
+// ================= Build-up, snap, hold, recover =================
+// Every player attack is played in four beats. 1: load up into the pose below, and strain a little further. 2: snap to the finished blow in three frames. 3: hold it, leaning in (this is
+// also where the game freezes when it lands). 4: recover, dipping just past the stance before settling. The poses above give the blow itself; these are what comes before it.
+const WHEEL = { r: [0, -.15, .1, -.6], t: [.2, -.8], p: [-.4, .1, .7], R: [.3, .6, 1.4], L: [.6, .4, 1.4] }, OVER = { r: [-.14, 0, -.25, -.2], t: [-.5, -.6], h: -.3, R: [3.1, .3, 1], L: [2.7, .2, 1.1], p: [-.5, .2, .4], q: [.6, .15, .3] };
+const WIND = {
+  J1: { r: [-.05, -.08, 0, .25], t: [.05, .75], L: [.1, .35, 2.35] }, J2: { r: [-.06, -.08, 0, -.3], t: [.05, -.85], R: [-.45, .4, 2.3] }, FIN: { r: [-.22, -.2, -.08, -.7], t: [.05, -1.3], R: [-.8, .35, 2.3], L: [1.2, .15, 2.1], p: [-.4, .2, 1.1], q: [.85, .15, .6] },
+  JO0: { r: [-.2, -.14, -.18, -.75], t: [-.2, -1.35], h: .1, R: [-.6, .9, 1.5], L: [1.3, .3, 1.6], p: [-.5, .2, .9], q: [.75, .15, .35] }, JO1: { r: [-.1, -.3, .15, .6], t: [.35, 1.25], L: [-.7, .5, 1.6], R: [1, .15, 2.3], p: [-.2, .2, 1.1], q: [.8, .2, 1.2] },
+  JO2: { r: [-.08, -.4, .3, -.5], t: [.6, -1], h: -.3, R: [-.9, .35, 1.1], L: [1.1, .2, 2], p: [-.3, .2, 1.4], q: [.95, .2, 1.5] }, JO3: { r: [-.05, -.28, .1, .5], t: [.35, 1.2], L: [-.3, .8, 1.6], R: [1, .2, 2.3], p: [-.4, .2, 1], q: [.8, .2, 1.1] },
+  MO0: { r: [-.15, -.02, .12, -.3], t: [.3, -.3], h: -.2, p: [1.5, .15, 2.2], q: [0, .12, .35], R: [.9, .6, 1.2], L: [.9, .6, 1.2] }, MO1: { r: [-.22, -.06, -.28, 0], t: [-.75, 0], h: -.6, R: [1.6, .7, .9], L: [1.6, .7, .9], p: [-.3, .2, .6], q: [.6, .2, .4] },
+  MO2: { r: [.05, -.34, .4, 0], t: [.55, 0], h: -.3, R: [1.1, .8, .2], L: [1.1, .8, .2], p: [-.2, .3, 1.4], q: [.8, .3, 1.5] }, MO3: { r: [0, -.42, .45, 0], t: [.55, 0], h: -.4, R: [-1.1, .4, .3], L: [-1.1, .4, .3], p: [.5, .15, 2], q: [1, .15, 2.1] },
+  KI0: { r: [-.1, .04, -.2, 1.2], t: [.1, 0], h: .1, p: [1.6, .15, 2.5], q: [-.05, .1, .2], L: [1.1, .3, 1.8], R: [.6, .2, 2.1] }, KI1: { r: [-.05, .08, -.35, .2], t: [-.25, 0], h: .2, p: [2.95, .04, 0], q: [0, .08, .02], R: [-.4, .6, .9], L: [.6, .6, 1.1] },
+  KI2: { r: [0, -.42, .3, .1], t: [.45, 0], h: -.3, p: [-.6, .1, 1.3], q: [1, .1, 1.9], R: [.6, .5, 1.4], L: [-.6, .5, .8] }, KI3: { r: [0, -.34, .2, -.9], t: [.3, -1], p: [.3, .15, 1.6], q: [.9, .15, 1.6], R: [-.6, .8, 1], L: [.4, .6, 1.4] },
+  VE0: { r: [-.05, -.32, .3, .7], t: [.5, .7], R: [.9, .3, .4], L: [-.5, .7, .5], p: [-.7, .2, .9], q: [.8, .2, 1.4] }, VE1: { r: [0, -.42, .35, -.7], t: [.6, -.5], R: [.8, .5, .2], L: [.6, .6, .3], p: [.2, .3, 2], q: [1.4, .3, 2.2] },
+  VE2: { r: [-.1, -.16, -.1, -.3], t: [-.25, 0], R: [2.9, .3, .2], L: [2.7, .5, .3], p: [-.4, .2, .4], q: [1, .15, .9] }, VE3: { r: [0, -.36, .4, 0], t: [.7, 0], R: [1.6, .4, .3], L: [1.6, .4, .3], p: [-.5, .2, 1.4], q: [1, .2, 1.8] },
+  ELBOW: { r: [.05, -.06, .1, .4], t: [.3, .9], R: [1.4, .2, 2] }, STOMP: { r: [-.05, .04, -.1, 0], t: [-.15, 0], h: .2, p: [1.6, .1, 2.2], R: [1.3, .8, .8], L: [1.3, .8, .8] }, RUSH: { r: [-.1, -.25, .3, -.3], t: [.4, -.4] },
+  SWING: { r: [-.12, -.14, -.05, -.7], t: [0, -1.35], R: [.5, 1.2, 1], p: [-.5, .2, .7] }, BIGSWING: OVER, SMASH: OVER, TOSS: { r: [-.1, -.05, -.15, -.3], t: [-.3, -.9], R: [2.5, .5, 1.3] },
+  RISE: { r: [0, -.46, .35, -.5], t: [.65, -.9], h: -.4, R: [-.9, .4, 1.2], L: [1, .3, 1.9], p: [-.1, .2, 1.7], q: [1.1, .2, 1.9] }, FIREBALL: { r: [-.2, -.2, -.05, -.6], t: [.05, -1.35], R: [-.5, .4, 1.6], L: [.2, .2, 1.8], p: [-.4, .2, 1], q: [.8, .15, .6] },
+  LARIAT: { r: [0, -.3, .2, -.9], t: [.2, -1.2], R: [-.2, 1, .5], L: [.9, .9, .5], p: [-.4, .3, 1], q: [.8, .3, 1.1] }, CYCLONE: { r: [0, -.35, .2, -.8], t: [.3, -.9], p: [.2, .2, 1.6], q: [.9, .2, 1.7], R: [.2, .9, 1.4], L: [.2, .9, 1.4] }, BLAST: { r: [-.15, -.16, -.15, -.5], t: [-.2, -.9], L: [-.3, .5, 1.9], R: [1.1, .1, 1] },
+  p0J3: { r: [-.1, -.16, 0, .5], t: [.15, 1.2], L: [.2, 1.2, 1.5], R: [1, .15, 2.3] }, p1J1: { r: [-.05, -.1, 0, -.4], t: [0, -1.1], R: [.2, 1.1, .9] }, p1J2: { r: [-.05, -.1, 0, .4], t: [0, 1.1], L: [.2, 1.1, .9] }, p1J3: { r: [-.1, -.02, -.2, -.2], t: [-.45, -.5], R: [3, .35, .7], L: [2.5, .4, .9] },
+  p2J1: { r: [-.05, 0, .05, 0], t: [.05, 0], p: [1.1, .1, 2.2] }, p2J2: { r: [-.05, 0, .05, 0], t: [.05, 0], q: [1.1, .1, 2.2] }, p2J3: WHEEL, p3J1: { r: [-.05, -.08, .05, 0], t: [.1, 0], p: [1.1, .1, 2.2] }, p3J2: { r: [-.05, -.08, .05, 0], t: [.1, 0], q: [1.1, .1, 2.2] }, p3J3: WHEEL,
+  p2FIN: { r: [-.1, -.3, .2, -.2], t: [.35, 0], p: [.6, .1, 2.1], q: [.8, .1, 1.6], R: [-.5, .5, 1], L: [.6, .4, 1.5] }, p3FIN: { r: [-.12, .02, -.3, 0], t: [-.5, 0], h: -.35, L: [3.1, .2, .5], R: [2.9, .2, .8], p: [-.4, .15, .4], q: [.6, .12, .3] },
+};
+const past = (a, b, k) => a.map((v, j) => v + (v - b[j]) * k), SNAP = .05;
+export const spun = (kind, name) => { const w = MOVES[name]?.wind || 0, t = SPIN[kind + name] || SPIN[name] || FLIP[kind + name] || FLIP[name]; return HANDSTAND[name] ? [HANDSTAND[name][0] + w, HANDSTAND[name][1] + w] : t && kind[0] === 'p' && [t[0] + w, t[1] + w]; };
+function phased(kind, name, keys, stance) {
+  const m = MOVES[name]; if (kind[0] !== 'p' || !m || !(m.wind || m.hold)) return keys;
+  const w = m.wind, T = m.strike, last = m.hits ? [m.hits.at(-1).t].flat()[0] - w : T - w, later = t => t + w + (t > last + .01 ? m.hold : 0), load = pose(WIND[kind + name] || WIND[name] || {}, stance);
+  if (spun(kind, name)) return [[0, load], [w, past(load, stance, .12)], [w + SNAP, keys[0][1], 1], ...keys.filter(k => k[0] > SNAP).map(([t, a]) => [later(t), a])];
+  let i = keys.findIndex(k => k[0] > 0 && k[0] >= T - w - .045); if (i < 0) i = keys.length - 1; const hit = keys[i][1], lean = past(hit, load, .05), out = [[0, load], [Math.max(.02, T - SNAP - .01), past(load, hit, .07)], [T - .012, hit, 1]], rest = keys.slice(i + 1).map(([t, a]) => [later(t), a]);
+  if (rest.length === 1 || rest.length === 2 && m.hits?.length === 1) { const end = rest.at(-1)[0]; out.push([T + .02 + m.hold * .8, lean]); const swing = rest.length > 1 && rest[0][0] > out.at(-1)[0] + .02 ? rest[0] : null; if (swing) out.push(swing); if (end - .09 > out.at(-1)[0] + .03) out.push([end - .09, past(stance, hit, .07)]); out.push([end, rest.at(-1)[1]]); }
+  else out.push(...rest.filter(k => k[0] > T)); return out;
+}
+const compiled = {}; function keysFor(kind, name, stance) { const id = kind + name; return compiled[id] ||= phased(kind, name, (OWN[kind]?.[name] || ANIM[name] || [[0, {}]]).map(([t, o]) => [t, pose(o, stance)]), stance); }
+// Which part does the hitting: R and L fists, p and q right and left feet, E elbow, H head, W whatever is held.
+const LEAD = { J1: 'L', J2: 'R', J3: 'R', FIN: 'R', JO0: 'R', JO1: 'L', JO2: 'R', JO3: 'R', MO0: 'p', MO1: 'H', MO2: 'R', MO3: 'pq', KI0: 'p', KI1: 'p', KI2: 'p', KI3: 'p', VE0: 'p', VE1: 'p', VE2: 'pq', VE3: 'pq', ELBOW: 'E', STOMP: 'p', RUSH: 'E', SWING: 'W', BIGSWING: 'W', SMASH: 'W', TOSS: 'R', THROW: 'R', RISE: 'R', FIREBALL: 'R', LARIAT: 'RL', CYCLONE: 'p', BLAST: 'L', AIRKICK: 'p', KNEE: 'p',
+  p0J3: 'L', p0AIRKICK: 'R', p1J1: 'R', p1J2: 'L', p1AIRKICK: 'H', p2J1: 'p', p2J2: 'q', p2J3: 'p', p2FIN: 'p', p2RUSH: 'p', p3J1: 'p', p3J2: 'q', p3J3: 'p', p3FIN: 'L', p3RUSH: 'pq' }, LIMB = { R: 3, L: 5, p: 7, q: 9 };
 
 // ================= One person on screen =================
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k;
@@ -138,30 +173,34 @@ export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6
   const mdl = build(kind), { body, face: faceGeo, tex, rest, thigh, shin, ankle, drop } = mdl, HIP = mdl.hip, big = kind === 'm5' || kind === 'm6' || kind === 'p1' || kind === 'm9', g = new THREE.Group(), tilt = new THREE.Group(), bones = PARENT.map(() => new THREE.Bone());
   bones.forEach((o, i) => { (PARENT[i] < 0 ? tilt : bones[PARENT[i]]).add(o); o.position.copy(rest[i]); if (i > 2 && i < 11) o.rotation.order = 'ZXY'; }); g.add(tilt);
   const sk = new THREE.Skeleton(bones, mdl.inverse), mat = cel(), U = mat.uniforms, skin = faceMaterial(tex);
-  for (const m of [mat, inkBody]) { const s = new THREE.SkinnedMesh(body, m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; g.add(s); }
+  for (const m of [mat, inkBody]) { const s = new THREE.SkinnedMesh(body, m); s.bind(sk, new THREE.Matrix4()); s.frustumCulled = false; s.renderOrder = 2; g.add(s); }
   for (const k of ['uFlash', 'uFlashA', 'uL']) skin.uniforms[k] = U[k]; { const f = new THREE.Mesh(faceGeo, skin); f.renderOrder = 2; f.frustumCulled = false; bones[2].add(f); }
   const size = SCALE[kind], fit = 1.93 * size / (mdl.tall + .07), legs = HIP / .77, foot = [0, 0]; g.scale.setScalar(fit);      // fit: everyone keeps the height the rules expect
   const stance = STANCE[kind] || (big ? BIG : STAND), cur = Float32Array.from(LOOSE), goal = new Float32Array(SIZE);
-  let phase = Math.random() * 6, face = 1, squash = 0, flash = 0, glowT = 0, reachR = 0, reachL = 0, kickR = 0, kickQ = 0, calm = 0, t = 0, tail = 0, tailV = 0, ground = 0, blink = 1 + Math.random() * 3, lastTurn = 0;
+  let press = 0, phase = Math.random() * 6, face = 1, squash = 0, flash = 0, glowT = 0, reachR = 0, reachL = 0, kickR = 0, kickQ = 0, calm = 0, t = 0, tail = 0, tailV = 0, ground = 0, blink = 1 + Math.random() * 3, lastTurn = 0;
   const box = kind === 'p3' ? makeBoombox() : null;      // rides on her back until she plays it
+  const ends = { R: [11, 0, -.1, 4], L: [6, 0, rest[11].y - .1, 6], p: [13, .1, -.06, 8], q: [14, .1, -.06, 10], E: [4, -.05, 0, 3], H: [2, .1, .2, 1], W: [11, .85, .2, 11] };
   const me = {
+    lead: name => LEAD[kind + name] || LEAD[name] ? [...(LEAD[kind + name] || LEAD[name])] : null, tip: (l, v) => bones[ends[l][0]].localToWorld(v.set(ends[l][1], ends[l][2], 0)), joint: (l, v) => bones[ends[l][3]].getWorldPosition(v),
     g, bones, kind, size, hand: bones[11], height: 1.93 * size,
     hit(n = 1, hold = .07) { flash = 1; squash = n; glowT = hold; U.uFlash.value.set(0xffffff); }, tint(col, n) { U.uFlash.value.set(col); flash = Math.max(flash, n); },
     dispose() { mat.dispose(); skin.dispose(); sk.dispose(); },
     // act and at say which pose; vx and vz are how fast they are moving; way is 1 for right, -1 for left
-    update(dt, { act = 0, at = 0, way = 1, vx = 0, vz = 0, run = false, high = false, cheer = false, idle = false, frozen = false }) {
-      t += dt; const name = cheer && !act ? 'WIN' : ACT[act], v = Math.hypot(vx, vz); let k = 26;
+    update(dt, { act = 0, at = 0, way = 1, vx = 0, vz = 0, run = false, high = false, cheer = false, idle = false, ice = 0 }) {
+      t += dt; const name = cheer && !act ? 'WIN' : ACT[act], beat = act && kind[0] === 'p' && (M[act].wind || M[act].hold) ? M[act] : null, late = beat ? beat.wind : 0, v = Math.hypot(vx, vz); let k = 26;
       if (act || cheer) {
         const keys = keysFor(kind, name, stance); let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= at) i++;
-        const a = keys[i], n = keys[i + 1]; if (n) { let u = clamp((at - a[0]) / (n[0] - a[0]), 0, 1); u = u * u * (3 - 2 * u); for (let j = 0; j < SIZE; j++) goal[j] = lerp(a[1][j], n[1][j], u); } else goal.set(a[1]);
-        k = isAirAct(act) ? 18 : 42; if (name === 'DAZED') { goal[4] += Math.sin(t * 5) * .08; goal[6] += Math.sin(t * 5 + 1) * .15; goal[3] += Math.sin(t * 2.5) * .25; } if (name === 'HELD') { goal[13] += Math.sin(t * 22) * .3; goal[16] -= Math.sin(t * 22) * .3; } if (cheer && !act) goal[1] += Math.abs(Math.sin(t * 7)) * .12;
+        const a = keys[i], n = keys[i + 1]; if (n) { let u = clamp((at - a[0]) / (n[0] - a[0]), 0, 1); u = n[2] ? u * u : u * u * (3 - 2 * u); for (let j = 0; j < SIZE; j++) goal[j] = lerp(a[1][j], n[1][j], u); } else goal.set(a[1]);
+        k = isAirAct(act) ? 18 : 42;
+        // beats of an attack: settle into the build-up, then follow the poses exactly so the snap is not smoothed away
+        if (beat) { k = at < Math.min(.12, beat.strike - SNAP - .01) ? (beat.wind > .07 ? 24 : 60) : 260; if (ice > 0 && at > beat.strike - .02) { const u = .06 * (1 - Math.exp(-ice * 9)); goal[4] += u; goal[0] += u * .8; } } if (name === 'DAZED') { goal[4] += Math.sin(t * 5) * .08; goal[6] += Math.sin(t * 5 + 1) * .15; goal[3] += Math.sin(t * 2.5) * .25; } if (name === 'HELD') { goal[13] += Math.sin(t * 22) * .3; goal[16] -= Math.sin(t * 22) * .3; } if (cheer && !act) goal[1] += Math.abs(Math.sin(t * 7)) * .12;
       } else if (v > .35) {
         const s = clamp(v / (run ? 6 : 3.4), .35, 1.1), w = run ? 1.15 : .75 * s + .15; phase += dt * (run ? 13 : 5 + 6.5 * s); const q = Math.sin(phase), co = Math.cos(phase), back = vx * way < -.2 ? -1 : 1;
         goal.set(stance); goal[13] = q * w * back; goal[16] = -q * w * back; goal[15] = Math.max(0, co * back) * w * 1.3 + .15; goal[18] = Math.max(0, -co * back) * w * 1.3 + .15; goal[1] = -.03 + Math.abs(co) * (run ? .09 : .045); goal[14] = goal[17] = .07;
         if (run) { goal[2] = .3; goal[4] = .2; goal[5] = q * -.5; goal[7] = -q * 1.2; goal[9] = 1.5; goal[10] = q * 1.2; goal[12] = 1.5; goal[6] = -.25; } else { goal[5] = .2 - q * .22; goal[7] = stance[7] - q * .3; goal[10] = stance[10] + q * .3; }
       } else { calm = Math.min(1, calm + dt); goal.set(idle ? LOOSE : stance); const w = Math.sin(t * (idle ? 2.6 : 5.2)); goal[1] += w * .018 - .01; goal[7] += w * .06; goal[10] -= w * .05; goal[4] += w * .02; if (!idle && kind === 'p3') { const u = .5 - .5 * Math.cos(t * 3.6); for (let j = 0; j < SIZE; j++) goal[j] = lerp(stance[j], GINGA[j], u); goal[1] -= Math.sin(t * 7.2) * .025; } if (!idle && kind === 'p2') goal[1] += Math.abs(Math.sin(t * 6.5)) * .06; if (!idle && kind === 'p0') { goal[4] += Math.sin(t * 3.1) * .06; goal[5] += Math.sin(t * 6.2) * .08; } }
-      if (!frozen) { const u = 1 - Math.exp(-dt * k); for (let j = 0; j < SIZE; j++) cur[j] += (goal[j] - cur[j]) * u; }
-      let turn = 0, flip = 0; const sp = SPIN[kind + name] || SPIN[name], fl = FLIP[kind + name] || FLIP[name], hs = HANDSTAND[name]; let mid = .95; if (sp) turn = clamp((at - sp[0]) / (sp[1] - sp[0]), 0, 1) * TAU * sp[2]; if (fl) { flip = clamp((at - fl[0]) / (fl[1] - fl[0]), 0, 1) * TAU; mid = fl[3]; } if (hs) { flip = at < hs[1] ? clamp(at / hs[0], 0, 1) * Math.PI : Math.PI * (1 + clamp((at - hs[1]) / (hs[2] - hs[1]), 0, 1)); mid = hs[3]; } if (high) flip = Math.PI;
+      { const u = 1 - Math.exp(-dt * k); for (let j = 0; j < SIZE; j++) cur[j] += (goal[j] - cur[j]) * u; }
+      let turn = 0, flip = 0; const sp = SPIN[kind + name] || SPIN[name], fl = FLIP[kind + name] || FLIP[name], hs = HANDSTAND[name]; let mid = .95; if (sp) turn = clamp((at - late - sp[0]) / (sp[1] - sp[0]), 0, 1) * TAU * sp[2]; if (fl) { flip = clamp((at - late - fl[0]) / (fl[1] - fl[0]), 0, 1) * TAU; mid = fl[3]; } if (hs) { flip = at - late < hs[1] ? clamp((at - late) / hs[0], 0, 1) * Math.PI : Math.PI * (1 + clamp((at - late - hs[1]) / (hs[2] - hs[1]), 0, 1)); mid = hs[3]; } if (high) flip = Math.PI;
       const B = bones; // keep the lower foot on the ground: never through it, and always touching it while standing or walking
       const sole = (sw, kn, k) => { const a = sw - cur[2], b = a - kn, over = Math.abs(b) - .75, up = drop + (1 + k * .35) * (thigh * Math.cos(a) + shin * Math.cos(b) + ankle); return -up - (over > 0 ? Math.sin(Math.min(over, 1.2)) * (b < 0 ? .19 : .08) : 0); }, sR = sole(cur[13], cur[15], kickR), sL = sole(cur[16], cur[18], kickQ), low = Math.min(sR, sL), y = HIP + cur[1] * legs * (cur[1] < 0 ? 1.1 : 1), dip = flip ? 0 : !act && !cheer && !run ? -(y + low) : Math.max(0, -(y + low)); ground += (dip - ground) * (1 - Math.exp(-dt * 30));
       // feet stay flat near the ground and point when they are off it
@@ -171,10 +210,13 @@ export function makePerson(kind) {      // 'p0' to 'p3' for players, 'm0' to 'm6
       // a straight arm or leg stretches at the end of a blow, so you can see how far it goes
       const blow = act && M[act].hits, sr = 1 - Math.exp(-dt * 38), far = (swing, bend) => blow ? clamp((swing - .7) * 1.6, 0, 1) * clamp(1.25 - bend * 1.6, 0, 1) : 0, grow = (o, k) => o.scale.set(1 + k * .3, 1 + k * .5, 1 + k * .3);
       reachR += (far(cur[7], cur[9]) - reachR) * sr; reachL += (far(cur[10], cur[12]) - reachL) * sr; kickR += (far(Math.abs(cur[13]), cur[15]) - kickR) * sr; kickQ += (far(Math.abs(cur[16]), cur[18]) - kickQ) * sr; grow(B[3], reachR); grow(B[5], reachL); grow(B[7], kickR * .7); grow(B[9], kickQ * .7);
+      // the striking limb smears long as it snaps out, and the whole body coils down first and stretches into the blow
+      if (beat) { const g0 = beat.strike - SNAP - .01, heavy = beat.wind > .07 ? 1 : .5, snap = at > g0 && at < beat.strike + .015 && !ice ? 1 : 0, coil = at < g0 ? Math.min(1, at / g0 * 1.6) : 0, want = coil * .075 * heavy - snap * .07 * heavy + (ice > 0 && at > g0 ? .045 * heavy * Math.exp(-ice * 7) : 0); press += (want - press) * (1 - Math.exp(-dt * 45)); for (const l of me.lead(name) || []) if (LIMB[l] && (snap || ice > 0 && at > g0 && ice < .06)) { const b = B[LIMB[l]].scale; b.x *= 1.06; b.z *= 1.06; b.y *= snap ? 1.22 : 1.08; } } else press *= Math.exp(-dt * 20);
+      { const want = name === 'SWING' && at > beat.strike - SNAP - .01 && at < beat.strike + .14 ? -1.35 : name === 'BIGSWING' && at > beat.strike - SNAP ? -.5 : 0; B[11].rotation.z += (want - B[11].rotation.z) * (1 - Math.exp(-dt * (want ? 90 : 14))); }      // whips a bat round at the end of the swing
       if (box) { const out = name === 'BLAST' || name === 'FIN'; if (out !== box.out) { box.out = out; bones[out ? 6 : 1].add(box); box.scale.setScalar(.86); box.position.set(out ? .02 : -.27, out ? -.40 : .15, 0); box.rotation.set(0, out ? 0 : Math.PI / 2, out ? 0 : .12); } }
-      face += (way - face) * (1 - Math.exp(-dt * 24)); g.rotation.y = (1 - face) / 2 * Math.PI - (name === 'ROLL' && v > .5 ? Math.atan2(vz, Math.abs(vx)) : .58) * face - turn * way;
+      face += (way - face) * (1 - Math.exp(-dt * 24)); const flipped = face < 0, aside = name === 'ROLL' && v > .5 ? Math.atan2(vz, Math.abs(vx)) : .58, yaw = -(aside + (1 - Math.abs(face)) * (Math.PI / 2 - aside)) - turn; g.rotation.y = flipped ? -yaw : yaw;      // facing left is a mirror image, so every blow looks the same both ways
       tilt.rotation.z = flip ? -flip : 0; mid *= size / fit; tilt.position.y = flip ? mid * (1 - Math.cos(flip)) : 0; if (flip) tilt.position.x = -mid * Math.sin(flip); else tilt.position.x = 0; if (kind === 'm8' && (name === 'DOWN' || name === 'KO' || name === 'RISEUP')) tilt.position.y -= .28;
-      squash *= Math.exp(-dt * 13); const q = squash * .16; g.scale.set(fit * (1 + q), fit * (1 - q), fit * (1 + q)); if ((glowT -= dt) <= 0) flash *= Math.exp(-dt * 13); U.uFlashA.value = glowT > 0 ? 1 : flash * .75; if (flash < .03) U.uFlash.value.set(0xffffff); light(mat, way);
+      squash *= Math.exp(-dt * 13); const q = squash * .16 + press; g.scale.set(fit * (1 + q) * (flipped ? -1 : 1), fit * (1 - q), fit * (1 + q)); if ((glowT -= dt) <= 0) flash *= Math.exp(-dt * 13); U.uFlashA.value = glowT > 0 ? 1 : flash * .75; if (flash < .03) U.uFlash.value.set(0xffffff); light(mat, way);
       { if ((blink -= dt) < -.11) blink = 1.6 + Math.random() * 3; skin.uniforms.uFrame.value = name === 'DAZED' ? LOOK.DAZED : act >= A.HURT && act <= A.HELD ? LOOK.HURT : act && (M[act].hits || name === 'THROW' || name === 'PILE' || name === 'BLAST') ? LOOK.ATTACK : blink < 0 ? LOOK.BLINK : LOOK.CALM; }
       // hair and headband tails hang down, trail behind and fly out in a spin
       const pitch = B[0].rotation.z + B[1].rotation.z + B[2].rotation.z, spin = Math.min(1.3, Math.abs(turn - lastTurn) / Math.max(dt, .004) * .05); lastTurn = turn; const hang = clamp(-vx * way * .11 - pitch * .75 - spin + Math.sin(t * 2.3) * .05, -1.7, .7), step = Math.min(dt, .033); tailV += ((hang - tail) * 130 - tailV * 13) * step; tail += tailV * step; B[12].rotation.z = clamp(tail, -1.9, .8);
