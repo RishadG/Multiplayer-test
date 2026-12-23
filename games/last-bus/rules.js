@@ -12,7 +12,8 @@ export const T = {
   xp: [0, 60, 170, 340, 580, 880, 1550, 2300],       // total XP needed for levels 1 to 8. Stage 1 gets you to 6
   share: 0.7,                            // XP teammates get when you finish an enemy
   finish: { light: 1, heavy: 1.5, throw: 2, special: 1.5, weapon: 1.5, slam: 3 },     // XP multiplier by finishing move
-  spCost: 35, spHit: 4, spIdle: 2.5,     // special meter: 0 to 100
+  spCost: 60, spStore: 3,                // special meter: what one special costs, and how many you can save up
+  spHit: 2.4, spIdle: 0.75, spLevel: 30, // gained per hit landed, per second, and for levelling up
   hpCost: 0.1, winBack: 0.35,            // special on an empty meter costs health, won back by landing hits
   tickets: 2,                            // spare lives shared by the team: one more than this, and another for three or four players
   tokens: [1, 2, 2, 2, 3, 3, 3, 3],      // enemies allowed to attack one player at once, by area
@@ -92,15 +93,15 @@ const FAIR = [
   { x: 109, waves: [[[RINGMASTER, 'D']]] },
 ];
 export const STAGES = [
-  { name: 'The Last Stop', start: 0, areas: STREET, calls: [[[SKIVER, 'L'], [SKID, 'R']], [[HOPPER, 'T'], [SKIVER, 'R', 3], [PITCH, 'L']]], quick: [5.5, 8], layout: [  [0, 5.5, .8, ITEM.SNACK], [1, 12.6, .7, ITEM.BAT], [0, 16.4, 4.4, 0], [0, 17.2, .9, 0], [2, 24, .5, ITEM.MEAL], [1, 28.6, 4.5, ITEM.SIGN], [0, 30, .8, ITEM.SNACK],
+  { name: 'The Last Stop', crowd: 1, tough: 0, hurt: 1, areas: STREET, calls: [[[SKIVER, 'L'], [SKID, 'R']], [[HOPPER, 'T'], [SKIVER, 'R', 3], [PITCH, 'L']]], quick: [5.5, 8], layout: [  [0, 5.5, .8, ITEM.SNACK], [1, 12.6, .7, ITEM.BAT], [0, 16.4, 4.4, 0], [0, 17.2, .9, 0], [2, 24, .5, ITEM.MEAL], [1, 28.6, 4.5, ITEM.SIGN], [0, 30, .8, ITEM.SNACK],
   [0, 38.2, .7, 0], [1, 41, 4.4, ITEM.BAT], [0, 43, .8, ITEM.SNACK], [0, 50.8, 4.5, 0], [0, 54.4, .8, ITEM.SIGN], [2, 63.5, .5, ITEM.MEAL], [1, 67, 4.5, ITEM.BAT], [0, 69.4, .8, ITEM.SNACK],
   [1, 77.5, .7, 0], [0, 80.4, 4.4, ITEM.MEAL], [0, 83, .8, ITEM.SIGN], [1, 92, .7, ITEM.SNACK], [2, 95.6, .5, ITEM.SNACK], [0, 98.4, 4.5, ITEM.BAT], [0, 98.6, .8, ITEM.MEAL],
 ] },
-  { name: 'The Night Route', start: 0, areas: FAIR, calls: [[[PINS, 'L'], [HOPPER, 'T'], [SKIVER, 'R']], [[STILTS, 'R'], [LASH, 'L'], [SKID, 'R']]], quick: [6, 8.5], layout: [
+  { name: 'The Night Route', crowd: .55, tough: 4, hurt: .88, areas: FAIR, calls: [[[PINS, 'L'], [HOPPER, 'T'], [SKIVER, 'R']], [[STILTS, 'R'], [LASH, 'L'], [SKID, 'R']]], quick: [6, 8.5], layout: [
   [3, 29.5, .7, ITEM.SNACK], [5, 32, 4.5, 0], [4, 40.8, .7, ITEM.MALLET], [3, 43, 4.5, ITEM.MEAL], [0, 45.2, .8, ITEM.BAT], [5, 56.6, .8, 0], [3, 58.4, .6, ITEM.SNACK], [4, 61.2, .7, ITEM.MALLET], [5, 66.8, 4.5, 0],
   [3, 71.4, .7, ITEM.MEAL], [0, 73, 4.5, ITEM.SIGN], [5, 74.2, .8, 0], [3, 85.6, .7, ITEM.SNACK], [4, 87.6, .7, ITEM.MALLET], [5, 89.4, 4.4, 0], [5, 96, .9, 0], [3, 99.4, .7, ITEM.MEAL], [0, 101.6, 4.5, ITEM.SIGN], [4, 103.2, .7, ITEM.MALLET], [3, 104.6, 4.5, ITEM.SNACK],
   ] },
-];      // calls: who the boss whistles for. layout: [prop, x, z, what is inside]
+];      // crowd: extra enemies per extra player, against T.crowd. tough: areas' worth of extra enemy health. hurt: enemy damage. calls: who the boss whistles for. layout: [prop, x, z, what is inside]
 export const areaOf = s => STAGES[s.stage].areas[s.area];
 const LANE = [.15, T.depth], lane = s => areaOf(s)?.z || LANE;
 
@@ -176,23 +177,23 @@ export const isAirAct = isAir;
 export const free = p => p.act === A.IDLE;
 
 // ================= State =================
-const makeState = stage => ({ phase: WAIT, stage, area: 0, wave: 0, fight: false, cam: 0, tickets: 0, time: 0, bossHp: 0, next: 1, over: 0, spawn: [], mobs: [], shots: [], rigs: [], rigT: 0, cutT: 0, moved: false, items: [], props: STAGES[stage].layout.map(([kind, x, z, loot], i) => ({ id: i + stage * 60, kind, x, z, loot, hp: PROPS[kind].hp })) });
+const makeState = stage => ({ phase: WAIT, stage, coach: null, area: 0, wave: 0, fight: false, cam: 0, tickets: 0, time: 0, bossHp: 0, next: 1, over: 0, spawn: [], mobs: [], shots: [], rigs: [], rigT: 0, cutT: 0, moved: false, items: [], props: STAGES[stage].layout.map(([kind, x, z, loot], i) => ({ id: i + stage * 60, kind, x, z, loot, hp: PROPS[kind].hp })) });
 export const newState = () => makeState(0);
 export function newPlayer(p, s) {
   if (!FIGHTERS[p.look]) p.look = 0;
   const others = s.others || [];
-  Object.assign(p, { lvl: others.length ? Math.max(1, Math.min(...others.map(o => o.lvl))) : 1, xp: 0, kos: 0, best: 0, dealt: 0, chain: 0, chainT: 0, sp: 50, back: 0, act: 0, at: 0, face: 1, y: 0, vy: 0, vx: 0, vz: 0, step: 0, stepT: 0, stop: 0, inv: 1.5, held: null, wpn: 0, uses: 0, runT: 0, buf: null, jumps: 0, sore: 0, soreT: 0, out: 0, hitSet: null, dir: { x: 0, z: 0 } });
+  Object.assign(p, { lvl: others.length ? Math.max(1, Math.min(...others.map(o => o.lvl))) : 1, xp: 0, kos: 0, best: 0, dealt: 0, chain: 0, chainT: 0, sp: T.spCost, back: 0, act: 0, at: 0, face: 1, y: 0, vy: 0, vx: 0, vz: 0, step: 0, stepT: 0, stop: 0, inv: 1.5, held: null, wpn: 0, uses: 0, runT: 0, buf: null, jumps: 0, sore: 0, soreT: 0, out: 0, hitSet: null, dir: { x: 0, z: 0 } });
   p.xp = T.xp[p.lvl - 1]; p.hp = p.max = maxHp(p);
   p.x = s.cam - 3 + p.slot * .5; p.z = 1.4 + p.slot * .85; sync(p);
 }
-export function startRun(s, players, emit, stage = 0, keep = false) {      // keep: carry levels over from the stage before
+export function startRun(s, players, emit, stage = 0, keep = false, quiet = false) {      // keep: carry levels over from the stage before. quiet: an empty street, for the tutorial
   stage = STAGES[stage] ? stage : 0; Object.assign(s, makeState(stage), { phase: PLAY, tries: 0, bossHp: 0, tickets: 1 + T.tickets + stage + (players.size > 2 ? 1 + stage : 0) });
   for (const p of players.values()) { const lvl = keep ? p.lvl : stage ? T.startLevel : 1, xp = keep ? p.xp : T.xp[lvl - 1]; newPlayer(p, { ...s, others: [] }); p.lvl = lvl; p.xp = xp; p.hp = p.max = maxHp(p); }
-  emit('area', { n: 0, s: stage });
+  if (quiet) { s.props = []; return; } emit('area', { n: 0, s: stage });
 }
 export function retry(s, players, emit) {      // carry on from the area where everyone went down, with levels kept
   Object.assign(s, { phase: PLAY, tickets: 1 + T.tickets + s.stage + (players.size > 2 ? 1 + s.stage : 0), mobs: [], shots: [], rigs: [], rigT: 0, spawn: [], wave: 0, fight: false, over: 0, tries: (s.tries || 0) + 1 });
-  for (const p of players.values()) { revive(p, 1, emit); p.x = s.cam - 2 + p.slot * .6; p.sp = 100; p.wpn = 0; }
+  for (const p of players.values()) { revive(p, 1, emit); p.x = s.cam - 2 + p.slot * .6; p.sp = Math.max(p.sp, cost(p)); p.wpn = 0; }
 }
 const sync = e => { e.t8 = clamp(e.at * 50, 0, 255); e.hf = e.face > 0; e.hx = e.x; e.hz = e.z; e.ice = e.stop > 0; e.safe = e.inv > 0; e.runs = e.runT > T.runAfter; };      // the copies guests receive
 
@@ -248,10 +249,12 @@ export function plan(p, b, dir, s) {
 const near = (p, o, dx, dz) => Math.abs(p.x - o.x) < dx && Math.abs(p.z - o.z) < dz;
 const up = o => o.hp > 0 && o.act !== A.DOWN && o.act !== A.FLY;
 export const cost = p => T.spCost * (has(p, 'cheap') ? .5 : 1);
+export const stored = p => Math.min(T.spStore, Math.floor(p.sp / cost(p) + 1e-6));
+const charge = (p, n) => { p.sp = Math.min(cost(p) * T.spStore, p.sp + n); };
 const canSpecial = p => p.sp >= cost(p) || p.hp > p.max * T.hpCost + 1;
 
 export function press(p, b, dir, s, emit) {      // host: a button was pressed
-  if (!'ahjsr'.includes(b) || b.length !== 1 || s.phase === OVER) return;
+  if (!'ahjsr'.includes(b) || b.length !== 1 || s.phase === OVER) return; if (s.coach) emit = s.coach.hear(emit);
   p.dir = { x: clamp(+dir?.x || 0, -1, 1), z: clamp(+dir?.z || 0, -1, 1) };
   if (p.act === A.HELD && p.grabber) { p.grabber.grip -= .13; return; }
   if (b === 'j' && p.buf?.b === 'j') b = 'r';
@@ -315,7 +318,7 @@ function hurtMob(o, p, h, s, emit, as) {
   const kind = MOBS[o.kind], airborne = o.act === A.FLY; if (airborne && o.jug >= 4) return;
   let d = h.d * attack(p) * (p.power || 1) * (airborne ? .7 : 1) * (o.act === A.HELD ? 1.4 : 1) * rnd(.94, 1.06); if (airborne) o.jug++;
   o.hp -= d; o.lastBy = p; p.dealt += d; if (h.low && kind.topple) o.poise = 0; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .04); } o.stop = h.s;      // nobody can hit you while your own blow freezes you
-  p.sp = Math.min(100, p.sp + (as === 'special' ? 0 : T.spHit)); if (p.back > 0) { const b = Math.min(p.back, d * T.winBack); p.back -= b; p.hp = Math.min(p.max, p.hp + b); }
+  if (as !== 'special') charge(p, T.spHit); if (p.back > 0) { const b = Math.min(p.back, d * T.winBack); p.back -= b; p.hp = Math.min(p.max, p.hp + b); }
   p.chain++; p.chainT = 2.2; p.best = Math.max(p.best, p.chain);
   const way = h.flip ? -p.face : h.way || p.face, dead = o.hp <= 0; let type = h.kind; if (!kind.poise || dead) o.face = -way;
   if (dead) { type = 'l'; o.stop = Math.max(o.stop, .2); if (!h.quiet) p.stop = Math.max(p.stop, .17); }
@@ -334,9 +337,10 @@ function hurtMob(o, p, h, s, emit, as) {
 const launch = (o, vx, vy) => { if (o.act !== A.FLY) o.jug = 0; begin(o, A.FLY); o.inv = 0; o.y = Math.max(o.y, .05); o.vx = vx; o.vy = vy; o.vz = 0; o.bounced = false; o.tok = false; };
 function finish(o, p, as, s, emit) {
   if (o.done) return; o.done = true; p.kos++;
+  if (s.coach) return;      // no XP in the tutorial
   const xp = MOBS[o.kind].xp * (T.finish[as] || 1); gain(p, xp, s, emit); for (const q of s.crew) if (q !== p) gain(q, MOBS[o.kind].xp * T.share, s, emit);
   emit('xp', { x: o.x, z: o.z, n: Math.round(xp), id: p.id, as });
-  if (has(p, 'hype')) p.sp = Math.min(100, p.sp + 14);
+  if (has(p, 'hype')) charge(p, 8);
   if (has(p, 'wind')) p.hp = Math.min(p.max, p.hp + 5);
   if (o.wpn) { s.items.push({ id: s.next++ & 65535, kind: o.wpn, x: o.x, z: o.z, uses: 6 }); o.wpn = 0; }
   if (MOBS[o.kind].boss) { s.spawn = []; s.rigs = []; }      // nobody else shows up once he is beaten
@@ -344,14 +348,14 @@ function finish(o, p, as, s, emit) {
 }
 function gain(p, n, s, emit) {
   p.xp += n; while (p.lvl < MAX_LEVEL && p.xp >= T.xp[p.lvl]) {
-    p.lvl++; const old = p.max; p.max = maxHp(p); if (p.act !== A.KO) { p.hp = Math.min(p.max, p.hp + p.max - old + p.max * .2); p.back = 0; } p.sp = Math.min(100, p.sp + 40);
+    p.lvl++; const old = p.max; p.max = maxHp(p); if (p.act !== A.KO) { p.hp = Math.min(p.max, p.hp + p.max - old + p.max * .2); p.back = 0; } charge(p, T.spLevel);
     if (p.act !== A.KO) p.cheer = true; emit('level', { id: p.id, n: p.lvl });
   }
 }
 function hurtPlayer(p, o, h, s, emit) {
   if (p.inv > 0 || s.phase !== PLAY) return;
   if (h.grab) { if (!free(p) && p.act !== A.HURT && !M[p.act].next) return; o.hold = p; o.grip = 1; begin(o, A.E_HOLD); if (p.held) drop(p, s); begin(p, A.HELD); p.grabber = o; p.y = 0; emit('grab', { x: p.x, z: p.z }); return; }
-  const d = h.d * (MOBS[o.kind]?.dmg ?? o.dmg) * T.hurt * (1 + T.crowdHit * (s.crew.length - 1)) * rnd(.92, 1.08); p.hp -= d; p.back = 0; p.stop = h.s; if (o.stop !== undefined) o.stop = h.s; p.chain = 0; p.buf = null;
+  const d = h.d * (MOBS[o.kind]?.dmg ?? o.dmg) * T.hurt * STAGES[s.stage].hurt * (1 + T.crowdHit * (s.crew.length - 1)) * rnd(.92, 1.08); p.hp = s.coach ? Math.max(p.hp - d, p.max * .2) : p.hp - d; p.back = 0; p.stop = h.s; if (o.stop !== undefined) o.stop = h.s; p.chain = 0; p.buf = null;
   const way = h.way || o.face; if (p.y < .1) p.face = -way; p.sore = p.soreT > 0 ? p.sore + 1 : 1; p.soreT = 1.3;
   const fall = h.kind === 'l' || p.y > .1 || p.sore >= 4 || p.hp <= 0;
   emit('ouch', { x: p.x, y: p.y + 1, z: p.z, d: Math.round(d), h: fall ? 1 : 0, w: way, id: p.id });
@@ -393,8 +397,9 @@ export function leave(p, s) { s.crew = (s.crew || []).filter(q => q !== p); if (
 
 // ================= One tick of the game =================
 export function step(s, players, dt, emit) {
+  if (s.coach) emit = s.coach.hear(emit);
   s.crew = [...players.values()]; s.others = s.crew;
-  if (s.phase === PLAY) { s.time += dt; stage(s, dt, emit); }
+  if (s.phase === PLAY) { s.time += dt; if (s.coach) s.coach.step(dt); else stage(s, dt, emit); }
   if (s.phase !== OVER) for (const p of s.crew) stepPlayer(p, s, dt, emit);
   for (const m of [...s.mobs]) stepMob(m, s, dt, emit);
   for (const b of [...s.shots]) stepShot(b, s, dt, emit);
@@ -415,7 +420,7 @@ function body(e, s, dt, emit) {   // flying, sliding and landing, the same for e
 function stepPlayer(p, s, dt, emit) {
   if (p.stop > 0) { p.stop -= dt; return; } p.inv = Math.max(0, p.inv - dt);
   p.slip = Math.max(0, (p.slip || 0) - dt); p.stepT = Math.max(0, p.stepT - dt); p.soreT = Math.max(0, p.soreT - dt); p.noGrab = Math.max(0, (p.noGrab || 0) - dt); p.chainT -= dt; if (p.chainT <= 0) p.chain = 0;
-  p.sp = Math.min(100, p.sp + T.spIdle * dt); if (p.buf && (p.buf.t -= dt) <= 0) p.buf = null;
+  charge(p, T.spIdle * dt); if (p.buf && (p.buf.t -= dt) <= 0) p.buf = null;
   const m = M[p.act], quick = m.hits && p.act < A.RISE ? haste(p) : 1; p.at += dt * quick;
   if (p.act === A.KO) { p.out -= dt; if (p.out <= 0 && s.tickets > 0 && s.phase === PLAY) { s.tickets--; revive(p, 1, emit); } return; }
   if (body(p, s, dt, emit)) { if (p.hp <= 0) { begin(p, A.KO); p.out = 2.5; emit('ko', { id: p.id, left: s.tickets }); return; } begin(p, A.DOWN); p.at = .3; }
@@ -482,7 +487,7 @@ function stepShot(b, s, dt, emit) {
 
 // ================= Enemies =================
 export function spawn(s, kind, from, wpn, n = 1) {
-  const k = MOBS[kind], hp = k.hp * (1 + T.growth * (k.boss ? 7 : s.area + s.stage * 6)) * (k.poise ? 1 + .55 * (n - 1) : 1 + .2 * (n - 1)), v = T.view;
+  const k = MOBS[kind], hp = k.hp * (1 + T.growth * (k.boss ? 7 : s.area + STAGES[s.stage].tough)) * (k.poise ? 1 + .55 * (n - 1) : 1 + .2 * (n - 1)), v = T.view;
   const m = { id: s.next++ & 65535, kind, hp, max: hp, x: from === 'L' ? s.cam - v - 1.2 : from === 'R' ? s.cam + v + 1.2 : s.cam + rnd(-3, 4), z: from === 'D' ? -.5 : rnd(.8, T.depth - .6), y: from === 'T' ? 6 : 0, vx: 0, vy: 0, vz: 0, face: from === 'L' ? 1 : -1, act: 0, at: 0, stop: 0, inv: 0, wpn: wpn || 0, cd: rnd(.5, 1.3), side: from === 'L' ? -1 : 1, think: 0, tok: false, tokT: 0, poise: k.poise || 0, daze: 0, jug: 0, enter: true, t8: 0 };
   const [a, b] = lane(s); m.z = from === 'D' ? -.5 : clamp(m.z, a, b); if (from === 'T') begin(m, A.E_LEAP); if (from === 'C') { m.x = s.cam + rnd(2.2, 5.4) * (Math.random() < .5 ? 1 : -1); m.z = a - .35; m.y = -1.9; begin(m, A.E_LEAP); m.vy = 10.4; m.vz = 1.6; }
   if (k.boss) { m.x = s.cam + 4.9; begin(m, A.B_INTRO); m.calls = 0; m.last = ''; } s.mobs.push(m); return m;
@@ -538,10 +543,14 @@ function walk(m, tx, tz, v, dt) {
 function think(m, k, s, dt, emit) {
   m.tgtT -= dt; const t = target(m, s); if (!t) { walk(m, m.x + m.side * .5, m.z, k.spd * .3, dt); return; }
   if (m.enter) { m.face = Math.sign(s.cam - m.x) || 1; walk(m, m.z < .15 ? m.x : clamp(m.x, s.cam - T.view + .8, s.cam + T.view - .8), Math.max(m.z, .6), k.spd * 1.2, dt); return; }
+  if (m.calm) {       // tutorial partners: 1 just stands close, 2 also swings his bat now and then
+    m.enter = false; m.face = Math.sign(t.x - m.x) || 1; if (m.calm > 1 && m.cd <= 0 && Math.abs(t.x - m.x) < 1.45 && Math.abs(t.z - m.z) < .32 && free(t)) return begin(m, A.E_BAT);
+    let x = t.x + m.side * (m.calm > 1 ? 1.2 : m.keep); if (Math.abs(x - s.cam) > T.view - .5) { m.side *= -1; x = t.x + m.side * m.keep; } if (m.calm > 1 || Math.abs(x - m.x) > (m.keep < 1 ? .15 : .5) || Math.abs(t.z - m.z) > .3) walk(m, x, t.z, k.spd * .85, dt); return;
+  }
   m.face = Math.sign(t.x - m.x) || 1; const dx = Math.abs(t.x - m.x), dz = Math.abs(t.z - m.z), far = m.kind === PITCH || m.kind === PINS;
   for (const o of s.mobs) if (o !== m && o.hp > 0 && o.y < .5) { const ex = m.x - o.x, ez = m.z - o.z, d = Math.hypot(ex, ez); if (d < .75 && d > .001) { m.x += ex / d * dt * 1.4; m.z += ez / d * dt * 1.4; } }
   if (!m.tok && m.cd <= 0 && t.act !== A.FLY && t.act !== A.DOWN && t.act !== A.HELD) {
-    const n = s.mobs.filter(o => o.tok && o.tgt === t.id).length; if (n < T.tokens[Math.min(s.area + s.stage * 4, T.tokens.length - 1)]) { m.tok = true; m.tokT = 3.2; m.side = m.x > t.x ? 1 : -1; if (s.mobs.some(o => o !== m && o.tok && o.tgt === t.id && o.side === m.side)) m.side *= -1; }
+    const n = s.mobs.filter(o => o.tok && o.tgt === t.id).length; if (n < T.tokens[Math.min(s.area + s.stage, T.tokens.length - 1)]) { m.tok = true; m.tokT = 3.2; m.side = m.x > t.x ? 1 : -1; if (s.mobs.some(o => o !== m && o.tok && o.tgt === t.id && o.side === m.side)) m.side *= -1; }
   }
   if (m.tok) {
     if ((m.tokT -= dt) < 0) { m.tok = false; m.cd = rnd(.6, 1.2); return; }
@@ -605,9 +614,9 @@ function stepRig(g, s, dt, emit) {
 }
 
 // ================= The street: moving the screen, waves and the finish =================
-const crowd = (list, s) => { const n = s.crew.length, out = [...list], extra = list.filter(w => !MOBS[w[0]].big), from = areaOf(s)?.roof ? 'CT' : 'RLDT'; for (let i = 0; i < Math.round(list.length * T.crowd * (n - 1)) && extra.length; i++) out.push([extra[i % extra.length][0], from[i % from.length], 0]); return out; };
+const crowd = (list, s) => { const n = s.crew.length, out = [...list], extra = list.filter(w => !MOBS[w[0]].big), from = areaOf(s)?.roof ? 'CT' : 'RLDT'; for (let i = 0; i < Math.round(list.length * T.crowd * STAGES[s.stage].crowd * (n - 1)) && extra.length; i++) out.push([extra[i % extra.length][0], from[i % from.length], 0]); return out; };
 function camera(s, dt) {
-  if (s.phase === WAIT) { s.cam = 0; return; }
+  if (s.phase === WAIT || s.coach) { s.cam = 0; return; }
   const live = s.crew.filter(p => p.act !== A.KO), a = areaOf(s); if (!live.length || !a || s.cutT > 0) return;
   const want = Math.min(a.x, Math.max(live.reduce((n, p) => n + p.x, 0) / live.length + 1, Math.max(...live.map(p => p.x)) - 2.5));
   if (want > s.cam) s.cam += Math.min((want - s.cam) * Math.min(1, dt * 5), 9 * dt); if (a.x - s.cam < .03) s.cam = a.x;

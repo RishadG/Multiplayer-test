@@ -41,7 +41,11 @@ canvas{display:block}
 .btn svg{width:27px;height:27px}.btn.down{transform:translateY(4px) scale(.95);box-shadow:0 1px 0 rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.5)}.btn kbd{display:none;font:600 12px 'LB Text',sans-serif;opacity:.8}
 #bA{right:calc(12px + var(--sr));bottom:max(16px,var(--sb));width:84px;height:84px;background:#d8322a;font-size:18px}#bA svg{width:34px;height:34px}
 #bJ{right:calc(106px + var(--sr));bottom:max(8px,var(--sb));width:66px;height:66px;background:#2f8fc4}#bH{right:calc(88px + var(--sr));bottom:calc(76px + max(8px,var(--sb)));width:66px;height:66px;background:#e07a12}#bS{right:calc(12px + var(--sr));bottom:calc(100px + max(8px,var(--sb)));width:64px;height:64px;background:#7a3fd0}
-#bS::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#8dff9a calc(var(--p,0)*1turn),rgba(14,16,36,.7) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}#bS.low{background:#51486e}#bS.low::before{background:conic-gradient(#ffb000 calc(var(--p,0)*1turn),rgba(14,16,36,.7) 0)}
+#bS::before{content:"";position:absolute;inset:-6px;border-radius:50%;background:repeating-conic-gradient(from -5deg,#0e1024 0 10deg,transparent 0 120deg),conic-gradient(#8dff9a calc(var(--n,0)*1turn),#ffb000 0 calc(var(--p,0)*1turn),rgba(14,16,36,.7) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}#bS.low{background:#51486e}#bS b{position:absolute;top:-9px;left:-9px;min-width:25px;height:25px;border-radius:13px;background:#8dff9a;color:#0e1024;font:800 18px/25px 'LB Text',sans-serif;text-align:center}#bS b[hidden]{display:none}#bS b.pop{animation:pop .22s}
+.btn.hint::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:4px solid #ffd23f;animation:hint .7s infinite alternate}@keyframes hint{to{transform:scale(1.09);opacity:.45}}
+#les{position:fixed;z-index:7;left:calc(50% - 84px);bottom:max(10px,var(--sb));transform:translateX(-50%);width:min(450px,calc(100vw - 350px));display:flex;gap:10px;align-items:center;padding:8px 10px 9px 14px;border-radius:12px;background:var(--cream);color:#1b1d38;box-shadow:0 3px 0 rgba(14,16,36,.5);pointer-events:none}#les[hidden]{display:none}#les>div{flex:1;min-width:0}#les h3{margin:0;font:400 18px/1.15 'LB Title',Impact,sans-serif}#les h3 small{margin-left:8px;font:600 15px 'LB Text',sans-serif;color:#5d6190}#les p{margin:2px 0 5px;font-size:17px;line-height:1.2}#les p b{font-weight:800}#les b.a{color:#b3241d}#les b.h{color:#a8500a}#les b.j{color:#1c6c99}#les b.s{color:#6a2fbd}
+#les ul{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;font-weight:800;font-size:16px;line-height:1.25;color:#5d6190}#les li{display:flex;align-items:center;gap:4px}#les li.now{color:#1b1d38}#les li.ok{color:#16713a}#les li i{width:18px;height:18px;flex:none;border:2px solid currentColor;border-radius:5px;font:800 15px/14px system-ui;text-align:center}#les s{text-decoration:none;display:inline-block;width:18px;height:18px;border-radius:50%;background:#d8322a;color:#fff;font:800 13px/18px 'LB Text',sans-serif;text-align:center}#les s.h{background:#c4650b}#les button{flex:none;width:54px;height:44px;padding:0;border:0;border-radius:10px;background:#dcd3ee;color:#1b1d38;font:800 16px 'LB Text',sans-serif;pointer-events:auto;touch-action:manipulation}
+.two{display:flex;gap:10px;margin-top:10px}.pk .two button{flex:1;width:auto;margin:0;min-width:0;padding:0 6px}.pk #tut{background:#ffb000;color:#1b1d38}
 @media (hover:hover) and (pointer:fine){.btn kbd{display:block}}
 #go{position:fixed;z-index:7;right:calc(22px + var(--sr));top:33%;font-family:'LB Title',Impact,sans-serif;font-size:42px;line-height:1;color:#ffd23f;text-shadow:0 4px 0 var(--ink),0 0 4px var(--ink);pointer-events:none;animation:go .5s infinite alternate}@keyframes go{to{transform:translateX(12px)}}
 #tip{position:fixed;z-index:7;left:50%;bottom:max(12px,var(--sb));transform:translateX(-50%);max-width:min(400px,44vw);padding:8px 14px;border-radius:10px;background:var(--cream);color:#1b1d38;font-size:17px;line-height:1.2;text-align:center;pointer-events:none}#tip b{font-weight:800;color:#b3241d}
@@ -58,12 +62,12 @@ canvas{display:block}
 @media (max-height:480px){[data-lobby] .pk-card{padding:12px 18px!important;column-gap:20px!important;grid-template-columns:1.6fr 1fr!important;width:min(820px,100%)!important}[data-lobby] h1{font-size:23px}[data-lobby] [data-tag]{display:none}#sel{margin-top:8px}#sel canvas{width:158px;height:200px}.pk-over[data-lobby]{padding:8px max(8px,var(--sr)) 8px max(8px,var(--sl))}}
 @media (max-width:760px){#hud{left:calc(max(10px,var(--sl)) + 176px);gap:4px}.pc:not(.me){flex-basis:44px;padding:4px;display:block}.pc:not(.me) .n,.pc:not(.me) .xp{display:none}.pc:not(.me) img{display:block;margin:0 auto 3px}#sel canvas{width:120px;height:152px}#sel h2{font-size:21px}#sel h2 small{display:block;margin:0}#sel p{display:none}}
 @media (max-height:350px){#sel canvas{height:160px;width:126px}#bA{width:76px;height:76px}}
-@media (prefers-reduced-motion:reduce){#go,#combo.pop,#learn{animation:none}}
+@media (prefers-reduced-motion:reduce){#go,#combo.pop,#learn{animation:none}.btn.hint::after{animation:none}}
 </style>
 </head>
 <body>
 <div id="flash"></div><div id="cut" hidden></div>
-<div id="hud" hidden></div><div id="foe" hidden><span></span><div class="b"><i class="l"></i><i class="v"></i></div></div><div id="combo" hidden></div><div id="mv" hidden></div><div id="go" hidden>GO &#10148;</div><div id="tip" role="status" hidden></div><div id="learn" role="status" hidden></div><div id="area" hidden></div>
+<div id="hud" hidden></div><div id="foe" hidden><span></span><div class="b"><i class="l"></i><i class="v"></i></div></div><div id="combo" hidden></div><div id="mv" hidden></div><div id="go" hidden>GO &#10148;</div><div id="tip" role="status" hidden></div><div id="les" role="status" hidden></div><div id="learn" role="status" hidden></div><div id="area" hidden></div>
 <button id="mute" hidden aria-label="Sound on or off"></button>
 <button id="bS" class="btn" hidden></button><button id="bH" class="btn" hidden></button><button id="bJ" class="btn" hidden></button><button id="bA" class="btn" hidden></button>
 <div id="book" role="dialog" aria-label="Your moves" hidden></div><div id="res" hidden></div>
@@ -79,15 +83,18 @@ import { buildFunfair } from './funfair.js';
 import { makeFx } from './fx.js';
 import { makePicker, lights, FACES } from './picker.js';
 import { play, music, mute, isMuted, wake } from './sound.js';
+import { LESSONS, startTutorial } from './tutorial.js';
 
 const $ = id => document.getElementById(id), { A, M } = R, esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let picker, seen = null;
+let picker, seen = null, learning = false;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 5, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 6, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
-  lobby(el) { picker = makePicker(el); }, look: () => picker.value,
+  lobby(el) { picker = makePicker(el);
+    const solo = document.querySelector('[data-solo]'), row = document.createElement('div'), b = document.createElement('button'); row.className = 'two'; solo.before(row); b.type = 'button'; b.id = 'tut'; b.textContent = 'Tutorial'; row.append(b, solo); b.onclick = () => { learning = true; solo.click(); };
+  }, look: () => picker.value,
   sync: {
     world: { phase: 'u8', stage: 'u8', area: 'u8', wave: 'u8', fight: 'bool', cam: 'f32', tickets: 'u8', time: 'f32', tries: 'u8' },
     player: { lvl: 'u8', xp: 'u16', hp: 'u16', max: 'u16', back: 'u8', sp: 'u8', act: 'u8', t8: 'u8', hf: 'bool', y: 'pos', hx: 'pos', hz: 'pos', wpn: 'u8', ice: 'bool', safe: 'bool', runs: 'bool', kos: 'u16', best: 'u16', dealt: 'u16', chain: 'u16', step: 'u8', stepT: 'f32', jumps: 'u8' },
@@ -101,12 +108,13 @@ const game = createGame({
   step(dt, api) { R.step(api.state, api.players, dt, emit); },
   actions: {
     press(p, d, api) { if (d && typeof d.b === 'string') R.press(p, d.b, d, api.state, emit); },
-    start(p, d, api) { if (p === api.me && (api.state.phase === R.WAIT || api.state.phase === R.CLEAR)) R.startRun(api.state, api.players, emit, d?.stage || 0, !!d?.keep); },
+    start(p, d, api) { if (p === api.me && (api.state.phase === R.WAIT || api.state.phase === R.CLEAR)) if (d?.tutorial && api.players.size === 1) startTutorial(api.state, api.players, emit); else R.startRun(api.state, api.players, emit, d?.stage || 0, !!d?.keep); },
+    skip(p, _, api) { if (p === api.me) api.state.coach?.skip(); },
     retry(p, _, api) { if (p === api.me && api.state.phase === R.OVER) R.retry(api.state, api.players, emit); },
   },
   move(p, input, dt, api) { R.move(p, input, dt, api.state, !api.isHost); },
   events: { fx: d => effect(d.k, d.d) },
-  start(api) { picker.stop(); initScene(); for (const id of ['hud', 'bA', 'bH', 'bJ', 'bS', 'mute']) $(id).hidden = false; if (api.solo) api.act('start', { stage: picker.stage }); },
+  start(api) { picker.stop(); initScene(); for (const id of ['hud', 'bA', 'bH', 'bJ', 'bS', 'mute']) $(id).hidden = false; if (api.solo) api.act('start', learning ? { tutorial: true } : { stage: picker.stage }); },
   playerLeft(p, api) { if (api.isHost) R.leave(p, api.state); const v = crew.get(p.id); if (v) { dropPerson(v); crew.delete(p.id); } hudKey = ''; },
   frame(dt, api) { draw(dt, api); hud(api); },
 });
@@ -118,7 +126,7 @@ const tidy = d => { const o = {}; for (const k in d) o[k] = typeof d[k] === 'num
 const I = p => `<svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = { a: I('<path d="M6 13c0-4 3-6 7-6h7c4 0 6 3 6 7v3c0 5-3 8-8 8h-5c-4 0-7-3-7-7z" fill="#fff" stroke="none"/><path d="M12 8v6M17 8v6M22 9v5" stroke="#d8322a" stroke-width="2.200"/>'), h: I('<path d="M16 3v5M5 8l4 4M27 8l-4 4M3 19h5M24 19h5"/><circle cx="16" cy="19" r="6" fill="#fff" stroke="none"/>'), j: I('<path d="M7 18l9-10 9 10M7 27l9-10 9 10"/>'), s: I('<path d="M18 3 7 18h8l-2 11 12-16h-8z" fill="#fff" stroke="none"/>') };
 const BTN = { a: ['bA', 'J'], h: ['bH', 'K'], j: ['bJ', 'Space'], s: ['bS', 'L'] }, names = {};
-for (const b in BTN) { const [id, key] = BTN[b], el = $(id); el.innerHTML = `${ICON[b]}<span></span><kbd>${key}</kbd>`; const up = () => el.classList.remove('down');
+for (const b in BTN) { const [id, key] = BTN[b], el = $(id); el.innerHTML = `${ICON[b]}<span></span><kbd>${key}</kbd>${b === 's' ? '<b hidden></b>' : ''}`; const up = () => el.classList.remove('down');
   el.addEventListener('pointerdown', e => { e.preventDefault(); wake(); el.classList.add('down'); press(b); }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(e, up); el.addEventListener('contextmenu', e => e.preventDefault()); }
 let ghost = null;       // the move a guest shows at once, before the host has answered
 function press(b) {
@@ -241,6 +249,7 @@ function effect(k, d) {
     case 'lane': fx.strip(d); if (d.k) play(d.k === 3 ? 'toot' : 'horn'); break; case 'rig': play(d.k === 3 ? 'train' : 'whoosh'); break;
     case 'bang': fx.bang(d); play('bang'); break; case 'poof': for (let i = 0; i < 8; i++) fx.put('puff', d.x + (Math.random() - .5) * .8, .3 + Math.random() * 1.5, d.z + .2, { life: .4 + Math.random() * .2, s0: .5, s1: 1.3, vy: .8, color: i % 2 ? 0xd9b3ff : 0xffffff }); play('poof'); break;
     case 'timber': fx.say('TIMBER!', d.x, 2.9, d.z, { color: '#8dff9a', w: 2.3, life: 1 }); play('whoosh'); break; case 'off': fx.say('OFF THE BUS!', Math.max(camX - 4.6, Math.min(camX + 4.6, d.x)), 1.9, d.z, { color: '#ffd23f', w: 2.5, life: 1.2, px: 30 }); play('fall'); break;
+    case 'tick': play('pick'); break; case 'praise': { const v = vOf(d.id); if (v) { fx.say(['NICE!', 'GOOD!', 'YES!'][Math.floor(Math.random() * 3)], v.x, v.y + 2.3, v.z, { color: '#8dff9a', w: 2.2, life: 1.2 }); fx.flat(v.x, v.z, { color: 0x8dff9a, r1: 1.8, life: .45 }); } play('go'); } break;
     case 'cut': cutAt = performance.now(); goT = 0; play('crash'); fx.shake = 1.4; break;
     case 'say': $('area').innerHTML = `\u201C${LINES[d.n] || ''}\u201D`; $('area').hidden = false; areaT = 2.2; play('whistle'); break;
     case 'area': title(0, d.s); break; case 'go': play('go'); goT = 6; if (AREAS[d.s || 0][d.n]) title(d.n, d.s); break; case 'fight': goT = 0; break;
@@ -250,7 +259,7 @@ function effect(k, d) {
 const title = (n, s = 0) => { const [a, b] = AREAS[s][n]; $('area').innerHTML = `${a}<small>${b}</small>`; $('area').hidden = false; areaT = 2.6; };
 
 // ================= Bars, tips and panels =================
-let mvT = 0, hudKey = '', flashT = 0, learnT = 0, goT = 0, lastCombo = 0, tipNow = null, tipT = 0; const cards = new Map(), told = new Set(), set = (el, t) => { if (el.textContent !== t) el.textContent = t; }, sx = (el, n) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, n)).toFixed(3)})`; }, show = (id, on) => { if ($(id).hidden === !!on) $(id).hidden = !on; };
+let spWas = -1, mvT = 0, hudKey = '', flashT = 0, learnT = 0, goT = 0, lastCombo = 0, tipNow = null, tipT = 0; const cards = new Map(), told = new Set(), set = (el, t) => { if (el.textContent !== t) el.textContent = t; }, sx = (el, n) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, n)).toFixed(3)})`; }, show = (id, on) => { if ($(id).hidden === !!on) $(id).hidden = !on; };
 const near = (p, o, dx, dz) => Math.abs(p.x - o.x) < dx && Math.abs(p.z - o.z) < dz;
 const twiceKey = () => touchy ? 'Tap Jump twice' : 'Tap Space twice, or Shift,', TIPS = [       // each is shown while it applies, until it has been read or done
   ['lowsign', (s, p) => (s.rigs || []).some(g => g.kind === 1), () => `Low bridge! ${twiceKey()} to <b>roll</b> under it.`],
@@ -267,28 +276,37 @@ const twiceKey = () => touchy ? 'Tap Jump twice' : 'Tap Space twice, or Shift,',
   ['heavy', (s, p) => s.fight && !s.stage && s.area === 0 && p.stepT > 0, () => 'Punch once, twice or three times, then <b>Heavy</b>. Each ends in a different move.'],
   ['weapon', (s, p) => s.items.some(i => i.kind > 2 && near(p, i, 1.6, 1.2)), () => 'Stand on a weapon and <b>Punch</b> to pick it up. Heavy throws it.'],
   ['crate', (s, p) => s.phase === R.PLAY && !s.fight && s.props.some(o => near(p, o, 2.5, 3)), () => 'Smash things. Some hide <b>food</b> or weapons.'],
-  ['special', (s, p) => s.fight && p.sp >= R.cost(p) && s.mobs.filter(m => m.act !== A.DOWN && near(p, m, 1.9, 1.3)).length >= 2, () => 'Surrounded? <b>Special</b> can\'t be interrupted.'],
+  ['special', (s, p) => s.fight && p.sp >= R.cost(p) && s.mobs.filter(m => m.act !== A.DOWN && near(p, m, 1.9, 1.3)).length >= 2, () => 'Surrounded? <b>Special</b> can\'t be interrupted. You can save up three.'],
   ['flash', (s, p) => s.area >= 1 && s.fight && s.mobs.some(m => near(p, m, 5, 2)), () => `Enemies <b>flash red</b> before they strike. ${twiceKey()} to <b>roll</b> clear.`],
   ['bottle', (s, p) => s.shots.some(b => b.kind === 1), () => 'Punch bottles <b>out of the air</b>, or jump over them.'],
   ['tough', (s, p) => s.mobs.some(m => m.kind === 5 && near(p, m, 4, 3)), () => 'Bouncers ignore light hits. Use <b>Heavy</b>, weapons and thrown enemies.'],
 ], touchy = matchMedia('(pointer:coarse)').matches;
+const nameOf = { a: 'Punch', h: 'Heavy', j: 'Jump', s: 'Special' }, words = f => ({ f, ...Object.fromEntries(Object.entries(nameOf).map(([b, n]) => [b, `<b class="${b}">${n}</b>${touchy ? '' : ` (${BTN[b][1]})`}`])), roll: touchy ? 'Tap <b class="j">Jump</b> twice' : 'Press Space twice, or Shift,', walk: touchy ? 'Drag on the left side to walk' : 'Walk with WASD or the arrows' });
+let lesKey = '', spotM = null;
+function lesson(s) {       // the card at the top of the tutorial, the button to press next, and the ring on the ground
+  const c = s.coach, L = s.phase === R.PLAY && c?.lesson; show('les', L); const next = L && !(c.rest > 0) ? c.next() : null; for (const b in BTN) $(BTN[b][0]).classList.toggle('hint', next?.btn === b);
+  if (c || spotM) { if (!spotM) { spotM = new THREE.Group(); const h = new THREE.Mesh(haloG, new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, depthWrite: false })), a = new THREE.Mesh(arrowG, new THREE.MeshBasicMaterial({ color: 0xffd23f })); h.scale.set(.85, 1, .55); a.scale.setScalar(2); spotM.add(h, a); scene.add(spotM); } const q = L && c.spot; spotM.visible = !!q; if (q) { spotM.position.set(q.x, .03, q.z); spotM.children[1].position.y = .75 + Math.sin(performance.now() / 180) * .12; } }
+  if (!L) { lesKey = ''; return; } const key = c.n + '|' + (c.rest > 0) + JSON.stringify(c.count); if (key === lesKey) return; lesKey = key;
+  $('les').innerHTML = `<div><h3>${L.title}<small>${c.n + 1} of ${LESSONS.length}</small></h3><p>${L.say(words(c.f))}</p><ul>${c.goals.map(g => { const n = g.n || 1, k = Math.min(n, c.count[g.id] || 0), ok = k >= n; return `<li class="${ok ? 'ok' : g === next ? 'now' : ''}"><i>${ok ? '\u2713' : ''}</i>${g.combo !== undefined ? '<s>P</s>'.repeat(g.combo) + '<s class="h">H</s>' : ''}${g.text}${n > 1 ? ` ${k}/${n}` : ''}</li>`; }).join('')}</ul></div><button>Skip</button>`; $('les').querySelector('button').onclick = e => { e.currentTarget.blur(); game.act('skip'); };
+}
 function hud(api) {
   const s = api.state, me = api.me; if (!me || me.act === undefined) return; const dt = Math.min(.25, (performance.now() - (hud.t || 0)) / 1000); hud.t = performance.now();
   const list = [...api.players.values()].filter(p => p.act !== undefined).sort((a, b) => (b === me) - (a === me) || a.slot - b.slot), key = list.map(p => p.id + p.look + p.name).join('|');
   if (key !== hudKey) { hudKey = key; cards.clear(); $('hud').innerHTML = ''; for (const p of list) { const m = p === me, c = document.createElement(m ? 'button' : 'div'); c.className = 'pc' + (m ? ' me' : ''); c.style.setProperty('--k', p.color); c.innerHTML = `<img alt="" src="${FACES[p.look] || FACES[0]}"><div><div class="n"><span>${esc(p.name)}</span><em></em></div><div class="b hp"><i class="l"></i><i class="w"></i><i class="v"></i></div><div class="b xp"><i></i></div></div>`; if (m) { c.setAttribute('aria-label', 'Your moves'); c.onclick = e => { book(true); e.currentTarget.blur(); }; } $('hud').append(c); cards.set(p.id, { c, lv: c.querySelector('em'), hp: c.querySelector('.hp'), l: c.querySelector('.l'), w: c.querySelector('.w'), v: c.querySelector('.v'), x: c.querySelector('.xp i') }); } const t = document.createElement('div'); t.id = 'tix'; $('hud').append(t); }
   for (const p of list) { const c = cards.get(p.id), T = R.T.xp; set(c.lv, p === me ? `Level ${p.lvl}` : `${p.lvl}`); sx(c.v, p.hp / p.max); sx(c.l, p.hp / p.max); sx(c.w, (p.hp + (p.back || 0)) / p.max); c.hp.classList.toggle('low', p.hp < p.max * .3); sx(c.x, p.lvl >= R.MAX_LEVEL ? 1 : (p.xp - T[p.lvl - 1]) / (T[p.lvl] - T[p.lvl - 1])); c.c.classList.toggle('out', p.act === A.KO); }
-  set($('tix'), s.phase === R.PLAY ? `${s.tickets} ${s.tickets === 1 ? 'life' : 'lives'}` : ''); show('tix', s.phase === R.PLAY);
+  set($('tix'), s.phase === R.PLAY ? `${s.tickets} ${s.tickets === 1 ? 'life' : 'lives'}` : ''); show('tix', s.phase === R.PLAY && !s.coach);
+  lesson(s);
   // the enemy you hit last, or the boss
-  const boss = s.mobs.find(m => R.MOBS[m.kind].boss), v = boss ? gang.get(boss.id) : shown.foe; shown.foeT -= dt; const m = boss || v?.last, on = m && (boss || shown.foeT > 0); show('foe', on);
+  const boss = s.mobs.find(m => R.MOBS[m.kind].boss), v = boss ? gang.get(boss.id) : shown.foe; shown.foeT -= dt; const m = boss || v?.last, on = m && !s.coach && (boss || shown.foeT > 0); show('foe', on);
   if (on) { const f = $('foe'); f.classList.toggle('boss', !!boss); set(f.firstChild, R.MOBS[m.kind].name); sx(f.querySelector('.v'), m.pct); sx(f.querySelector('.l'), m.pct); }
   if (me.chain >= 3) { if (me.chain !== lastCombo) { const c = $('combo'); c.innerHTML = `${me.chain}<small>${me.chain > 40 ? 'UNSTOPPABLE' : me.chain > 25 ? 'BRUTAL' : me.chain > 12 ? 'GREAT' : 'HITS'}</small>`; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } lastCombo = me.chain; show('combo', me.chain >= 3 && s.phase !== R.CLEAR); if (mvT > 0 && (mvT -= dt) <= 0) show('mv', false);
   // what the buttons do right now
   const h = me.act === A.HOLD, arm = me.wpn > 0, air = me.act === A.JUMP, wp = !arm && s.items.some(i => i.kind > 2 && near(me, i, .95, .75)), n = { a: h ? 'Knee' : arm ? 'Swing' : wp ? 'Pick up' : me.act === A.HELD ? 'Struggle' : 'Punch', h: h || arm ? 'Throw' : air && R.has(me, 'slam') ? 'Slam' : air && R.has(me, 'dive') ? 'Dive' : 'Heavy', j: h && R.has(me, 'pile') ? 'Slam' : 'Jump', s: 'Special' };
-  for (const b in n) if (names[b] !== n[b]) { names[b] = n[b]; $(BTN[b][0]).querySelector('span').textContent = n[b]; } const c = R.cost(me); $('bS').style.setProperty('--p', Math.min(1, me.sp / c).toFixed(2)); $('bS').classList.toggle('low', me.sp < c);
+  for (const b in n) if (names[b] !== n[b]) { names[b] = n[b]; $(BTN[b][0]).querySelector('span').textContent = n[b]; } const c = R.cost(me); const full = R.stored(me); $('bS').style.setProperty('--p', Math.min(1, me.sp / c / R.T.spStore).toFixed(3)); $('bS').style.setProperty('--n', full / R.T.spStore); $('bS').classList.toggle('low', !full); if (full !== spWas) { const b = $('bS').querySelector('b'); b.textContent = full; b.hidden = !full; $('bS').setAttribute('aria-label', `Special, ${full} of ${R.T.spStore} saved`); if (full > spWas && spWas >= 0) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); play('ready'); } spWas = full; }
   flashT = Math.max(0, flashT - dt); $('flash').style.opacity = still ? 0 : (flashT * .9 + (me.hp < me.max * .25 && me.hp > 0 && s.phase === R.PLAY ? .07 + .05 * Math.sin(performance.now() / 160) : 0)).toFixed(2);
   if ((learnT -= dt) <= 0) show('learn', false); if ((areaT -= dt) <= 0) show('area', false); goT -= dt; show('go', goT > 0 && s.phase === R.PLAY && !s.fight);
   // tips
-  if (s.phase === R.PLAY && !(learnT > 0)) { const f = TIPS.find(t => !told.has(t[0]) && t[1](s, me)); if (tipNow) { tipT += dt; if (tipT > 5.5 || tipT > 2.2 && f && f !== tipNow || tipT > 2.2 && !tipNow[1](s, me)) { told.add(tipNow[0]); tipNow = null; show('tip', false); } } else if (f) { tipNow = f; tipT = 0; $('tip').innerHTML = f[2](); show('tip', true); } } else show('tip', false); if (tipNow && s.phase === R.PLAY && !(learnT > 0)) show('tip', true);
+  if (s.phase === R.PLAY && !s.coach && !(learnT > 0)) { const f = TIPS.find(t => !told.has(t[0]) && t[1](s, me)); if (tipNow) { tipT += dt; if (tipT > 5.5 || tipT > 2.2 && f && f !== tipNow || tipT > 2.2 && !tipNow[1](s, me)) { told.add(tipNow[0]); tipNow = null; show('tip', false); } } else if (f) { tipNow = f; tipT = 0; $('tip').innerHTML = f[2](); show('tip', true); } } else show('tip', false); if (tipNow && s.phase === R.PLAY && !s.coach && !(learnT > 0)) show('tip', true);
   // music, banners and results
   if (s.phase === R.PLAY) music(s.area === R.STAGES[s.stage].areas.length - 1 && s.fight ? (s.stage ? 'ring' : 'boss') : !s.stage ? 'street' : s.area ? 'fair' : 'ride'); else if (s.phase !== R.WAIT) music(null);
   { const c = (performance.now() - cutAt) / 1000, on = cutAt && c < 1.8; show('cut', on); if (on) $('cut').style.opacity = (c < .45 ? c / .45 : c < 1.25 ? 1 : 1 - (c - 1.25) / .5).toFixed(2); }
@@ -297,6 +315,7 @@ function hud(api) {
   const win = s.phase === R.CLEAR; if (win !== !$('res').hidden) { if (win && !(hud.wait > 0)) { hud.wait = 2.2; } if (!win) show('res', false); } if (win && $('res').hidden && (hud.wait -= dt) <= 0) results(api, list);
 }
 function results(api, list) {
+  if (api.state.coach) { $('res').innerHTML = `<h2>You're ready</h2><p>To play with friends, leave and host a game.</p><div class="row"><button>Start stage 1</button><button class="alt">Tutorial again</button></div>`; $('res').hidden = false; areaT = 0; const [a, b] = $('res').querySelectorAll('button'); a.onclick = () => api.act('start', { stage: 0 }); b.onclick = () => api.act('start', { tutorial: true }); return; }
   const s = api.state, m = Math.floor(s.time / 60), q = String(Math.floor(s.time % 60)).padStart(2, '0'); $('res').innerHTML = `<h2>${s.stage ? 'You stole the show' : 'You caught the bus'}<span class="rk">Rank ${R.rank(s)}</span></h2><table><tr><th>Time ${m}:${q}</th><th>Level</th><th>Knocked out</th><th>Damage</th><th>Best combo</th></tr>${list.map(p => `<tr><td style="color:${p.color}">${esc(p.name)}</td><td>${p.lvl}</td><td>${p.kos}</td><td>${Math.round(p.dealt)}</td><td>${p.best}</td></tr>`).join('')}</table>${api.isHost ? s.stage ? '<div class="row"><button data-s="0">Play again</button><button data-s="1" class="alt">Replay stage 2</button></div>' : '<p>But nobody is at the wheel.</p><div class="row"><button data-s="1" data-keep="1">On to stage 2</button><button data-s="0" class="alt">Replay stage 1</button></div>' : '<div>Waiting for the host.</div>'}`; $('res').hidden = false; learnT = areaT = 0; for (const b of $('res').querySelectorAll('button')) b.onclick = () => api.act('start', { stage: +b.dataset.s, keep: !!b.dataset.keep || s.stage && +b.dataset.s === 1 });
 }
 function book(on) {

@@ -93,6 +93,17 @@ async def main():
             await wide.context.close(); check("a player leaving doesn't stop the game", await soon(host, "() => game.players.size === 3", 25000))
             # phone buttons
             box = await host.evaluate("() => ['bA', 'bH', 'bJ', 'bS'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, r.width / 2] })"); check("buttons don't overlap", all(((a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2) ** .5 > a[2] + c[2] - 4 for i, a in enumerate(box) for c in box[i + 1:]), str([[round(v) for v in a] for a in box]))
+            # the special meter, and the tutorial on its own
+            await host.evaluate("() => { game.me.sp = rules.cost(game.me) * 2 + 5 }"); check("the special button shows two saved", await soon(host, "() => document.querySelector('#bS b').textContent === '2' && !document.querySelector('#bS b').hidden"))
+            for g in (host, nivi, third): await g.context.close()
+            g = await party.page(b, G, "Learner", size=(844, 390)); await g.wait_for_selector("#tut", timeout=30000); await g.click("#tut"); check("the tutorial starts at lesson one", await soon(g, "() => game.state.coach?.lesson.id === 'move' && document.querySelector('#les h3').textContent.startsWith('Walk')", 20000))
+            await g.keyboard.down("s"); await soon(g, "() => game.me.z > 2.2"); await g.keyboard.up("s"); await g.keyboard.down("d"); check("walking to the ring counts", await soon(g, "() => game.state.coach.met('walk')", 15000)); await g.keyboard.up("d"); await g.click("#les button"); await soon(g, "() => game.state.coach.lesson.id === 'punch'")
+            for _ in range(12):
+                await g.keyboard.press("j")
+                if await soon(g, "() => game.state.coach.met('daze')", 350): break
+            check("three real punches finish the punch lesson", await soon(g, "() => game.state.coach.lesson.id === 'grab'", 8000)); await g.screenshot(path=OUT + "/tutorial.png")
+            await g.evaluate("() => { for (let i = 0; i < 40; i++) rules.STAGES[0].hurt = 50 }"); await g.evaluate("() => { while (game.state.coach.lesson.id !== 'fight') game.state.coach.skip() }"); hit = await soon(g, "() => game.me.hp < game.me.max * .6", 25000); await asyncio.sleep(2.5); check("huge hits still can't knock you out there", hit and await g.evaluate("() => game.state.phase === 1 && game.me.hp >= game.me.max * .19 && game.me.act !== rules.A.KO"))
+            await g.click("#les button"); check("and it ends with a way into stage 1", await soon(g, "() => document.querySelector('#res h2')?.textContent === \"You're ready\" && !document.querySelector('#res').hidden", 9000)); await g.click("#res button"); check("which starts a normal run", await soon(g, "() => game.state.phase === 1 && !game.state.coach && game.state.props.length > 10 && document.querySelector('#les').hidden"))
             check("no page errors", not party.errors, str(party.errors[:3])); await b.close()
     finally:
         if srv: srv.terminate()

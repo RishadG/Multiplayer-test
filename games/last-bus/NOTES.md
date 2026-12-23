@@ -10,7 +10,7 @@ Levels carry over from stage 1. The lobby can also start at stage 2, where every
 ## Files
 
 - `rules.js`: everything that decides the game. `T` holds the tuning numbers, `FIGHTERS` the four characters and what they learn at levels 2 to 6, `MOBS` the enemies, `STAGES` the areas, waves and crates, `RIG` the moving hazards, `MOVES` the timing, reach and damage of every attack.
-- `cel.js`: the cel shader, line art and drawn faces. `models/`: the sculpted people, one file each. `people.js`: loads them. `fighters.js`: how they move, plus props. `street.js`: stage 1 and the shared building tools. `funfair.js`: stage 2. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
+- `cel.js`: the cel shader, line art and drawn faces. `models/`: the sculpted people, one file each. `people.js`: loads them. `fighters.js`: how they move, plus props. `street.js`: stage 1 and the shared building tools. `funfair.js`: stage 2. `tutorial.js`: the ten lessons. `fx.js`: hits, dust, words. `sound.js`: effects and music. `picker.js`: fighter select. `index.html`: controls, bars and drawing.
 
 ## Where the ideas come from
 
@@ -25,6 +25,16 @@ Levels carry over from stage 1. The lobby can also start at stage 2, where every
 | Special without meter costs health you can win back | Streets of Rage 4 | Pale part of the health bar |
 
 Changed on purpose: teammates share 70% of the XP so nobody falls behind, there are no purchases, and every fighter has a special from the start.
+
+## Special meter
+
+One special costs `T.spCost` and you can save `T.spStore` of them. `T.spHit`, `T.spIdle` and `T.spLevel` set how fast it fills. The ring on the button has a part for each: green is ready, amber is filling.
+
+## Tutorial
+
+- Started from the lobby, on one device. `LESSONS` in `tutorial.js` holds the words, the goals and how each lesson is set up. Add one by adding an entry.
+- While `state.coach` is set, damage stops at 20% health, nothing gives XP and the stage doesn't move on. Practice partners have `calm`: 1 stands close, 2 also swings a bat.
+- `node tools/test_last_bus_moves.mjs` has a scripted player finish every lesson with all four fighters.
 
 ## Stage 2
 

@@ -1,5 +1,6 @@
 // Checks every heavy combo and the dodge roll at real button timing, without a browser: node tools/test_last_bus_moves.mjs
 import * as R from '../games/last-bus/rules.js';
+import { LESSONS, startTutorial } from '../games/last-bus/tutorial.js';
 const { A, ACT } = R, dt = 1 / 30; let bad = 0;
 const check = (name, ok, info = '') => { console.log(ok ? 'PASS' : 'FAIL', name, info); if (!ok) bad++; };
 function ring(look, foes = [[1, 0]], lvl = 1) {
@@ -22,4 +23,33 @@ for (const [n, x, z] of [['right', 1, 0], ['left', -1, 0], ['down', 0, 1], ['up'
 { const a = ring(2), b = ring(2, [[1, 0]], 4); for (const g of [a, b]) { g.p.inv = 0; g.press('r', -1, 0); g.tick(.5); g.p.x = 0; g.p.z = 2.5; g.p.face = 1; g.press('h'); g.tick(.5); } const A1 = R.attack(a.p), B1 = R.attack(b.p), ra = (9999 - a.mobs[0].hp) / A1, rb = (9999 - b.mobs[0].hp) / B1; check('Counter Step makes attacks out of a roll hit harder', rb / ra > 1.35, (rb / ra).toFixed(2) + 'x'); }
 { const g = ring(0); for (let i = 0; i < 5; i++) { g.press('a'); g.tick(.1); } g.mobs[0].act = A.DAZED; g.mobs[0].at = -5; g.mobs[0].x = g.p.x + .6; g.mobs[0].z = g.p.z; g.p.act = 0; g.p.buf = null; g.p.stop = 0; g.p.step = 1; g.p.input.x = 1; g.tick(.07); const held = g.p.act === A.HOLD; g.press('h'); g.tick(.1); check('Heavy throws at once after a quick combo and grab', held && g.seen.has('THROW')); }
 { const g = ring(0); let n = 0, last = 0; for (let i = 0; i < 10; i++) { g.press('a'); g.tick(.1); } for (let i = 0; i < 40; i++) { g.tick(dt); if (g.p.act !== last && g.p.act) n++; last = g.p.act; } check('punching stops soon after you stop tapping', n <= 2, n + ' more'); }
+// The special meter: three can be saved, and they come back slowly
+{ const g = ring(0); g.p.sp = 0; for (let i = 0; i < 400; i++) { g.press('a'); g.tick(.1); } check('the meter stops at three specials', R.stored(g.p) === 3 && g.p.sp === 3 * R.cost(g.p)); let n = 0; for (let i = 0; i < 5; i++) { g.p.act = 0; g.p.stop = 0; const was = g.p.sp; g.press('s'); if (g.p.sp < was - 30) n++; } check('three in a row can be spent', n === 3, n + ''); }
+{ const g = ring(0, []); g.p.sp = 0; g.tick(30); check('waiting alone does not fill one in half a minute', R.stored(g.p) === 0, g.p.sp.toFixed(0) + ' of ' + R.cost(g.p)); }
+// The tutorial: a scripted player finishes every lesson with every fighter, and nothing can knock anyone out
+R.FIGHTERS.forEach((f, look) => {
+  const s = R.newState(), p = { id: 'a', slot: 0, look, input: { x: 0, z: 0 } }, P = new Map([['a', p]]), emit = k => { if (k === 'ko') kos++; }; let kos = 0, low = 1, t = 0, wait = 0; const times = []; s.others = []; startTutorial(s, P, emit); let on = -1;
+  const press = (b, x = 0, z = 0) => R.press(p, b, { x, z }, s, emit), go = (x, z) => { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz) || 1; p.input = { x: dx / l, z: dz / l }; };
+  while (s.phase === R.PLAY && t < 400) {
+    const c = s.coach, L = c.lesson, g = c.next(), m = s.mobs.filter(o => o.hp > 0 && o.act !== A.DOWN && o.act !== A.FLY).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (c.n !== on) { on = c.n; times.push(t); } p.input = { x: 0, z: 0 }; wait -= dt;
+    if (g && c.rest <= 0) {
+      const dx = m ? m.x - p.x : 0, way = Math.sign(dx) || 1, close = m && Math.abs(dx) < 1.3 && Math.abs(m.z - p.z) < .4, face = () => { if (p.face !== way && !p.act) p.input = { x: way * .3, z: 0 }; };
+      if (c.spot) { go(c.spot.x, c.spot.z); if (g.id === 'run' && Math.abs(p.z - c.spot.z) > .5) p.input.z *= .6; if (g.id === 'run') p.input.x = Math.sign(c.spot.x - p.x); }
+      else if (L.id === 'food') { const o = s.props[0], i = s.items[0]; if (i) go(i.x, i.z); else if (o) { if (Math.abs(o.x - p.x) < 1.1 && Math.abs(o.z - p.z) < .5) { if (wait <= 0) { press('a', Math.sign(o.x - p.x)); wait = .3; } } else go(o.x - Math.sign(o.x - p.x) * .7, o.z); } }
+      else if (g.id === 'pick') { const i = s.items[0]; if (i) { if (Math.abs(i.x - p.x) < .5 && Math.abs(i.z - p.z) < .4) { if (wait <= 0) { press('a'); wait = .3; } } else go(i.x, i.z); } }
+      else if (L.id === 'roll') { if (g.id === 'roll' ? wait <= 0 : m && m.act === A.E_BAT && m.at > .2 && m.at < .5 && wait <= 0) { press('r', 0, p.z > 2.5 ? -1 : 1); wait = 1; } }
+      else if (g.id === 'special') { if (wait <= 0) { press('s', way); wait = 1.6; } }
+      else if (p.act === A.HOLD) { if (wait <= 0) { press(g.id === 'throw' ? 'h' : 'a'); wait = .4; } }
+      else if (L.id === 'grab' && m?.act === A.DAZED) go(m.x, m.z);
+      else if (!close && m && L.id !== 'grab' || !close && m) go(m.x - way * .9, m.z);
+      else if (g.combo !== undefined) { face(); if (wait <= 0 && !p.act && p.stepT <= 0) { for (let i = 0; i < g.combo; i++) press('a', way * .5); press('h', way * .5); wait = 1.5; } }
+      else if (g.id === 'kick') { face(); if (wait <= 0) { if (p.act === A.JUMP) { press('a'); wait = .8; } else { press('j'); wait = .1; } } }
+      else if (g.id === 'toss') { if (wait <= 0) { press('h', way); wait = .5; } }
+      else if (m) { face(); if (wait <= 0) { press('a', way * .5); wait = .18; } }
+    }
+    R.move(p, p.input, dt, s); R.step(s, P, dt, emit); low = Math.min(low, p.hp / p.max); t += dt;
+  }
+  check(`tutorial: ${f.name} can finish all ${LESSONS.length} lessons`, s.phase === R.CLEAR && kos === 0 && p.lvl === 1, `${t.toFixed(0)} s, starts at ${times.map(n => n.toFixed(0)).join(' ')}` + (s.phase === R.CLEAR ? '' : ` stuck in ${s.coach.lesson.id}: ${s.coach.next()?.id}`));
+});
+{ const s = R.newState(), p = { id: 'a', slot: 0, look: 2, input: { x: 0, z: 0 } }, P = new Map([['a', p]]); let kos = 0, low = 9; s.others = []; const e = k => { if (k === 'ko') kos++; }; startTutorial(s, P, e); while (s.coach.lesson.id !== 'fight') s.coach.skip(); for (let i = 0; i < 120 / dt; i++) { R.move(p, p.input, dt, s); R.step(s, P, dt, e); low = Math.min(low, p.hp / p.max); } check('tutorial: standing still for two minutes in the last fight never knocks you out', kos === 0 && low >= .19 && low < .6 && s.phase === R.PLAY, 'lowest ' + Math.round(low * 100) + '%'); }
 console.log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
