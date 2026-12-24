@@ -98,6 +98,7 @@ To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.co
 - **Health bars:** `gauge` in `index.html`. Lost health stays white for 0.4 s after the last hit, then drains.
 - **Flash, burst and shake:** `hit` in `fighters.js` (white flash) and `hit` in `fx.js` (burst, shake, zoom). Teammates' blows shake your screen at 40%.
 - **Heavy blows** also darken the street behind the fighters while they are frozen (`burst` in `fx.js`), at most twice a second, and never for people who ask their device for reduced motion.
+- **Voice chat:** `kit/voice.js`. The three buttons under the full-screen button are your mic (also the V key), other players' voices, and the game's own sound (`SOUND` in `index.html`). A player's card gets a green ring while they talk.
 - **Walking up and down:** `T.depthRun`. It is above 1 because the camera flattens depth.
 
 ## Adding to it

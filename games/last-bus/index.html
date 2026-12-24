@@ -55,7 +55,8 @@ canvas{display:block}
 #res h2,#book h2{margin:0;font:400 30px/1.1 'LB Title',Impact,sans-serif;color:#ffb000}#res table{border-collapse:collapse;font-size:18px}#res th,#res td{padding:5px 14px;text-align:right}#res th{color:var(--pk-muted);font-weight:600}#res td:first-child,#res th:first-child{text-align:left}#res tr+tr{border-top:1px solid var(--pk-line)}#res .rk{display:inline-block;margin-left:12px;padding:2px 14px;border-radius:8px;background:#d8322a;color:#fff}
 #res button,#book button{height:48px;padding:0 24px;border:0;border-radius:12px;background:#d8322a;color:#fff;font:800 19px 'LB Text',sans-serif;touch-action:manipulation}
 #book ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(860px,100%)}@media(min-width:800px){#book ul{grid-template-columns:1fr 1fr 1fr}}#book li{padding:6px 10px;border-radius:9px;background:#2b3064;font-size:15px;line-height:1.18}#book li s{display:inline-grid;place-items:center;width:21px;height:21px;margin-right:3px;border-radius:50%;background:#d8322a;color:#fff;font-weight:800;font-size:13px;text-decoration:none}#book li s.h{background:#e07a12}#book li s.j{background:#2f8fc4}#book li b{font-weight:800;font-size:18px;color:#ffd23f}#book li em{float:right;font-style:normal;color:var(--pk-muted);margin-left:6px}@media(max-height:480px){#book{gap:6px}#book h2{font-size:22px}#book button{height:38px}}#book li.no{background:#1b1e40}#book li.no b{color:#8d94c8}
-#mute{position:fixed;z-index:10;top:calc(56px + var(--st));right:max(10px,var(--sr));width:40px;height:40px;padding:0;border:0;border-radius:12px;background:rgba(14,16,36,.8);color:#fff;display:grid;place-items:center}#mute svg{width:22px;height:22px}
+#snd{position:fixed;z-index:10;top:calc(56px + var(--st));right:max(10px,var(--sr));display:flex;gap:6px}#snd button{position:relative;width:42px;height:42px;padding:0;border:2px solid transparent;border-radius:12px;background:rgba(14,16,36,.82);color:#fff;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}#snd svg{width:24px;height:24px}#snd .off{color:#ff9d96}#snd .on{background:#1f9d4d;border-color:#8ff0ae}#snd .ask{opacity:.6}#snd .talk{box-shadow:0 0 0 4px rgba(143,240,174,.75)}
+.pc.talk{box-shadow:0 0 0 3px #5fe06c}.pc svg.v{position:absolute;right:-6px;bottom:-8px;width:22px;height:22px;padding:3px;border-radius:50%;background:#1f9d4d;color:#fff;display:none}.pc.talk svg.v{display:block}
 #cut{position:fixed;inset:0;z-index:7;background:#0b0c1c;pointer-events:none}#res .row{display:flex;gap:10px}#res p{margin:0;font-size:19px}#res button.alt{background:#3b4282}
 #flash{position:fixed;inset:0;z-index:6;background:#ff2b3c;opacity:0;pointer-events:none}
 .pk-banner{background:rgba(14,16,36,.92)!important}
@@ -68,7 +69,7 @@ canvas{display:block}
 <body>
 <div id="flash"></div><div id="cut" hidden></div>
 <div id="hud" hidden></div><div id="foe" hidden><span></span><div class="b"><i class="l"></i><i class="v"></i></div></div><div id="combo" hidden></div><div id="mv" hidden></div><div id="go" hidden>GO &#10148;</div><div id="tip" role="status" hidden></div><div id="les" role="status" hidden></div><div id="learn" role="status" hidden></div><div id="area" hidden></div>
-<button id="mute" hidden aria-label="Sound on or off"></button>
+<div id="snd" hidden><button id="mic"></button><button id="spk"></button><button id="mute"></button></div>
 <button id="bS" class="btn" hidden></button><button id="bH" class="btn" hidden></button><button id="bJ" class="btn" hidden></button><button id="bA" class="btn" hidden></button>
 <div id="book" role="dialog" aria-label="Your moves" hidden></div><div id="res" hidden></div>
 
@@ -76,6 +77,7 @@ canvas{display:block}
 <script type="module">
 import * as THREE from 'three';
 import { createGame } from '../../kit/kit.js';
+import { makeVoice } from '../../kit/voice.js';
 import * as R from './rules.js';
 import * as F from './fighters.js';
 import { buildStreet } from './street.js';
@@ -116,7 +118,7 @@ const game = createGame({
   },
   move(p, input, dt, api) { R.move(p, input, dt, api.state, !api.isHost); },
   events: { fx: d => effect(d.k, d.d) },
-  start(api) { picker.stop(); initScene(); for (const id of ['hud', 'bA', 'bH', 'bJ', 'bS', 'mute']) $(id).hidden = false; if (api.isHost) api.state.diff = picker.diff; if (api.solo) api.act('start', learning ? { tutorial: true } : { stage: picker.stage }); },
+  start(api) { picker.stop(); initScene(); for (const id of ['hud', 'bA', 'bH', 'bJ', 'bS', 'snd']) $(id).hidden = false; $('mic').hidden = $('spk').hidden = api.solo; if (api.isHost) api.state.diff = picker.diff; if (api.solo) api.act('start', learning ? { tutorial: true } : { stage: picker.stage }); },
   playerLeft(p, api) { if (api.isHost) R.leave(p, api.state); const v = crew.get(p.id); if (v) { dropPerson(v); crew.delete(p.id); } hudKey = ''; },
   frame(dt, api) { draw(dt, api); hud(api); },
 });
@@ -161,12 +163,20 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !game.role) return; const k = e.key.toLowerCase(); wake();
   if (KEYS[k]) { e.preventDefault(); if (!e.repeat) { light(KEYS[k], true); press(KEYS[k]); } }
   else if (k === 'shift') { if (!e.repeat) press('r'); }
-  else if (k === 'm' && !e.repeat) book($('book').hidden); else if (k === 'escape') book(false);
+  else if (k === 'v' && !e.repeat && !game.solo) voice.setMic(!voice.mic); else if (k === 'm' && !e.repeat) book($('book').hidden); else if (k === 'escape') book(false);
 });
 addEventListener('keyup', e => { const b = KEYS[e.key.toLowerCase()]; if (b && game.role) light(b, false); });
 addEventListener('pointerup', wake);
-const SPK = on => I(`<path d="M4 12v8h5l8 6V6l-8 6z" fill="#fff" stroke="none"/>${on ? '<path d="M21 11c2 3 2 7 0 10M25 7c4 5 4 13 0 18" stroke-width="2.600"/>' : '<path d="m22 12 7 8m0-8-7 8" stroke-width="2.800"/>'}`);
-$('mute').innerHTML = SPK(!isMuted()); $('mute').onclick = e => { mute(!isMuted()); $('mute').innerHTML = SPK(!isMuted()); e.currentTarget.blur(); };
+// Three sound buttons: my mic, other players' voices, and the game's own sound.
+const X = '<path d="M6 5 26 27" stroke="#ff6b61" stroke-width="3.4"/>', SOUND = {
+  mic: on => I(`<rect x="12" y="4" width="8" height="15" rx="4" fill="currentColor" stroke="none"/><path d="M7 15c0 5.500 4 9 9 9s9-3.500 9-9M16 24v4" stroke-width="2.600"/>${on ? '' : X}`),
+  spk: on => I(`<path d="M4 12v8h5l8 6V6l-8 6z" fill="currentColor" stroke="none"/>${on ? '<path d="M21 11c2 3 2 7 0 10M25 7c4 5 4 13 0 18" stroke-width="2.600"/>' : X}`),
+  mute: on => I(`<path d="M12 23V8l13-3v15" stroke-width="2.800"/><ellipse cx="8.500" cy="23" rx="4" ry="3.200" fill="currentColor" stroke="none"/><ellipse cx="21.500" cy="20" rx="4" ry="3.200" fill="currentColor" stroke="none"/>${on ? '' : X}`) };
+const PROBLEM = { blocked: 'The microphone is blocked. Allow it for this site in your browser settings.', none: 'No microphone found.', busy: 'Another app is using the microphone.', unsupported: "This browser can't use the microphone." };
+const voice = makeVoice(game, { onChange: () => sounds(), onProblem: k => game.toast(PROBLEM[k], 4500) });
+function sounds() { const set = (id, on, label, cls = on ? '' : 'off') => { const b = $(id); b.innerHTML = SOUND[id](on); b.className = cls; b.title = label; b.setAttribute('aria-label', label); }; set('mic', voice.mic, voice.mic ? 'Your microphone is on. Tap to mute' : 'Your microphone is off. Tap to talk', voice.asking ? 'ask' : voice.mic ? 'on' : 'off'); set('spk', voice.speaker, voice.speaker ? 'Voices are on. Tap to mute them' : 'Voices are muted. Tap to hear them'); set('mute', !isMuted(), isMuted() ? 'Game sound is off' : 'Game sound is on'); }
+$('mic').onclick = e => { e.currentTarget.blur(); voice.setMic(!voice.mic); }; $('spk').onclick = e => { e.currentTarget.blur(); voice.setSpeaker(!voice.speaker); };
+$('mute').onclick = e => { mute(!isMuted()); sounds(); e.currentTarget.blur(); }; sounds();
 
 // ================= Scene =================
 let scene, camera, renderer, fx, camX = 0, slow = 0, shown = { foe: 0, foeT: 0 }, street = null, fair = null, stageNow = -1;
@@ -321,8 +331,8 @@ function lesson(s) {       // the card at the top of the tutorial, the button to
 function hud(api) {
   const s = api.state, me = api.me; if (!me || me.act === undefined) return; const dt = Math.min(.25, (performance.now() - (hud.t || 0)) / 1000); hud.t = performance.now();
   const list = [...api.players.values()].filter(p => p.act !== undefined).sort((a, b) => (b === me) - (a === me) || a.slot - b.slot), key = list.map(p => p.id + p.look + p.name).join('|');
-  if (key !== hudKey) { hudKey = key; cards.clear(); $('hud').innerHTML = ''; for (const p of list) { const m = p === me, c = document.createElement(m ? 'button' : 'div'); c.className = 'pc' + (m ? ' me' : ''); c.style.setProperty('--k', p.color); c.innerHTML = `<img alt="" src="${FACES[p.look] || FACES[0]}"><div><div class="n"><span>${esc(p.name)}</span><em></em></div><div class="b hp"><i class="l"></i><i class="w"></i><i class="v"></i></div><div class="b xp"><i></i></div></div>`; if (m) { c.setAttribute('aria-label', 'Your moves'); c.onclick = e => { book(true); e.currentTarget.blur(); }; } $('hud').append(c); cards.set(p.id, { c, lv: c.querySelector('em'), hp: c.querySelector('.hp'), l: c.querySelector('.l'), w: c.querySelector('.w'), v: c.querySelector('.v'), x: c.querySelector('.xp i') }); } const t = document.createElement('div'); t.id = 'tix'; $('hud').append(t); }
-  for (const p of list) { const c = cards.get(p.id), T = R.T.xp; set(c.lv, p === me ? `Level ${p.lvl}` : `${p.lvl}`); { const n = Math.max(0, p.hp / p.max), g = c.g ||= gauge(n); if (runGauge(g, n, dt)) jolt(c.c); sx(c.v, g.v); sx(c.l, g.lost); sx(c.w, g.v + (p.back || 0) / p.max); c.hp.classList.toggle('chip', g.wait > .28); } c.hp.classList.toggle('low', p.hp < p.max * .3); sx(c.x, p.lvl >= R.MAX_LEVEL ? 1 : (p.xp - T[p.lvl - 1]) / (T[p.lvl] - T[p.lvl - 1])); c.c.classList.toggle('out', p.act === A.KO); }
+  if (key !== hudKey) { hudKey = key; cards.clear(); $('hud').innerHTML = ''; for (const p of list) { const m = p === me, c = document.createElement(m ? 'button' : 'div'); c.className = 'pc' + (m ? ' me' : ''); c.style.setProperty('--k', p.color); c.innerHTML = `<img alt="" src="${FACES[p.look] || FACES[0]}"><div><div class="n"><span>${esc(p.name)}</span><em></em></div><div class="b hp"><i class="l"></i><i class="w"></i><i class="v"></i></div><div class="b xp"><i></i></div></div>${SOUND.spk(true).replace('<svg', '<svg class="v"')}`; if (m) { c.setAttribute('aria-label', 'Your moves'); c.onclick = e => { book(true); e.currentTarget.blur(); }; } $('hud').append(c); cards.set(p.id, { c, lv: c.querySelector('em'), hp: c.querySelector('.hp'), l: c.querySelector('.l'), w: c.querySelector('.w'), v: c.querySelector('.v'), x: c.querySelector('.xp i') }); } const t = document.createElement('div'); t.id = 'tix'; $('hud').append(t); }
+  for (const p of list) { const c = cards.get(p.id), T = R.T.xp; set(c.lv, p === me ? `Level ${p.lvl}` : `${p.lvl}`); { const n = Math.max(0, p.hp / p.max), g = c.g ||= gauge(n); if (runGauge(g, n, dt)) jolt(c.c); sx(c.v, g.v); sx(c.l, g.lost); sx(c.w, g.v + (p.back || 0) / p.max); c.hp.classList.toggle('chip', g.wait > .28); } c.hp.classList.toggle('low', p.hp < p.max * .3); sx(c.x, p.lvl >= R.MAX_LEVEL ? 1 : (p.xp - T[p.lvl - 1]) / (T[p.lvl] - T[p.lvl - 1])); c.c.classList.toggle('out', p.act === A.KO); c.c.classList.toggle('talk', voice.talking(p.id) && (p === me ? voice.mic : voice.speaker)); }
   set($('tix'), s.phase === R.PLAY ? `${s.tickets} ${s.tickets === 1 ? 'life' : 'lives'}${s.diff === 1 ? '' : ' · ' + R.MODES[s.diff]?.name}` : ''); show('tix', s.phase === R.PLAY && !s.coach);
   lesson(s);
   // the enemy you hit last, or the boss

@@ -110,7 +110,7 @@ export function createGame(def) {
 
   const api = {
     get state() { return state; }, players, input,
-    get isHost() { return role === 'host'; }, get solo() { return alone; }, get role() { return role; }, get code() { return code; }, get myId() { return myId; },
+    get isHost() { return role === 'host'; }, get solo() { return alone; }, get role() { return role; }, get code() { return code; }, get myId() { return myId; }, get peer() { return peer; },      // peer: the PeerJS connection, for voice.js
     get me() { return players.get(myId); }, get ping() { return ping; },
     get seed() { return +code; },
     act(name, data) {                    // a one-off request from this player, such as "dash" or "pick card 2"

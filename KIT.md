@@ -138,6 +138,21 @@ Always check in the action whether it's allowed (cooldown, alive, right phase), 
 
 Add `orientation: 'landscape'` to `createGame`. The kit then goes full screen and turns the screen sideways where the phone allows it (Android does, iPhone browsers don't), asks the player to turn an upright phone, and returns to full screen on the next touch. See `games/short-order`.
 
+## Voice chat
+
+```js
+import { makeVoice } from '../../kit/voice.js';
+const voice = makeVoice(game, { onChange: redrawButtons, onProblem: why => game.toast(why) });
+micButton.onclick = () => voice.setMic(!voice.mic);
+speakerButton.onclick = () => voice.setSpeaker(!voice.speaker);
+```
+
+- Voices go directly between players and are not recorded. Everyone starts with the mic off, and the browser asks for permission on the first tap.
+- `voice.talking(playerId)` is true while that player is speaking. `voice.asking` is true while the browser is asking.
+- `onProblem` gets `'blocked'`, `'none'`, `'busy'` or `'unsupported'`.
+- Hide the buttons when `api.solo` is true. The page must be on `https` (GitHub Pages is) or `localhost`.
+- `games/last-bus` uses it. `python3 tools/test_voice.py` tests it with three browsers and pretend microphones.
+
 ## Helpers
 
 - `collide(entity, radius, obstacles, halfSize)` pushes a round thing out of circles `{ x, z, r }` and boxes `{ x, z, hx, hz }`, and keeps it inside the field.

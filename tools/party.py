@@ -23,7 +23,7 @@ async def _route(r):
 
 async def browser(p):
     exe = os.environ.get("CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
-    return await p.chromium.launch(executable_path=exe, args=["--disable-features=WebRtcHideLocalIpsWithMdns", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-proxy-server"])
+    return await p.chromium.launch(executable_path=exe, args=["--disable-features=WebRtcHideLocalIpsWithMdns", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-proxy-server", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
 
 async def page(b, game, name, size=(844, 390)):
     pg = await (await b.new_context(viewport={"width": size[0], "height": size[1]})).new_page(); await pg.route("**/*", _route); await pg.add_init_script(DROP)
