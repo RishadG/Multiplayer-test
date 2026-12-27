@@ -28,8 +28,11 @@ export function moveSlime(p, input, dt, cave, others) {
   p.vx ||= 0; p.vz ||= 0; p.leapCd = Math.max(0, (p.leapCd || 0) - dt); p.leapT = Math.max(0, (p.leapT || 0) - dt); p.want = input.leap ? 0.14 : Math.max(0, (p.want || 0) - dt); p.leapt = false;
   if (Math.abs(ix) + Math.abs(iz) > 0.25) p.face = Math.atan2(iz, ix);
   for (let k = 0; k < n; k++) step1(p, ix, iz, dt / n, cave, need, m);
-  if (others) for (const q of others) { if (q === p || q.out || q.gone) continue; const x = q.drawX ?? q.x, z = q.drawZ ?? q.z, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), mq = sizeOf(q), r = (bodyOf(m) + bodyOf(mq)) * 0.72; if (d >= r || d < 1e-4) continue; const w = (mq + 2) / (m + mq + 4), push = Math.min((r - d) * w, 9 * dt), ox = p.x, oz = p.z; p.x += dx / d * push; p.z += dz / d * push; if (!ease(cave, p, Math.min(need, room(cave, ox, oz)))) { p.x = ox; p.z = oz; } const into = p.vx * dx / d + p.vz * dz / d; if (into < 0 && mq + 3 > m * 0.7) { p.vx -= into * dx / d * w * 1.6; p.vz -= into * dz / d * w * 1.6; } }
-  p.dash = p.leapT > 0; return p;
+  p.dash = p.leapT > 0; if (others) shove(p, dt, cave, others); return p;
+}
+export function shove(p, dt, cave, others) {      // slimes push each other, so a big one plugs a tunnel
+  const m = sizeOf(p), need = coreOf(m);
+  for (const q of others) { if (q === p || q.out || q.gone) continue; const x = q.drawX ?? q.x, z = q.drawZ ?? q.z, dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), mq = sizeOf(q), r = (bodyOf(m) + bodyOf(mq)) * 0.72; if (d >= r || d < 1e-4) continue; const w = (mq + 2) / (m + mq + 4), push = Math.min((r - d) * w, 9 * dt), ox = p.x, oz = p.z; p.x += dx / d * push; p.z += dz / d * push; if (!ease(cave, p, Math.min(need, room(cave, ox, oz)))) { p.x = ox; p.z = oz; } const into = p.vx * dx / d + p.vz * dz / d; if (into < 0 && mq + 3 > m * 0.7) { p.vx -= into * dx / d * w * 1.6; p.vz -= into * dz / d * w * 1.6; } }
 }
 function step1(p, ix, iz, dt, cave, need, m) {
   const o = room(cave, p.x, p.z), stick = Math.hypot(ix, iz), top = speedOf(m);
@@ -89,6 +92,10 @@ export function spit(p, a, s, emit) {
   const r = bodyOf(sizeOf(p)) * 0.6, g = drop(s, p, k, Math.cos(a) * T.spit + (p.vx || 0) * 0.3, Math.sin(a) * T.spit + 1.5, 2.4, p.id); g.shot = 0.7; const c = caveOf(s), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; if (room(c, x, z) > 0.2) { g.x = x; g.z = z; } emit('spit', { s: p.slot, k, a }); return true;
 }
 function loosen(s, p, n, emit) { let lost = 0; for (; lost < n; lost++) { const k = lowest(p); if (k < 0) break; p['g' + k]--; const a = Math.PI * (0.15 + Math.random() * 0.7), g = drop(s, p, k, Math.cos(a) * (3 + Math.random() * 5), Math.sin(a) * (3 + Math.random() * 4), 0.4, null); g.from = p.id; g.fromT = 1.3; } return lost; }
+// Who a leaping slime has just run into. The attacker's own device asks this too, because by the time the host hears of it the leap may be over.
+export function slammed(p, list) { const m = sizeOf(p); for (const q of list) { if (q === p || q.out || q.safe > 0) continue; const x = q.drawX !== undefined && p.mine ? q.drawX : q.x, z = q.drawZ !== undefined && p.mine ? q.drawZ : q.z, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1; if (d > (bodyOf(m) + bodyOf(sizeOf(q))) * 0.95 + 0.25) continue; if (((p.vx - (q.vx || 0)) * dx + (p.vz - (q.vz || 0)) * dz) / d >= 3) return q; } return null; }
+function knock(s, p, q, emit) { const m = sizeOf(p), mq = sizeOf(q), dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, f = clamp(10 * Math.sqrt((m + 4) / (mq + 4)), 4, 15), n = loosen(s, q, clamp(1 + Math.floor(m / 5), 1, 3), emit); q.safe = T.safe; p.hitCd = 0.35; emit('hit', { s: q.slot, b: p.slot, n, vx: dx / d * f, vz: dz / d * f + 3 }); }
+export function slam(p, id, s, players, emit) { const q = players.get(id); if (s.phase !== PLAY || !q || q === p || p.out || q.out || q.safe > 0 || p.hitCd > 0 || Math.hypot(q.x - p.x, q.z - p.z) > bodyOf(sizeOf(p)) + bodyOf(sizeOf(q)) + 1.6) return false; knock(s, p, q, emit); return true; }
 const canFall = (s, e) => !e.safe && e.k < SHUT && !s.falls.some(f => f.e === e.i);
 export function cave_in(s, e, t = T.warn) { s.falls.push({ id: id(), e: e.i, t, u: 1 }); }
 export function rumble(p, x, z, s, emit) {
@@ -108,7 +115,7 @@ export function step(s, players, dt, emit) {
     p.spitCd = Math.max(0, (p.spitCd || 0) - dt); p.rumbleCd = Math.max(0, (p.rumbleCd || 0) - dt); p.safe = Math.max(0, (p.safe || 0) - dt); if (p.out) continue; let m = sizeOf(p); const reach = bodyOf(m) * 0.85 + 0.18;
     for (const g of s.gems) { if (g.gone || Math.abs(g.x - p.x) > reach + 0.6 || Math.hypot(g.x - p.x, g.z - p.z) > reach + GEMS[g.k].r || (g.by === p.id && g.hold > 0) || (g.hold > 0 && !g.by) || (g.from === p.id && g.fromT > 0)) continue; const fed = g.by && g.by !== p.id && g.shot > 0; if (m + GEMS[g.k].size > T.full) { if (fed) { g.vx *= -0.4; g.vz = 3; g.shot = 0; } continue; } g.gone = true; p['g' + g.k]++; m += GEMS[g.k].size; emit(fed ? 'fed' : 'eat', { s: p.slot, k: g.k, b: fed ? players.get(g.by)?.slot : undefined, vx: fed ? g.vx * 0.35 : 0, vz: fed ? g.vz * 0.35 : 0 }); }
     if (p.z > 0.9 && gone >= (s.practice ? 0 : T.noExit)) { bank(s, p, list, emit); continue; }
-    if (p.dash && !(p.hitCd > 0)) for (const q of list) { if (q === p || q.out || q.safe > 0) continue; const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1, mq = sizeOf(q); if (d > (bodyOf(m) + bodyOf(mq)) * 0.95 + 0.25) continue; const into = ((p.vx - (q.vx || 0)) * dx + (p.vz - (q.vz || 0)) * dz) / d; if (into < 3) continue; const n = clamp(1 + Math.floor(m / 5), 1, 3), f = clamp(10 * Math.sqrt((m + 4) / (mq + 4)), 4, 15), lost = loosen(s, q, n, emit); q.safe = T.safe; p.hitCd = 0.35; emit('hit', { s: q.slot, b: p.slot, n: lost, vx: dx / d * f, vz: dz / d * f + 3, back: -5 }); break; }
+    if (p.dash && !(p.hitCd > 0)) { const q = slammed(p, list); if (q) knock(s, p, q, emit); }
     p.hitCd = Math.max(0, (p.hitCd || 0) - dt);
   }
   if (s.gems.some(g => g.gone)) s.gems = s.gems.filter(g => !g.gone);

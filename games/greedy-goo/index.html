@@ -54,7 +54,7 @@ import { play, wake, music, mute, isMuted } from './sound.js';
 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), VERSION = 1;
 const FLOOR = { grid: { get: () => [{ x1: -9, z1: 9.4, x2: 9, z2: 9.4, r1: 9.95, r2: 9.95 }] } };      // a flat floor to sit on
-let crown = 0, coach = null, clock = 0, shake = 0, hold = 0, showMap = false, watch = null, leapTap = false; const q = new URLSearchParams(location.search), CAVES = clamp(parseInt(q.get('caves')) || R.T.caves, 1, 10), SEED = parseInt(q.get('seed')) || 0;      // ?caves=3 on the host's address for a shorter match
+let slamCd = 0, crown = 0, coach = null, clock = 0, shake = 0, hold = 0, showMap = false, watch = null, leapTap = false; const q = new URLSearchParams(location.search), CAVES = clamp(parseInt(q.get('caves')) || R.T.caves, 1, 10), SEED = parseInt(q.get('seed')) || 0;      // ?caves=3 on the host's address for a shorter match
 
 // ================= The room =================
 const game = createGame({
@@ -70,10 +70,10 @@ const game = createGame({
   newPlayer(p, api) { p.look %= 6; R.join(api.state, p, api.players); },
   step(dt, api) { R.step(api.state, api.players, dt, emit); },
   move(p, input, dt, api) {
-    const s = api.state, c = R.caveOf(s); if (!c || p.out || (s.phase !== R.PLAY && s.phase !== R.LOBBY) || hold > 0) return; const was = p.touch, vz = p.vz; R.moveSlime(p, { x: input.x, z: -input.z, leap: leapTap }, dt, c, api.players.values()); leapTap = false; if (coach && p.leapt) p.leapt = 1;
+    const s = api.state, c = R.caveOf(s); if (!c || p.out || (s.phase !== R.PLAY && s.phase !== R.LOBBY) || hold > 0) return; const was = p.touch, vz = p.vz; R.moveSlime(p, { x: input.x, z: -input.z, leap: leapTap }, dt, c); leapTap = false; slamCd = Math.max(0, slamCd - dt); if (p.dash && slamCd <= 0 && s.phase === R.PLAY) { p.mine = true; const q = R.slammed(p, [...api.players.values()]); if (q) { slamCd = 0.35; game.act('slam', q.id); } } R.shove(p, dt, c, api.players.values()); if (coach && p.leapt) p.leapt = 1;
     const u = R.sizeOf(p) / R.T.full, v = views.get(p.id); if (p.leapCd > 0 && p.leapT > 0.22) { play('leap', u); FX.drops(p.x, p.z, COLORS[p.slot], 5, 4, Math.atan2(-p.vz, -p.vx)); } if (!was && p.touch && vz < -7) { play('land', u); FX.dust(p.x, p.z - 0.3, undefined, 3, 0.7); if (v) A.jiggle(v.b, 3); } if (p.z > 1.6) p.z = 1.6;
   },
-  actions: { spit(p, a, api) { if (R.spit(p, +a, api.state, emit) && api.state.practice) p.spitCd = 0.12; }, rumble(p, d, api) { R.rumble(p, +d?.x, +d?.z, api.state, emit); } },
+  actions: { spit(p, a, api) { if (R.spit(p, +a, api.state, emit) && api.state.practice) p.spitCd = 0.12; }, slam(p, id, api) { R.slam(p, id, api.state, api.players, emit); }, rumble(p, d, api) { R.rumble(p, +d?.x, +d?.z, api.state, emit); } },
   events: { fx: ({ k, d }) => happen(k, d) },
   start(api) { wake(); for (const id of ['leap', 'spit', 'map', 'mute']) $(id).hidden = false; if (api.solo) { startPractice(api); } else if (api.isHost) { api.state.seed = SEED || 1 + Math.floor(Math.random() * 65000); api.state.caves = CAVES; for (const p of api.players.values()) R.enter(p, R.caveOf(api.state), p.slot); } fit(); },
   playerLeft(p) { views.delete(p.id); }, frame(dt, api) { frame(dt, api); },
