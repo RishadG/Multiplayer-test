@@ -1,0 +1,28 @@
+{
+  "id": "greedy-goo",
+  "name": "Greedy Goo",
+  "short_name": "Greedy Goo",
+  "description": "Stuff yourself with treasure, then try to fit back out. 2 to 6 players.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#0b1a1c",
+  "theme_color": "#0b1a1c",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
