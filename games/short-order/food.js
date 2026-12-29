@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as R from './rules.js';
+import { isNew, addDish } from './dishes.js';
 const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });
 export class Model {                          // collects shapes and merges them into one mesh
   constructor() { this.list = []; }
@@ -24,6 +25,8 @@ export function itemModel(item, n = 0, stage = 0) {      // stage: how far somet
   const round = (x, yy, z, r = 0.14, rz = 0) => { M.cyl(r, r, 0.035, red, x, yy, z, 0, 0, rz); M.cyl(r * 0.78, r * 0.78, 0.04, '#f4776a', x, yy, z, 0, 0, rz); if (!rz) for (let k = 0; k < 4; k++) M.ball(0.014, '#ffe08a', x + Math.sin(k * 1.57 + 0.6) * r * 0.45, yy + 0.02, z + Math.cos(k * 1.57 + 0.6) * r * 0.45); };
   if (item & R.DIRTY) { const t = Math.max(1, n); for (let i = 0; i < t; i++) plate(i * 0.07, '#e6e2d6'); const h = (t - 1) * 0.07 + 0.065; M.ball(0.07, '#8a5a2c', 0.05, h, 0.04, 0, 0, 0, 1, 0.3, 1); M.ball(0.05, '#d9a521', -0.09, h, -0.05, 0, 0, 0, 1, 0.3, 1); M.ball(0.035, '#8a5a2c', -0.03, h, 0.11, 0, 0, 0, 1, 0.3, 1); }
   if (item & R.PLATE) { plate(0); y = 0.07; }
+  if (isNew(item)) { addDish(M, item, y, stage); m = M.mesh(); cache.set(key, m); return m.clone(); }
+  if (item === R.BURNT && !stage) { for (const [x, z, r] of [[-0.09, 0.03, 0.13], [0.09, 0.05, 0.11], [0.01, -0.09, 0.12], [0, 0.02, 0.1]]) M.ball(r, r > 0.115 ? '#2a2322' : '#191514', x, r * 0.7 + (r === 0.1 ? 0.1 : 0), z, 0, x * 20, 0, 1, 0.75, 1); m = M.mesh(); cache.set(key, m); return m.clone(); }
   if (item & R.BREAD) {                       // the loaf gets shorter as slices fall off its right side
     M.add(new THREE.CapsuleGeometry(0.17, 0.32, 5, 14), '#cf8138', -0.29 * cut, 0.16, 0, 0, 0, Math.PI / 2, 1, 1 - cut * 0.84, 1.05);
     for (const x of [-0.14, 0, 0.14]) if (x < 0.2 - cut * 0.6) M.box(0.03, 0.03, 0.2, '#f3c27c', x * (1 - cut) - 0.29 * cut, 0.325, 0, 0, 0.5, 0);
@@ -56,11 +59,11 @@ export function itemModel(item, n = 0, stage = 0) {      // stage: how far somet
 }
 export function slot(parent, x, y, z, scale = 1.25) {     // shows whatever item is in one place
   const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale); parent.add(g); let key = '', was = 0, t = 0;
-  return { g, scale, set(item, n = 0, dt = 0, stage = 0) {
+  const me = { g, scale, set(item, n = 0, dt = 0, stage = 0) {
     const k = item ? item + ':' + n + ':' + stage : '';
     if (k !== key) { key = k; g.clear(); if (item) { g.add(itemModel(item, n, stage)); if (item !== was) t = 1; } was = item; }
-    if (t > 0) { t = Math.max(0, t - dt * 6); g.scale.setScalar(scale * (1 + 0.28 * Math.sin(t * Math.PI))); }
-  } };
+    if (t > 0) { t = Math.max(0, t - dt * 6); g.scale.setScalar(me.scale * (1 + 0.28 * Math.sin(t * Math.PI))); }
+  } }; return me;
 }
 // ---------- the sandwich press ----------
 export function makePress(color = '#dd4e36') {

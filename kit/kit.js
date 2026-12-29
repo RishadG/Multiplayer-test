@@ -56,6 +56,7 @@ export function keyed({ add, update, remove }) {
 const TYPES = {   // [bytes, write, read]
   u8:    [1, (v, o, x) => v.setUint8(o, Math.max(0, Math.min(255, Math.round(x)))), (v, o) => v.getUint8(o)],
   u16:   [2, (v, o, x) => v.setUint16(o, Math.max(0, Math.min(65535, Math.round(x))), true), (v, o) => v.getUint16(o, true)],
+  u32:   [4, (v, o, x) => v.setUint32(o, Math.max(0, Math.min(4294967295, Math.round(x))), true), (v, o) => v.getUint32(o, true)],
   f32:   [4, (v, o, x) => v.setFloat32(o, x, true), (v, o) => v.getFloat32(o, true)],
   pos:   [2, (v, o, x) => v.setInt16(o, Math.max(-32768, Math.min(32767, Math.round(x * 100))), true), (v, o) => v.getInt16(o, true) / 100],   // metres, ±327, to the centimetre
   angle: [1, (v, o, x) => v.setUint8(o, Math.round(((x % TAU) + TAU) % TAU / TAU * 256) & 255), (v, o) => v.getUint8(o) / 256 * TAU],

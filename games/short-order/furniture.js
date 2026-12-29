@@ -3,10 +3,13 @@ import * as THREE from 'three';
 import * as R from './rules.js';
 import * as FX from './fx.js';
 import { Model, itemModel, slot, makePress, tomatoCrate } from './food.js';
+import { heap } from './dishes.js';
+import { cookware, makeCooker } from './cookware.js';
 const TOP = FX.TOP, FOAM = new THREE.SphereGeometry(1, 10, 8), FOAM_MAT = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8fb4bd', emissiveIntensity: 0.35 }), cache = new Map();
-const BODY = { [R.FASTBOARD]: '#c9682a', [R.POWERSINK]: '#3f78ad', [R.WASHER]: '#e6ebec', [R.CHOPPER]: '#59666c', [R.RAPID]: '#a8382c', [R.DESK]: '#8a5a36' }, PRESS_COLOR = { [R.PRESS]: '#dd4e36', [R.SAFEPRESS]: '#3f86c0', [R.TURBOPRESS]: '#e8a01f' };
+const BODY = { [R.FASTBOARD]: '#c9682a', [R.POWERSINK]: '#3f78ad', [R.WASHER]: '#e6ebec', [R.CHOPPER]: '#59666c', [R.RAPID]: '#a8382c', [R.DESK]: '#8a5a36', [R.GRILL]: '#4a5358', [R.FRYER]: '#8d9ba1', [R.OVEN]: '#9a4a35', [R.POT]: '#4a5358', [R.RICECOOKER]: '#b8733f', [R.MORTAR]: '#b8733f', [R.TAP]: '#3f78ad' }, PRESS_COLOR = { [R.PRESS]: '#dd4e36', [R.SAFEPRESS]: '#3f86c0', [R.TURBOPRESS]: '#e8a01f' };
 const board = (M, y = TOP) => M.box(0.8, 0.05, 0.62, '#d9a263', 0, y + 0.025, 0).box(0.8, 0.052, 0.05, '#b57d42', 0, y + 0.026, 0.28);
 const knife = (M, x, z = 0.02) => M.box(0.05, 0.03, 0.3, '#dfe6ea', x, TOP + 0.07, z).box(0.06, 0.05, 0.14, '#4a2f22', x, TOP + 0.07, z + 0.2);
+const HEAPS = new Set([R.BUNBOX, R.MEATBOX, R.LETTUCEBOX, R.POTATOBOX, R.DOUGHBOX, R.MUSHROOMBOX, R.CORNBOX, R.LEMONBOX, R.COCONUTBOX]);
 function shape(kind) {                        // the parts that never move, merged into one mesh
   const M = new Model();
   if (R.isTable(kind)) {
@@ -27,6 +30,8 @@ function shape(kind) {                        // the parts that never move, merg
     if (b) for (const [x, z, y] of [[-0.18, -0.12, 0], [0.18, -0.1, 0], [0, 0.14, 0], [0.02, -0.04, 0.16]]) M.add(new THREE.CapsuleGeometry(0.12, 0.2, 4, 10), '#cf8138', x, TOP + 0.26 + y, z, Math.PI / 2, 0, 0.2);
     else for (const [x, z, y, a] of [[-0.16, 0.06, 0, 0.3], [0.18, 0, 0, 2], [0, -0.08, 0.13, 4]]) M.add(new THREE.CylinderGeometry(0.26, 0.26, 0.15, 8, 1, false, 0, 1.2), '#ffc21f', x, TOP + 0.26 + y, z, 0, a, 0);
   }
+  cookware(M, kind);
+  const pile = R.CRATES[kind]?.[0]; if (HEAPS.has(kind)) { M.box(0.84, 0.2, 0.74, '#a86f3c', 0, TOP + 0.1, 0).box(0.74, 0.21, 0.64, '#5a3a22', 0, TOP + 0.105, 0); heap(M, pile, TOP + 0.2); }
   if (kind === R.BOARD) knife(board(M), 0.3);
   if (kind === R.FASTBOARD) { board(M); knife(M, 0.32); knife(M, -0.34); M.box(0.14, 0.12, 0.12, '#39464c', 0.4, TOP + 0.06, -0.4).box(0.03, 0.1, 0.03, '#dfe6ea', 0.37, TOP + 0.16, -0.4).box(0.03, 0.1, 0.03, '#dfe6ea', 0.43, TOP + 0.16, -0.4); }
   if (R.AUTOCHOP[kind]) { board(M); const c = kind === R.RAPID ? '#d8432f' : '#7d8c92'; M.box(0.9, 0.12, 0.16, c, 0, TOP + 0.06, -0.4).box(0.14, 0.62, 0.14, c, -0.36, TOP + 0.31, -0.4).box(0.14, 0.62, 0.14, c, 0.36, TOP + 0.31, -0.4).box(0.9, 0.14, 0.2, c, 0, TOP + 0.66, -0.38); if (kind === R.RAPID) M.box(0.5, 0.05, 0.02, '#ffd23f', 0, TOP + 0.66, -0.27); }
@@ -38,6 +43,7 @@ function shape(kind) {                        // the parts that never move, merg
 export function still(kind) {                 // a complete copy to carry around, preview or photograph
   const g = new THREE.Group(); let m = cache.get(kind); if (!m) cache.set(kind, m = shape(kind).mesh()); g.add(m.clone());
   if (PRESS_COLOR[kind]) { const p = makePress(PRESS_COLOR[kind]); p.g.position.y = TOP; p.lid.rotation.x = -0.6; g.add(p.g); } if (kind === R.TOMATOBOX) { const c = tomatoCrate(); c.position.y = TOP; g.add(c); }
+  const c = makeCooker(kind); if (c) g.add(c.g);
   if (R.AUTOCHOP[kind]) { const b = blade(); b.position.set(0, TOP + 0.34, -0.1); g.add(b); }
   return g;
 }
@@ -46,6 +52,7 @@ export function stationView(b, scene) {       // the working version, with a pla
   const g = still(b.kind); g.position.set(b.x + 0.5, 0, b.z + 0.5); scene.add(g); const v = { kind: b.kind, g, hit: 0, beat: 0, quiet: 0, drop: 1, press: null, sink: null, blade: null, stack: null };
   v.slot = slot(g, 0, TOP + (R.CHOP[b.kind] || R.AUTOCHOP[b.kind] ? 0.05 : R.PRESSES[b.kind] ? 0.21 : b.kind === R.GRABBER ? -0.03 : 0), 0);
   if (R.PRESSES[b.kind]) { g.remove(g.children[1]); v.press = makePress(PRESS_COLOR[b.kind]); v.press.g.position.y = TOP; g.add(v.press.g); }
+  v.cook = makeCooker(b.kind); if (v.cook) { g.remove(g.children[1]); g.add(v.cook.g); if (v.cook.slot) { v.slot.g.position.set(...v.cook.slot); v.slot.scale = v.cook.size || 1.25; v.slot.g.scale.setScalar(v.slot.scale); } }
   if (R.AUTOCHOP[b.kind]) v.blade = g.children[1];
   if (b.kind === R.RACK || R.WASH[b.kind]) v.stack = Array.from({ length: 6 }, (_, k) => { const m = itemModel(b.kind === R.RACK ? R.PLATE : R.DIRTY, 1); m.position.set(b.kind === R.RACK ? 0 : (k % 2 - 0.5) * 0.12, TOP + 0.04 + k * 0.065, 0); m.visible = false; g.add(m); return m; });
   if (R.WASH[b.kind]) {
@@ -65,6 +72,6 @@ export function photo(kind) {
   if (photos[kind]) return photos[kind];
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), c = new THREE.PerspectiveCamera(26, 1, 0.1, 30); r.setSize(144, 144);
   s.add(new THREE.HemisphereLight('#ffffff', '#a59a88', 2.2)); const sun = new THREE.DirectionalLight('#fff0d0', 2); sun.position.set(2, 5, 4); s.add(sun);
-  for (const k of [...new Set(R.BLUEPRINTS.map(b => b.kind).filter(k => k !== undefined))]) { const g = still(k), w = R.isTable(k) ? 1.75 : R.AUTOCHOP[k] || R.PRESSES[k] ? 1.25 : 1.08; s.add(g); c.position.set(1.5 * w, 2.6 * w, 3.4 * w); c.lookAt(0, w > 1.2 && w < 1.5 ? 0.78 : 0.55, 0); r.render(s, c); photos[k] = r.domElement.toDataURL(); s.remove(g); }
+  for (const k of [...new Set(R.BLUEPRINTS.map(b => b.kind).filter(k => k !== undefined))]) { const g = still(k), w = R.isTable(k) ? 1.75 : k === R.OVEN || k === R.TAP ? 1.3 : R.AUTOCHOP[k] || R.PRESSES[k] ? 1.25 : 1.08; s.add(g); c.position.set(1.5 * w, 2.6 * w, 3.4 * w); c.lookAt(0, w > 1.2 && w < 1.5 ? 0.78 : 0.55, 0); r.render(s, c); photos[k] = r.domElement.toDataURL(); s.remove(g); }
   r.dispose(); r.forceContextLoss(); return photos[kind];
 }

@@ -112,6 +112,7 @@ It trusts players not to cheat, which is fine among friends. `games/skybreak/` i
 |---|---|---|
 | `u8` | Whole number, 0–255 | 1 |
 | `u16` | Whole number, 0–65,535 | 2 |
+| `u32` | Whole number, 0–4,294,967,295, or up to 32 yes/no flags | 4 |
 | `f32` | Any number, such as a timer | 4 |
 | `pos` | Metres, from −327 to 327, to the centimetre | 2 |
 | `angle` | Direction in radians | 1 |
@@ -151,7 +152,7 @@ speakerButton.onclick = () => voice.setSpeaker(!voice.speaker);
 - `voice.talking(playerId)` is true while that player is speaking. `voice.asking` is true while the browser is asking.
 - `onProblem` gets `'blocked'`, `'none'`, `'busy'` or `'unsupported'`.
 - Hide the buttons when `api.solo` is true. The page must be on `https` (GitHub Pages is) or `localhost`.
-- `games/last-bus` uses it. `python3 tools/test_voice.py` tests it with three browsers and pretend microphones.
+- `games/last-bus` and `games/short-order` use it. `python3 tools/test_voice.py` tests it with three browsers and pretend microphones.
 
 ## Helpers
 

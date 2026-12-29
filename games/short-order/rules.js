@@ -26,67 +26,143 @@ export const LOBBY = 0, DAY = 1, CARD = 2, OVER = 3, PREP = 4;
 
 // ================= Food =================
 // Anything you can carry is a set of flags, so a dish is simply its parts added together.
-export const BREAD = 1, SLICED = 2, CHEESE = 4, TOMATO = 8, CUT_TOMATO = 16, TOASTIE = 32, BURNT = 64, PLATE = 256, DIRTY = 512;
-// from: the day a dish joins the menu (99: only through a card). slow: how much longer customers wait for it.
+export const BREAD = 1, SLICED = 2, CHEESE = 4, TOMATO = 8, CUT_TOMATO = 16, TOASTIE = 32, BURNT = 64, BUN = 128, PLATE = 256, DIRTY = 512, PATTY = 1 << 10, LETTUCE = 1 << 11, FRIES = 1 << 12,
+  BASE = 1 << 13, CUT_MUSHROOM = 1 << 14, CORN = 1 << 15, BAKED = 1 << 16, GROUND = 1 << 17, WATER = 1 << 18, RASAM = 1 << 19, COCONUT = 1 << 20, PEPPER = 1 << 21, LEMON = 1 << 22, RICE = 1 << 23, GHEE = 1 << 24;
+const RAWBIT = 1 << 26, raw = n => RAWBIT | n << 27;      // raw things never go on a plate, so they are simply numbered (room for 15)
+export const RAW_PATTY = raw(1), POTATO = raw(2), CHIPS = raw(3), DOUGH = raw(4), MUSHROOM = raw(5), MASALA = raw(6), RAW_RICE = raw(7);
+export const FLAVOUR = COCONUT | PEPPER | LEMON;         // what can go in the rasam pot besides masala and water
+// The menus. The host picks one; all of them use the same room for now.
+export const SANDWICHES = 0, BURGERS = 1, PIZZA = 2, RASAM_MENU = 3;
+// on: the menus a dish belongs to. from: the day it joins (99: only through a card). slow: how much longer customers wait for it.
+const S = [SANDWICHES], B = [BURGERS], P = [PIZZA], SP = [SANDWICHES, PIZZA], M = [RASAM_MENU], MARG = BASE | CUT_TOMATO | CHEESE | BAKED, MEAL = RASAM | RICE;
 export const RECIPES = [
-  { name: 'Cheese sandwich', parts: SLICED | CHEESE, price: 12, from: 1, slow: 1, how: 'chop bread, add cheese, put it on a plate' },
-  { name: 'Tomato sandwich', parts: SLICED | CHEESE | CUT_TOMATO, price: 17, from: 2, slow: 1.3, how: 'chop bread, add cheese, add chopped tomato, put it on a plate' },
-  { name: 'Toastie', parts: TOASTIE, price: 18, from: 3, slow: 1.4, how: 'put a cheese sandwich in the press, take it out before it burns, put it on a plate' },
-  { name: 'Tomato salad', parts: CUT_TOMATO, price: 9, from: 99, slow: 1, how: 'put chopped tomato on a plate' },
-  { name: 'Caprese', parts: CHEESE | CUT_TOMATO, price: 14, from: 99, slow: 1.1, how: 'put cheese and chopped tomato on a plate' },
-  { name: 'Tomato toastie', parts: TOASTIE | CUT_TOMATO, price: 25, from: 99, slow: 1.6, how: 'put a tomato sandwich in the press, then on a plate' },
+  { on: S, name: 'Cheese sandwich', parts: SLICED | CHEESE, price: 12, from: 1, slow: 1, how: 'chop bread, add cheese, put it on a plate' },
+  { on: S, name: 'Tomato sandwich', parts: SLICED | CHEESE | CUT_TOMATO, price: 17, from: 2, slow: 1.3, how: 'chop bread, add cheese, add chopped tomato, put it on a plate' },
+  { on: S, name: 'Toastie', parts: TOASTIE, price: 18, from: 3, slow: 1.4, how: 'put a cheese sandwich in the press, take it out before it burns, put it on a plate' },
+  { on: SP, name: 'Tomato salad', parts: CUT_TOMATO, price: 9, from: 99, slow: 1, how: 'put chopped tomato on a plate' },
+  { on: SP, name: 'Caprese', parts: CHEESE | CUT_TOMATO, price: 14, from: 99, slow: 1.1, how: 'put cheese and chopped tomato on a plate' },
+  { on: S, name: 'Tomato toastie', parts: TOASTIE | CUT_TOMATO, price: 25, from: 99, slow: 1.6, how: 'put a tomato sandwich in the press, then on a plate' },
+  { on: B, name: 'Burger', parts: BUN | PATTY, price: 13, from: 1, slow: 1.3, how: 'grill a patty, take it off before it burns, put it in a bun, then on a plate' },
+  { on: B, name: 'Cheeseburger', parts: BUN | PATTY | CHEESE, price: 16, from: 2, slow: 1.4, how: 'a burger with a slice of cheese' },
+  { on: B, name: 'Burger and fries', parts: BUN | PATTY | FRIES, price: 23, from: 3, slow: 1.7, how: 'chop a potato, fry it, and add the fries to a burger' },
+  { on: B, name: 'Garden burger', parts: BUN | PATTY | LETTUCE | CUT_TOMATO, price: 23, from: 5, slow: 1.7, how: 'a burger with lettuce and chopped tomato' },
+  { on: B, name: 'Bowl of fries', parts: FRIES, price: 10, from: 99, slow: 1.3, how: 'chop a potato, fry it, put it on a plate' },
+  { on: B, name: 'Cheeseburger and fries', parts: BUN | PATTY | CHEESE | FRIES, price: 27, from: 99, slow: 1.8, how: 'a cheeseburger with fries on the same plate' },
+  { on: B, name: 'Loaded burger', parts: BUN | PATTY | CHEESE | LETTUCE | CUT_TOMATO, price: 28, from: 99, slow: 1.9, how: 'a garden burger with cheese' },
+  { on: P, name: 'Margherita', parts: MARG, price: 21, from: 1, slow: 1.9, how: 'roll dough, add chopped tomato and cheese, bake it, put it on a plate' },
+  { on: P, name: 'Corn pizza', parts: MARG | CORN, price: 24, from: 2, slow: 2, how: 'add sweetcorn before you bake it' },
+  { on: P, name: 'Mushroom pizza', parts: MARG | CUT_MUSHROOM, price: 27, from: 4, slow: 2.2, how: 'chop mushrooms and add them before you bake it' },
+  { on: P, name: 'Farmhouse pizza', parts: MARG | CORN | CUT_MUSHROOM, price: 33, from: 99, slow: 2.3, how: 'add sweetcorn and chopped mushrooms before you bake it' },
+  { on: M, name: 'Rasam and rice', parts: MEAL, price: 20, from: 1, slow: 1.8, how: 'grind masala, boil it with water, pour it on a plate with boiled rice' },
+  { on: M, name: 'Pepper rasam', parts: MEAL | PEPPER, price: 23, from: 2, slow: 1.9, how: 'add pepper to the pot' },
+  { on: M, name: 'Lemon rasam', parts: MEAL | LEMON, price: 24, from: 3, slow: 2, how: 'add lemon to the pot' },
+  { on: M, name: 'Coconut rasam', parts: MEAL | COCONUT, price: 25, from: 4, slow: 2, how: 'add coconut to the pot' },
+  { on: M, name: 'Rasam and ghee rice', parts: MEAL | GHEE, price: 26, from: 5, slow: 2, how: 'add a spoon of ghee to the rice on the plate' },
+  { on: M, name: 'Pepper rasam, ghee rice', parts: MEAL | PEPPER | GHEE, price: 30, from: 99, slow: 2.2, how: 'pepper in the pot, ghee on the rice' },
+  { on: M, name: 'Lemon rasam, ghee rice', parts: MEAL | LEMON | GHEE, price: 30, from: 99, slow: 2.2, how: 'lemon in the pot, ghee on the rice' },
+  { on: M, name: 'Coconut rasam, ghee rice', parts: MEAL | COCONUT | GHEE, price: 31, from: 99, slow: 2.2, how: 'coconut in the pot, ghee on the rice' },
 ];
-export const PROCESS = { [BREAD]: { to: SLICED, time: 1 }, [TOMATO]: { to: CUT_TOMATO, time: 0.7 } };     // what chopping does
+// What the process button does, and where: on a chopping board, a rolling board or in the mortar.
+export const PROCESS = { [BREAD]: { to: SLICED, time: 1 }, [TOMATO]: { to: CUT_TOMATO, time: 0.7 }, [POTATO]: { to: CHIPS, time: 0.9 }, [MUSHROOM]: { to: CUT_MUSHROOM, time: 0.7 }, [DOUGH]: { to: BASE, time: 0.9, at: 'pin' }, [MASALA]: { to: GROUND, time: 1.2, at: 'mortar' } };
 export const TOAST = { [SLICED | CHEESE]: TOASTIE, [SLICED | CHEESE | CUT_TOMATO]: TOASTIE | CUT_TOMATO };  // what a press does
-const RAW = BREAD | TOMATO | BURNT | DIRTY;                             // never part of a dish
+const BAKE = Object.fromEntries([0, CORN, CUT_MUSHROOM, CORN | CUT_MUSHROOM].map(x => [MARG & ~BAKED | x, MARG | x]));
+const RAW = BREAD | TOMATO | BURNT | DIRTY | RAWBIT;                    // never part of a dish
 const fits = food => RECIPES.some(r => (food & ~r.parts) === 0);
-export const canMerge = (a, b) => !!a && !!b && !(a & b) && !((a | b) & RAW) && fits((a | b) & ~PLATE);
+export function canMerge(a, b) {
+  if (!a || !b || a & b || (a | b) & RAW) return false; const x = a | b, onPlate = x & PLATE;
+  if ((a | b) & BAKED && a !== PLATE && b !== PLATE) return false;       // toppings go on before baking
+  if (onPlate && x & (BASE | CORN | CUT_MUSHROOM) && !(x & BAKED)) return false;
+  for (const i of [a, b]) if (i & FLAVOUR && !(i & RASAM)) return false; // flavours go in the pot, not on the plate
+  if ((x & GHEE && !(x & RICE)) || (x & (RICE | RASAM) && !onPlate)) return false;
+  return fits(x & ~PLATE);
+}
 export const recipeOf = item => item & PLATE ? RECIPES.findIndex(r => r.parts === (item & ~PLATE)) : -1;
 
 // ================= Furniture =================
 export const W = 16, H = 9, DOOR = { x: 15, z: 4 };                     // the door mat stays free
 export const COUNTER = 0, BREADBOX = 1, CHEESEBOX = 2, BOARD = 3, SINK = 4, RACK = 5, BIN = 6, TOMATOBOX = 7, PRESS = 8, FASTBOARD = 9, CHOPPER = 10, RAPID = 11,
-  POWERSINK = 12, WASHER = 13, SAFEPRESS = 14, TURBOPRESS = 15, BENCH = 16, GRABBER = 17, DESK = 18, TABLE_KIND = 30, FANCY_KIND = 31;
-export const CRATES = { [BREADBOX]: [BREAD, 'bread'], [CHEESEBOX]: [CHEESE, 'cheese'], [TOMATOBOX]: [TOMATO, 'tomato'] };
-export const CHOP = { [BOARD]: 1, [FASTBOARD]: 2 }, AUTOCHOP = { [CHOPPER]: 0.5, [RAPID]: 1 };          // chopping speed: by hand, and by itself
+  POWERSINK = 12, WASHER = 13, SAFEPRESS = 14, TURBOPRESS = 15, BENCH = 16, GRABBER = 17, DESK = 18,
+  BUNBOX = 19, MEATBOX = 20, LETTUCEBOX = 21, POTATOBOX = 22, GRILL = 23, FRYER = 24, DOUGHBOX = 25, MUSHROOMBOX = 26, CORNBOX = 27, ROLLER = 28, OVEN = 29, TABLE_KIND = 30, FANCY_KIND = 31,
+  MASALABOX = 32, MORTAR = 33, TAP = 34, POT = 35, COCONUTBOX = 36, PEPPERBOX = 37, LEMONBOX = 38, RICEBOX = 39, RICECOOKER = 40, GHEEBOX = 41;
+export const CRATES = { [BREADBOX]: [BREAD, 'bread'], [CHEESEBOX]: [CHEESE, 'cheese'], [TOMATOBOX]: [TOMATO, 'tomato'], [BUNBOX]: [BUN, 'bun'], [MEATBOX]: [RAW_PATTY, 'patty'], [LETTUCEBOX]: [LETTUCE, 'lettuce'], [POTATOBOX]: [POTATO, 'potato'],
+  [DOUGHBOX]: [DOUGH, 'dough'], [MUSHROOMBOX]: [MUSHROOM, 'mushrooms'], [CORNBOX]: [CORN, 'sweetcorn'], [MASALABOX]: [MASALA, 'masala'], [TAP]: [WATER, 'water'], [COCONUTBOX]: [COCONUT, 'coconut'], [PEPPERBOX]: [PEPPER, 'pepper'], [LEMONBOX]: [LEMON, 'lemon'], [RICEBOX]: [RAW_RICE, 'rice'], [GHEEBOX]: [GHEE, 'ghee'] };
+export const CHOP = { [BOARD]: 1, [FASTBOARD]: 2, [ROLLER]: 1, [MORTAR]: 1 }, AUTOCHOP = { [CHOPPER]: 0.5, [RAPID]: 1 };          // speed: by hand, and by itself
+export const PLACE = { [ROLLER]: 'pin', [MORTAR]: 'mortar' }, VERB = { [ROLLER]: 'Roll', [MORTAR]: 'Grind' };
+export const worksOn = (kind, item) => !!PROCESS[item] && PROCESS[item].at === PLACE[kind];
 export const WASH = { [SINK]: 1, [POWERSINK]: 2, [WASHER]: 1 }, AUTOWASH = { [WASHER]: 0.45 };
 export const PRESSES = { [PRESS]: { fast: 1, burn: 1 }, [SAFEPRESS]: { fast: 0.75, burn: 0 }, [TURBOPRESS]: { fast: 2, burn: 1.4 } };
+// Everything that cooks by itself. fast and burn: speeds. serves: portions from one go. plate: you need a plate to take it. burn 0: keeps food warm for as long as you like.
+export const COOKERS = { ...Object.fromEntries(Object.entries(PRESSES).map(([k, v]) => [k, { ...v, does: TOAST, verb: 'Toast it' }])),
+  [GRILL]: { fast: 1, burn: 1, does: { [RAW_PATTY]: PATTY }, verb: 'Grill it' }, [FRYER]: { fast: 1, burn: 0.9, does: { [CHIPS]: FRIES }, verb: 'Fry it', serves: 2 }, [OVEN]: { fast: 0.8, burn: 0.9, does: BAKE, verb: 'Bake it' },
+  [POT]: { fast: 0.9, burn: 0.35, serves: 2, plate: 1 }, [RICECOOKER]: { fast: 0.75, burn: 0, does: { [RAW_RICE]: RICE }, verb: 'Boil it', serves: 3, plate: 1 } };
+const BREW = GROUND | WATER;
+export const cookOf = (kind, item) => kind === POT ? ((item & BREW) === BREW ? RASAM | item & FLAVOUR : 0) : COOKERS[kind]?.does[item] || 0;       // what this will become, or 0 when it isn't cooking
+export const cooked = b => !!COOKERS[b.kind] && !!b.item && b.item !== BURNT && !cookOf(b.kind, b.item) && (b.kind !== POT || !!(b.item & RASAM));
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];                 // a grabber's output side: back, right, front, left
 export const isTable = kind => kind === TABLE_KIND || kind === FANCY_KIND;
 export const TABLE = 100, TILE = 200;                                   // targets: 0-99 appliances, 100-199 tables, 200+ a floor tile
 export const FREE = 0, COMING = 1, ORDER = 2, FOOD = 3, EAT = 4, CLEAR = 5;
-const START = [[BREADBOX, 0, 0], [CHEESEBOX, 1, 0], [COUNTER, 2, 0], [BOARD, 3, 0], [COUNTER, 4, 0], [COUNTER, 5, 0], [COUNTER, 2, 4], [COUNTER, 3, 4], [BIN, 0, 8], [COUNTER, 1, 8],
-  [SINK, 2, 8], [RACK, 3, 8], [COUNTER, 4, 8], [COUNTER, 5, 8], [COUNTER, 6, 0], [COUNTER, 6, 3], [COUNTER, 6, 4], [COUNTER, 6, 5], [COUNTER, 6, 8]];
+const SPOTS = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [2, 4], [3, 4], [0, 8], [1, 8], [2, 8], [3, 8], [4, 8], [5, 8], [6, 0], [6, 3], [6, 4], [6, 5], [6, 8]];
+// The menus share one room. start: what stands on each spot at first (the rest are counters). later: where new things go when a dish joins. team: an extra appliance for 3 or 4 players.
+export const MENUS = [
+  { name: 'Sandwiches', text: 'Chop, stack and toast', start: { 0: BREADBOX, 1: CHEESEBOX, 3: BOARD }, later: { [TOMATOBOX]: 2, [PRESS]: 5 }, team: [4, BOARD] },
+  { name: 'Burgers', text: 'Watch the grill and the fryer', start: { 0: BUNBOX, 1: MEATBOX, 3: GRILL }, later: { [CHEESEBOX]: 2, [POTATOBOX]: 6, [BOARD]: 7, [FRYER]: 5, [LETTUCEBOX]: 13, [TOMATOBOX]: 12 }, team: [4, GRILL] },
+  { name: 'Pizza', text: 'Roll, top and bake', start: { 0: DOUGHBOX, 1: ROLLER, 2: CHEESEBOX, 3: TOMATOBOX, 4: BOARD, 14: OVEN }, later: { [CORNBOX]: 7, [MUSHROOMBOX]: 6 }, team: [5, OVEN] },
+  { name: 'Rasam', text: 'Grind, boil and pour', start: { 0: MASALABOX, 1: MORTAR, 3: TAP, 4: POT, 9: RICEBOX, 12: RICECOOKER }, later: { [PEPPERBOX]: 2, [LEMONBOX]: 7, [COCONUTBOX]: 6, [GHEEBOX]: 13 }, team: [5, POT] },
+];
+const startKind = (food, i) => i === 8 ? BIN : i === 10 ? SINK : i === 11 ? RACK : MENUS[food].start[i] ?? COUNTER;
 const START_TABLES = [[9, 4], [13, 1], [9, 7], [13, 4], [9, 1]];
 
 // ================= Blueprints =================
 // kind: furniture you place. fx: works at once. up: what research can turn it into. staple: the shop always has one or two of these.
 export const BLUEPRINTS = [
   { name: 'Counter',        kind: COUNTER,    price: 15, staple: 1, text: 'Room to put things down' },
-  { name: 'Chopping board', kind: BOARD,      price: 30, staple: 1, up: [2, 3], text: 'One more place to chop' },
-  { name: 'Workstation',    kind: FASTBOARD,  price: 60, rare: 1, text: 'Chops twice as fast' },
-  { name: 'Chopper',        kind: CHOPPER,    price: 60, up: [4], text: 'Chops by itself, at half speed' },
-  { name: 'Rapid chopper',  kind: RAPID,      price: 90, rare: 1, text: 'Chops by itself, at full speed' },
+  { name: 'Chopping board', kind: BOARD,      price: 30, on: [0, 1, 2], staple: 1, up: [2, 3], text: 'One more place to chop' },
+  { name: 'Workstation',    kind: FASTBOARD,  price: 60, on: [0, 1, 2], rare: 1, text: 'Chops twice as fast' },
+  { name: 'Chopper',        kind: CHOPPER,    price: 60, on: [0, 1, 2], up: [4], text: 'Chops by itself, at half speed' },
+  { name: 'Rapid chopper',  kind: RAPID,      price: 90, on: [0, 1, 2], rare: 1, text: 'Chops by itself, at full speed' },
   { name: 'Sink',           kind: SINK,       price: 30, up: [6, 7], text: 'One more place to wash' },
   { name: 'Power sink',     kind: POWERSINK,  price: 60, rare: 1, text: 'Washes twice as fast' },
   { name: 'Dishwasher',     kind: WASHER,     price: 60, rare: 1, text: 'Washes by itself, slowly' },
-  { name: 'Press',          kind: PRESS,      price: 40, from: 3, up: [9, 10], text: 'Toast one more at a time' },
-  { name: 'Safety press',   kind: SAFEPRESS,  price: 60, rare: 1, from: 3, text: 'Never burns, but a bit slower' },
-  { name: 'Turbo press',    kind: TURBOPRESS, price: 60, rare: 1, from: 3, text: 'Twice as fast, but burns sooner' },
+  { name: 'Press',          kind: PRESS,      price: 40, on: S, from: 3, up: [9, 10], text: 'Toast one more at a time' },
+  { name: 'Safety press',   kind: SAFEPRESS,  price: 60, on: S, rare: 1, from: 3, text: 'Never burns, but a bit slower' },
+  { name: 'Turbo press',    kind: TURBOPRESS, price: 60, on: S, rare: 1, from: 3, text: 'Twice as fast, but burns sooner' },
   { name: 'Table',          kind: TABLE_KIND, price: 40, staple: 1, up: [12], text: 'Seats one more group' },
   { name: 'Fancy table',    kind: FANCY_KIND, price: 80, rare: 1, text: 'Guests here pay 50% more' },
   { name: 'Waiting bench',  kind: BENCH,      price: 40, max: 2, text: 'The queue waits 35% longer' },
-  { name: 'Bread crate',    kind: BREADBOX,   price: 20, text: 'Bread closer to where you need it' },
-  { name: 'Cheese crate',   kind: CHEESEBOX,  price: 20, text: 'Cheese closer to where you need it' },
-  { name: 'Tomato crate',   kind: TOMATOBOX,  price: 20, from: 2, text: 'Tomatoes closer to where you need them' },
+  { name: 'Bread crate',    kind: BREADBOX,   price: 20, on: S, text: 'Bread closer to where you need it' },
+  { name: 'Cheese crate',   kind: CHEESEBOX,  price: 20, on: [0, 1, 2], text: 'Cheese closer to where you need it' },
+  { name: 'Tomato crate',   kind: TOMATOBOX,  price: 20, on: SP, from: 2, text: 'Tomatoes closer to where you need them' },
   { name: 'Grabber',        kind: GRABBER,    price: 50, text: 'Moves food from the tile behind it to the tile in front' },
   { name: 'Research desk',  kind: DESK,       price: 50, max: 1, text: 'Work here during the day to upgrade the blueprint you kept' },
   { name: 'Extra plates',   fx: 'plateN',     price: 25, max: 5, staple: 1, text: 'Two more plates' },
-  { name: 'Sharp knives',   fx: 'knifeN',     price: 40, max: 3, text: 'Everyone chops 30% faster' },
+  { name: 'Sharp knives',   fx: 'knifeN',     price: 40, max: 3, text: 'Everyone chops, rolls and grinds 30% faster' },
   { name: 'Running shoes',  fx: 'shoesN',     price: 60, max: 3, text: 'Everyone moves 10% faster' },
   { name: 'Good reviews',   fx: 'heart',      price: 70, text: 'Get one heart back' },
+  { name: 'Grill',          kind: GRILL,      price: 40, on: B, text: 'Grill one more patty at a time' },
+  { name: 'Fryer',          kind: FRYER,      price: 40, on: B, from: 3, text: 'Fry one more basket at a time' },
+  { name: 'Bun crate',      kind: BUNBOX,     price: 20, on: B, text: 'Buns closer to where you need them' },
+  { name: 'Patty box',      kind: MEATBOX,    price: 20, on: B, text: 'Patties closer to where you need them' },
+  { name: 'Lettuce crate',  kind: LETTUCEBOX, price: 20, on: B, from: 5, text: 'Lettuce closer to where you need it' },
+  { name: 'Potato crate',   kind: POTATOBOX,  price: 20, on: B, from: 3, text: 'Potatoes closer to where you need them' },
+  { name: 'Oven',           kind: OVEN,       price: 45, on: P, text: 'Bake one more pizza at a time' },
+  { name: 'Rolling board',  kind: ROLLER,     price: 30, on: P, text: 'One more place to roll dough' },
+  { name: 'Dough box',      kind: DOUGHBOX,   price: 20, on: P, text: 'Dough closer to where you need it' },
+  { name: 'Sweetcorn crate', kind: CORNBOX,   price: 20, on: P, from: 2, text: 'Sweetcorn closer to where you need it' },
+  { name: 'Mushroom crate', kind: MUSHROOMBOX, price: 20, on: P, from: 4, text: 'Mushrooms closer to where you need them' },
+  { name: 'Rasam pot',      kind: POT,        price: 45, on: M, text: 'Boil a second rasam at the same time' },
+  { name: 'Mortar and pestle', kind: MORTAR,  price: 30, on: M, text: 'One more place to grind masala' },
+  { name: 'Rice cooker',    kind: RICECOOKER, price: 40, on: M, text: 'Keeps three more plates of rice warm' },
+  { name: 'Water tap',      kind: TAP,        price: 20, on: M, text: 'Water closer to the pot' },
+  { name: 'Masala box',     kind: MASALABOX,  price: 20, on: M, text: 'Masala closer to where you need it' },
+  { name: 'Rice sack',      kind: RICEBOX,    price: 20, on: M, text: 'Rice closer to the cooker' },
+  { name: 'Pepper jar',     kind: PEPPERBOX,  price: 20, on: M, from: 2, text: 'Pepper closer to the pot' },
+  { name: 'Lemon crate',    kind: LEMONBOX,   price: 20, on: M, from: 3, text: 'Lemons closer to the pot' },
+  { name: 'Coconut crate',  kind: COCONUTBOX, price: 20, on: M, from: 4, text: 'Coconut closer to the pot' },
+  { name: 'Ghee jar',       kind: GHEEBOX,    price: 20, on: M, from: 5, text: 'Ghee closer to the plates' },
 ];
 const priceOfKind = kind => BLUEPRINTS.find(b => b.kind === kind)?.price ?? 10;
+const sells = (b, food) => !b.on || b.on.includes(food);
 export const nameOf = kind => kind === RACK ? 'Plate rack' : kind === BIN ? 'Bin' : BLUEPRINTS.find(b => b.kind === kind)?.name;
 
 // ================= Cards =================
@@ -102,26 +178,39 @@ export const CARDS = [
   { name: 'Regulars',         good: 'Customers are 25% more patient', bad: '20% more customers', crowd: 1.2, patience: 1.25 },
   { name: 'Big appetites',    good: 'Everyone pays 20% more', bad: 'More people order two dishes', pay: 1.2, doubles: 0.25 },
   { name: 'Long lunches',     good: 'Customers are 20% more patient', bad: 'They take twice as long to eat', patience: 1.2, eat: 2 },
+  { name: 'Bowl of fries',    dish: 10, good: '15% fewer customers', bad: 'New dish: fries on their own', from: 3, crowd: 0.85 },
+  { name: 'Cheese and fries', dish: 11, good: '15% fewer customers', bad: 'New dish: a cheeseburger with fries', from: 3, crowd: 0.85 },
+  { name: 'Loaded burger',    dish: 12, good: '15% fewer customers', bad: 'New dish: cheese, lettuce and tomato in one burger', from: 5, crowd: 0.85 },
+  { name: 'Farmhouse pizza',  dish: 16, good: '15% fewer customers', bad: 'New dish: sweetcorn and mushroom pizza', from: 4, crowd: 0.85 },
+  { name: 'Pepper and ghee',  dish: 22, good: '15% fewer customers', bad: 'New dish: pepper rasam with ghee rice', from: 3, crowd: 0.85 },
+  { name: 'Lemon and ghee',   dish: 23, good: '15% fewer customers', bad: 'New dish: lemon rasam with ghee rice', from: 3, crowd: 0.85 },
+  { name: 'Coconut and ghee', dish: 24, good: '15% fewer customers', bad: 'New dish: coconut rasam with ghee rice', from: 4, crowd: 0.85 },
 ];
 const cardMul = (s, key) => s.cards.reduce((m, c) => m * (CARDS[c.id][key] ?? 1), 1), cardAdd = (s, key) => s.cards.reduce((m, c) => m + (CARDS[c.id][key] ?? 0), 0);
-export const menu = (s, day = s.day) => RECIPES.map((r, i) => i).filter(i => RECIPES[i].from <= day || s.cards.some(c => CARDS[c.id].dish === i));
+export const menu = (s, day = s.day) => RECIPES.map((r, i) => i).filter(i => RECIPES[i].on.includes(s.food) && (RECIPES[i].from <= day || s.cards.some(c => CARDS[c.id].dish === i)));
+export const freshDish = s => RECIPES.findIndex(r => r.on.includes(s.food) && r.from === s.day);       // the dish that is new today, or -1
+const partsOf = (s, day) => menu(s, day).reduce((a, i) => a | RECIPES[i].parts, 0);
 
 // ================= A run =================
-export const newState = () => ({ phase: LOBBY, day: 1, hearts: T.hearts, money: 0, left: 0, toCome: 0, spd: T.speed, rev: 0, practice: 0, served: 0, lost: 0, reroll: T.reroll, plateN: 0, knifeN: 0, shoesN: 0,
-  stations: START.map(([kind, x, z], id) => ({ id, kind, x, z, dir: 2, item: 0, n: 0, prog: 0 })),
+export const newState = (food = 0) => ({ food, phase: LOBBY, day: 1, hearts: T.hearts, money: 0, left: 0, toCome: 0, spd: T.speed, rev: 0, practice: 0, served: 0, lost: 0, reroll: T.reroll, plateN: 0, knifeN: 0, shoesN: 0,
+  stations: SPOTS.map(([x, z], id) => ({ id, kind: startKind(food, id), x, z, dir: 2, item: 0, n: 0, prog: 0 })),
   tables: START_TABLES.slice(0, 3).map(([x, z], id) => ({ id, x, z, fancy: false, st: FREE, pat: 0, dirty: 0 })),
   wants: [], guests: [], offers: [], choices: [], cards: [],
   parties: [], nextId: 1, arrive: [], clock: 0, endT: 0, researched: false });
 export const resetPlayer = p => Object.assign(p, { x: 1.5 + p.slot * 1.1, z: 2.4, ry: 0, item: 0, n: 0, work: 0, vote: 0, carry: 0, dir: 2, ready: false });
-export function startRun(s, players, day = 1) {
-  const n = players.size, rev = s.rev; Object.assign(s, newState(), { day, rev: (rev + 1) & 255 });
+export function choose(s, food) {              // the host picks a menu before opening; the kitchen changes at once
+  if ((s.phase !== LOBBY && s.phase !== OVER) || !MENUS[food] || (s.food === food && s.phase === LOBBY)) return;
+  Object.assign(s, newState(food), { rev: (s.rev + 1) & 255 });
+}
+export function startRun(s, players, day = 1, food = s.food) {
+  const n = players.size, rev = s.rev; Object.assign(s, newState(food), { day, rev: (rev + 1) & 255 });
   for (const p of players.values()) resetPlayer(p);
-  if (n > 2) { at(s, 4, 0).kind = BOARD; for (let i = 3; i < Math.min(5, n + 1); i++) s.tables.push({ id: i, x: START_TABLES[i][0], z: START_TABLES[i][1], fancy: false, st: FREE, pat: 0, dirty: 0 }); }     // bigger teams start with more
+  if (n > 2) { const [i, kind] = MENUS[food].team; s.stations[i].kind = kind; for (let i = 3; i < Math.min(5, n + 1); i++) s.tables.push({ id: i, x: START_TABLES[i][0], z: START_TABLES[i][1], fancy: false, st: FREE, pat: 0, dirty: 0 }); }     // bigger teams start with more
   for (let d = 2; d <= day; d++) newDishes(s, d);
   if (day > 1) { s.money = 80 * (day - 1); startPrep(s, players); } else startDay(s, players);
 }
 // Practice: a day with no clock and no patience. Customers come when callCustomer asks, or by themselves once practice is 2 (free practice).
-export function startPractice(s, players) { startRun(s, players); Object.assign(s, { practice: 1, toCome: 0, arrive: [], pairFrom: 99 }); }
+export function startPractice(s, players) { startRun(s, players, 1, SANDWICHES); Object.assign(s, { practice: 1, toCome: 0, arrive: [], pairFrom: 99 }); }
 export function callCustomer(s) { s.toCome = 1; s.arrive = [0]; }
 function stepPractice(s, players) {
   if (s.practice === 2 && !s.toCome && s.parties.filter(p => p.st !== 'gone').length < 2) { s.toCome = 1; s.arrive = [s.clock + 3]; }
@@ -153,13 +242,18 @@ function flood(s) {                           // walking routes from the door: f
   return from;
 }
 const beside = (from, x, z) => DIRS.map(([a, b]) => [x + a, z + b]).filter(([a, b]) => inRoom(a, b) && from.has(b * W + a));
+// What each part of a dish needs: [parts, furniture, how to call it].
+const NEEDS = [[SLICED, BREADBOX, 'the bread'], [CHEESE, CHEESEBOX, 'the cheese'], [CUT_TOMATO, TOMATOBOX, 'the tomatoes'], [BUN, BUNBOX, 'the buns'], [PATTY, MEATBOX, 'the patties'], [LETTUCE, LETTUCEBOX, 'the lettuce'], [FRIES, POTATOBOX, 'the potatoes'],
+  [BASE, DOUGHBOX, 'the dough'], [CUT_MUSHROOM, MUSHROOMBOX, 'the mushrooms'], [CORN, CORNBOX, 'the sweetcorn'], [RASAM, MASALABOX, 'the masala'], [RASAM, TAP, 'the water tap'], [PEPPER, PEPPERBOX, 'the pepper'], [LEMON, LEMONBOX, 'the lemons'], [COCONUT, COCONUTBOX, 'the coconut'],
+  [RICE, RICEBOX, 'the rice'], [GHEE, GHEEBOX, 'the ghee'], [SLICED | CUT_TOMATO | FRIES | CUT_MUSHROOM, BOARD, 'a chopping board'], [BASE, ROLLER, 'the rolling board'], [RASAM, MORTAR, 'the mortar and pestle'],
+  [TOASTIE, PRESS, 'the press'], [PATTY, GRILL, 'the grill'], [FRIES, FRYER, 'the fryer'], [BAKED, OVEN, 'the oven'], [RASAM, POT, 'the rasam pot'], [RICE, RICECOOKER, 'the rice cooker']];
+const needs = parts => NEEDS.filter(n => n[0] & parts);
+export const does = (kind, want) => want === BOARD ? !!AUTOCHOP[kind] || (!!CHOP[kind] && !PLACE[kind]) : want === PRESS ? !!PRESSES[kind] : want === SINK ? !!WASH[kind] : kind === want;      // can this do the job of that?
 export function blocked(s) {                  // what is wrong with this layout, or null
   const from = flood(s), open = f => s.stations.some(b => f(b.kind) && beside(from, b.x, b.z).length);
   for (const t of s.tables) if (!beside(from, t.x - 1, t.z).length || !beside(from, t.x + 1, t.z).length) return { text: "Customers can't reach both chairs of a table", id: t.id + TABLE };
   if (!s.tables.length) return { text: 'You need at least one table', id: -1 };
-  const dishes = menu(s), parts = dishes.reduce((a, i) => a | RECIPES[i].parts, 0);
-  for (const [f, name, need] of [[k => k === BREADBOX, 'the bread', 1], [k => k === CHEESEBOX, 'the cheese', 1], [k => k === TOMATOBOX, 'the tomatoes', parts & CUT_TOMATO], [k => CHOP[k] || AUTOCHOP[k], 'a chopping board', 1],
-    [k => PRESSES[k], 'the press', parts & TOASTIE], [k => k === RACK, 'the plates', 1], [k => WASH[k], 'the sink', 1]]) if (need && !open(f)) { const b = s.stations.find(b => f(b.kind)); return { text: b ? `Nobody can reach ${name}` : `The kitchen is missing ${name}`, id: b ? b.id : -1 }; }
+  for (const [, kind, name] of [...needs(partsOf(s)), [0, RACK, 'the plates'], [0, SINK, 'the sink']]) if (!open(k => does(k, kind))) { const b = s.stations.find(b => does(b.kind, kind)); return { text: b ? `Nobody can reach ${name}` : `The kitchen is missing ${name}`, id: b ? b.id : -1 }; }
   return null;
 }
 function route(s, t, side) {                  // a customer's way from the door to a chair
@@ -185,10 +279,9 @@ export function autoPlace(s, kind, near = { x: 4, z: 3 }) {      // put somethin
   s.money += Math.floor(priceOfKind(kind) / 2); return false;       // really no room: sold
 }
 function newDishes(s, day) {                  // a dish that joins the menu brings what it needs; it takes the place of a counter
-  const need = menu(s, day).reduce((a, i) => a | RECIPES[i].parts, 0);
-  for (const [kind, on, x] of [[TOMATOBOX, need & CUT_TOMATO, 2], [PRESS, need & TOASTIE, 5]]) {
-    if (!on || s.stations.some(b => b.kind === kind || (kind === PRESS && PRESSES[b.kind]))) continue;
-    const c = at(s, x, 0)?.kind === COUNTER ? at(s, x, 0) : s.stations.find(b => b.kind === COUNTER); if (c) { c.kind = kind; s.rev = (s.rev + 1) & 255; } else autoPlace(s, kind);
+  for (const [, kind] of needs(partsOf(s, day))) {
+    if (s.stations.some(b => does(b.kind, kind))) continue;
+    const spot = SPOTS[MENUS[s.food].later[kind]], here = spot && at(s, ...spot), c = here?.kind === COUNTER ? here : s.stations.find(b => b.kind === COUNTER); if (c) { c.kind = kind; s.rev = (s.rev + 1) & 255; } else autoPlace(s, kind);
   }
 }
 
@@ -250,12 +343,19 @@ export function grabPlan(p, id, s) {
   if (WASH[b.kind]) return hold === DIRTY ? plan('Put in sink', e => { b.n += p.n; put(0); e('put', id); }) : null;
   if (b.kind === BIN) return hold && hold !== PLATE && hold !== DIRTY ? plan('Throw away', e => { put(hold & PLATE); e('bin', id); }) : null;
   if (b.kind === BENCH || b.kind === DESK) return null;
-  if (PRESSES[b.kind]) {
-    if (!b.item) return TOAST[hold] ? plan('Toast it', e => { b.item = hold; b.prog = 0; put(0); e('press', id); }) : null;
-    if (TOAST[b.item]) return null;                                      // still toasting
-    if (!hold) return plan('Take out', e => { put(b.item); b.item = b.prog = 0; e('pick', id); });
-    return hold === PLATE && b.item !== BURNT ? plan('Plate it', e => { put(hold | b.item); b.item = b.prog = 0; e('add', id); }) : null;
+  const cook = COOKERS[b.kind];
+  if (cook) {
+    if (b.kind === POT && b.item !== BURNT && hold & (GROUND | WATER | FLAVOUR) && !(hold & PLATE)) {      // masala, water and one flavour go in, in any order; a flavour can even go in at the end
+      if (b.item & hold || (hold & FLAVOUR ? b.item & FLAVOUR : b.item & RASAM)) return null;
+      return plan(`Add ${hold & GROUND ? 'masala' : Object.values(CRATES).find(c => c[0] === hold)[1]}`, e => { b.item |= hold; put(0); e('splash', id, hold); });
+    }
+    if (!b.item) return cookOf(b.kind, hold) ? plan(cook.verb, e => { b.item = hold; b.prog = b.n = 0; put(0); e('press', id); }) : null;
+    if (b.item === BURNT) return hold ? null : plan('Clean out', e => { put(BURNT); b.item = b.n = b.prog = 0; e('pick', id); });
+    if (!cooked(b)) return null;                                         // still cooking
+    if (!hold) return cook.plate ? null : plan('Take out', e => { put(dip(b)); e('pick', id); });
+    return canMerge(hold, b.item) ? plan(b.kind === POT ? 'Pour rasam' : b.kind === RICECOOKER ? 'Add rice' : hold & PLATE ? 'Plate it' : 'Add', e => { put(hold | dip(b)); e('add', id); }) : null;
   }
+  if (b.kind === MORTAR && hold) return !b.item && hold === MASALA ? plan('Put in mortar', e => { b.item = hold; b.prog = 0; put(0); e('put', id); }) : null;
   // counters, boards, choppers and grabbers hold one thing
   if (!hold) return b.item ? plan('Pick up', e => { put(b.item, b.n); b.item = b.n = b.prog = 0; e('pick', id); }) : null;
   if (!b.item) return plan('Put down', e => { b.item = hold; b.n = p.n; b.prog = 0; put(0); e('put', id); });
@@ -263,11 +363,18 @@ export function grabPlan(p, id, s) {
   return hold & PLATE ? plan('Plate it', e => { put(hold | b.item); b.item = b.prog = 0; e('add', id); })
                       : plan('Add', e => { b.item |= hold; b.prog = 0; put(0); e('add', id); });
 }
+const dip = b => { const it = b.item; if (b.n > 1) b.n--; else b.item = b.n = b.prog = 0; return it; };      // take one portion
+export function why(p, id, s) {                // a short hint for the pick-up button when it can't do anything
+  const b = s.phase === DAY && id >= 0 && id < TABLE ? s.stations.find(b => b.id === id) : null; if (!b) return '';
+  if (!COOKERS[b.kind]) return '';
+  if (cookOf(b.kind, b.item)) return 'Cooking'; if (cooked(b)) return COOKERS[b.kind].plate && !(p.item & PLATE) ? 'Bring a plate' : '';
+  return b.kind === POT && b.item !== BURNT && !p.item ? (!(b.item & GROUND) ? 'Needs masala' : 'Needs water') : '';
+}
 export const keptUp = s => { const o = s.offers.find(o => o.kept); return o && BLUEPRINTS[o.id].up ? o : null; };
 export function workPlan(p, id, s) {         // what the process button would do
   if (s.phase === PREP) return p.carry - 1 === GRABBER || (!p.carry && s.stations.find(b => b.id === id)?.kind === GRABBER) ? 'Turn' : null;
   const b = id >= 0 && id < TABLE ? s.stations.find(b => b.id === id) : null; if (!b) return null;
-  if (CHOP[b.kind] && PROCESS[b.item]) return 'Chop';
+  if (CHOP[b.kind] && worksOn(b.kind, b.item)) return VERB[b.kind] || 'Chop';
   if (WASH[b.kind] && b.n > 0) return 'Wash';
   if (b.kind === DESK && !s.researched && keptUp(s)) return 'Research';
   return null;
@@ -285,7 +392,7 @@ export function work(p, id, s, emit) {
 // ================= Between days =================
 const owned = (s, kind) => isTable(kind) ? s.tables.filter(t => t.fancy === (kind === FANCY_KIND)).length : s.stations.filter(b => b.kind === kind).length;
 function forSale(s) {
-  return BLUEPRINTS.map((b, i) => i).filter(i => { const b = BLUEPRINTS[i]; return !b.rare && (b.from || 0) <= s.day && (b.fx === 'heart' ? s.hearts < T.maxHearts : b.fx ? s[b.fx] < b.max : !b.max || owned(s, b.kind) < b.max) && !s.offers.some(o => o.id === i); });
+  return BLUEPRINTS.map((b, i) => i).filter(i => { const b = BLUEPRINTS[i]; return !b.rare && sells(b, s.food) && (b.from || 0) <= s.day && (b.fx === 'heart' ? s.hearts < T.maxHearts : b.fx ? s[b.fx] < b.max : !b.max || owned(s, b.kind) < b.max) && !s.offers.some(o => o.id === i); });
 }
 function stock(s) {                           // fill the shop: first something basic, then anything
   const kept = s.offers.filter(o => o.kept); s.offers = kept;
@@ -335,7 +442,7 @@ function stepPrep(s, players, dt, emit) {
 }
 function endDay(s, players, emit) {
   for (const p of players.values()) Object.assign(p, { vote: 0, work: 0, item: 0, n: 0 });
-  emit('dayend', -2); const free = f => CARDS.map((c, i) => i).filter(i => f(CARDS[i]) && !s.cards.some(c => c.id === i) && (CARDS[i].from || 0) <= s.day), pick = a => a.length ? [{ id: a[Math.floor(Math.random() * a.length)] }] : [];
+  emit('dayend', -2); const free = f => CARDS.map((c, i) => i).filter(i => f(CARDS[i]) && (!CARDS[i].dish || RECIPES[CARDS[i].dish].on.includes(s.food)) && !s.cards.some(c => c.id === i) && (CARDS[i].from || 0) <= s.day), pick = a => a.length ? [{ id: a[Math.floor(Math.random() * a.length)] }] : [];
   if (s.day % T.cardEvery === 0) { s.choices = [...pick(free(c => c.dish)), ...pick(free(c => !c.dish))]; if (s.choices.length < 2) s.choices.push(...pick(free(c => !c.dish).filter(i => !s.choices.some(o => o.id === i)))); }
   if (s.day % T.cardEvery === 0 && s.choices.length) { s.phase = CARD; s.left = T.voteS; clean(s); } else nextDay(s, players);
 }
@@ -399,7 +506,8 @@ function leave(s, party, mad, emit) {
 // ================= Machines =================
 function accepts(b, item) {                   // could a grabber push this item into b right now?
   if (!b || !item) return false;
-  if (WASH[b.kind]) return item === DIRTY; if (b.kind === BIN) return !!(item & BURNT); if (PRESSES[b.kind]) return !b.item && !!TOAST[item];
+  if (WASH[b.kind]) return item === DIRTY; if (b.kind === BIN) return !!(item & BURNT); if (b.kind === POT) return b.item !== BURNT && !(b.item & item) && (item === GROUND || item === WATER ? !(b.item & RASAM) : !!(item & FLAVOUR) && !(item & RASAM) && !(b.item & FLAVOUR));
+  if (COOKERS[b.kind]) return !b.item && !!cookOf(b.kind, item); if (b.kind === MORTAR) return !b.item && item === MASALA;
   if (CHOP[b.kind] || AUTOCHOP[b.kind] || b.kind === COUNTER) return !b.item || canMerge(item, b.item);
   return b.kind === GRABBER && !b.item;
 }
@@ -408,13 +516,13 @@ function stepGrabber(s, b, dt, emit) {
   if (b.item) {
     if (!accepts(to, b.item)) { b.prog = Math.min(b.prog + dt / T.grab, 0.5); return; }
     b.prog += dt / T.grab; if (b.prog < 1) return;
-    if (WASH[to.kind]) to.n += b.n; else if (to.kind !== BIN) { to.item |= b.item; to.prog = 0; if (PRESSES[to.kind]) emit('press', to.id); }
+    if (WASH[to.kind]) to.n += b.n; else if (to.kind !== BIN) { to.item |= b.item; if (to.kind === POT) emit('splash', to.id, b.item); else { to.prog = 0; if (COOKERS[to.kind]) { to.n = 0; emit('press', to.id); } } }
     b.item = b.n = b.prog = 0; return;
   }
   b.prog = 0; if (!src) return;
-  const it = CRATES[src.kind] ? CRATES[src.kind][0] : src.kind === RACK ? (src.n > 0 ? PLATE : 0) : PRESSES[src.kind] ? (TOAST[src.item] ? 0 : src.item) : CHOP[src.kind] || AUTOCHOP[src.kind] ? (PROCESS[src.item] ? 0 : src.item) : src.kind === COUNTER ? src.item : 0;
+  const it = CRATES[src.kind] ? CRATES[src.kind][0] : src.kind === RACK ? (src.n > 0 ? PLATE : 0) : COOKERS[src.kind] ? (cookOf(src.kind, src.item) || (COOKERS[src.kind].plate && src.item !== BURNT) ? 0 : src.item) : CHOP[src.kind] || AUTOCHOP[src.kind] ? (worksOn(src.kind, src.item) ? 0 : src.item) : src.kind === COUNTER ? src.item : 0;
   if (!it || (!accepts(to, it) && (CRATES[src.kind] || src.kind === RACK || !to))) return;       // never takes from a crate without somewhere to put it
-  b.item = it; b.n = it === DIRTY ? src.n : 0; if (src.kind === RACK) src.n--; else if (!CRATES[src.kind]) src.item = src.n = src.prog = 0;
+  b.item = it; b.n = it === DIRTY ? src.n : 0; if (src.kind === RACK) src.n--; else if (COOKERS[src.kind]) dip(src); else if (!CRATES[src.kind]) src.item = src.n = src.prog = 0;
 }
 const washing = (s, b, amount, emit) => { b.prog += amount; if (b.prog >= 1) { b.prog = 0; b.n--; const r = s.stations.find(x => x.kind === RACK); r.n++; emit('washed', b.id, r.id); } };
 const chopping = (b, amount, emit) => { b.prog += amount / PROCESS[b.item].time; if (b.prog < 1) return false; b.item = PROCESS[b.item].to; b.prog = 0; emit('chopped', b.id); return true; };
@@ -434,11 +542,11 @@ export function step(s, players, dt, emit) {
     else washing(s, b, dt / T.wash * WASH[b.kind], emit);
   }
   for (const b of s.stations) {                // machines work by themselves
-    const press = PRESSES[b.kind];
-    if (press && b.item && b.item !== BURNT) {
-      const done = TOAST[b.item]; b.prog += done ? dt / T.toast * press.fast : dt / T.burn * press.burn;
-      if (b.prog >= 1) { b.prog = 0; b.item = done || BURNT; emit(done ? 'toasted' : 'burnt', b.id); }
-    } else if (AUTOCHOP[b.kind] && PROCESS[b.item]) chopping(b, dt / T.chop * AUTOCHOP[b.kind] * knife, emit);
+    const cook = COOKERS[b.kind], done = cook && cookOf(b.kind, b.item);
+    if (cook && (done || cooked(b))) {
+      b.prog += done ? dt / T.toast * cook.fast : dt / T.burn * cook.burn;
+      if (b.prog >= 1) { b.prog = 0; b.item = done || BURNT; b.n = done ? cook.serves || 1 : 0; emit(done ? 'toasted' : 'burnt', b.id); }
+    } else if (AUTOCHOP[b.kind] && worksOn(b.kind, b.item)) chopping(b, dt / T.chop * AUTOCHOP[b.kind] * knife, emit);
     else if (AUTOWASH[b.kind] && b.n > 0) washing(s, b, dt / T.wash * AUTOWASH[b.kind], emit);
     else if (b.kind === GRABBER) stepGrabber(s, b, dt, emit);
   }
