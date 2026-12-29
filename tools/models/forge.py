@@ -148,7 +148,7 @@ class Model:
         if len(F):
             v,f,w=compact(V,F,b.W); N=vnormals(v,f); sv,sf=simplify(v,f,skinN*Q[0]); from scipy.spatial import cKDTree as T; k=T(v).query(sv,3)[1]; w2=b.weights(sv,sf,2); s.put(sv,sf,s.skin,norm(N[k].mean(1)),W=w2,mat=SKIN,name='skin')
             if hasattr(s,'handcol'):           # gloves are the hands in another colour
-                p=s.parts[-1]; far=np.maximum(*[np.einsum('ij,j->i',sv-b.J['wrist.'+d],norm(b.J['wrist.'+d]-b.J['lowerarm01.'+d]))*(w2[:,RF if d=='R' else LF]>.5) for d in 'RL']); k=(far[sf]>-.004).all(1); s.parts.pop()
+                p=s.parts[-1]; far=np.maximum(*[np.where(w2[:,RF if d=='R' else LF]>.5,np.einsum('ij,j->i',sv-b.J['wrist.'+d],norm(b.J['wrist.'+d]-b.J['lowerarm01.'+d])),-9) for d in 'RL']); k=(far[sf]>-.004).all(1); s.parts.pop()
                 for c,q,mt in ((s.skin,~k,SKIN),(s.handcol,k,CLOTH)):
                     if q.any(): V2,F2,N2,W2=compact(p['V'],p['F'][q],p['N'],p['W']); s.put(V2,F2,c,N2,W=W2,mat=mt,name='skin')
         for p in s.parts:

@@ -41,7 +41,7 @@ One special costs `T.spCost` and you can save `T.spStore` of them. `T.spHit`, `T
 - **Ring-outs:** on the roof, an enemy launched past either end is gone, for double XP (`roof` on the area, `off` in `body`). Players can't fall.
 - **Hazards** (`RIG`): the low bridge (roll under it), dodgems and the ghost train. Each marks its lane in red first, and hits enemies for `T.rigFoe` too.
 - **Fireworks crates** launch every enemy nearby. The **high striker** drops a mallet.
-- **Pins** lobs juggling pins at marked spots. **Stilts** ignores light hits until his poise breaks, then topples onto others (`topple`). Low moves such as Rasteira topple him at once.
+- **Pins** lobs juggling pins at marked spots. **Stilts** ignores light hits until his poise breaks, then topples onto others (`topple`). Low moves such as Floor Sweep topple him at once.
 - **The Ringmaster:** long whip, vanishes and reappears behind you, drops stage weights below 62% health, sends dodgems below 34%.
 - **Levels 7 and 8** each teach a new ability.
 - `node tools/balance_last_bus.mjs 10 casual 2 6` plays stage 2 with bots starting at level 6.
@@ -51,9 +51,9 @@ One special costs `T.spCost` and you can save `T.spStore` of them. `T.spHit`, `T
 | Fighter | Style | Heavy | Punch, Heavy | 2 punches, Heavy | 3 punches, Heavy |
 |---|---|---|---|---|---|
 | Jo | Boxing | Haymaker | Liver Shot | Uppercut | Dempsey Roll |
-| Moose | Wrestling | Big Boot | Headbutt | Suplex | Dropkick |
-| Kiko | Taekwondo | Side Kick | Axe Kick | Rising Kick | Tornado Kick |
-| Vee | Capoeira | Meia Lua | Rasteira | Au Batido | Helicoptero |
+| Moose | Karate | Front Kick | Hammer Fist | Roundhouse | Stepping Side Kick |
+| Kiko | Taekwondo | Side Kick | Axe Kick | Rising Kick | Butterfly Kick |
+| Vee | Breakdance | Butterfly Twist | Floor Sweep | Cartwheel Kick | Handstand Spin |
 
 - Each fighter's `heavy` list in `FIGHTERS` names the four moves; their numbers, names and tips are in `MOVES` (`JO0` to `VE3`). Poses are in `fighters.js`: `STANCE`, `OWN` (shared moves in each style), and `SPIN`, `FLIP` and `HANDSTAND` for whole-body turns.
 - Quick taps are remembered: Heavy waits until the punches you tapped have come out.
@@ -85,8 +85,11 @@ To set up: `pip install numpy scipy scikit-image libigl pyfqmr`, clone github.co
 
 - **Reach:** `reach` on each move, plus a step towards the enemy you are facing (`T.stepIn`, stopping `T.gap` away).
 - **Weight of a blow:** `PACE` in `rules.js` sets three numbers per move: extra build-up, how long the finished pose is held, and how long both fighters freeze when it lands. Raise them for heavier, lower them for snappier. Everything else (poses, trails, sounds, damage) follows these.
-- **Four beats:** `WIND` in `fighters.js` holds the build-up poses; `phased` turns each attack into load, snap (3 frames), hold, recover. Fighters facing left are mirrored, so a pose only has to look right facing right.
-- **Idles:** each fighter has a way of standing (in `update`) and two longer routines in `IDLES` (`fighters.js`) that play in turn after a few quiet seconds. Any input cuts them short.
+- **Four beats (moves without a recording):** `WIND` in `fighters.js` holds the build-up poses; `phased` turns each attack into load, snap (3 frames), hold, recover. Fighters facing left are mirrored, so a pose only has to look right facing right.
+- **Idles:** one short loop each, with nothing big in it. `IDLE` in `fighters.js` sets how long it takes (`beat`), how far they rock and dip, and how much the shoulders and hands drift. Feet stay planted (`plant`).
+- **Moves from recordings:** `mocap.js` holds real movement from the Carnegie Mellon library (mocap.cs.cmu.edu), fitted to our bodies frame by frame: all of Jo's, Kiko's and Vee's main moves except Kiko's Axe Kick. Moose's are four fitted poses each, in `KEYED` in `fighters.js`; his jab, chop and hammer fist were reshaped by hand, and the Axe Kick was posed from published measurements. `python3 tools/mocap/convert.py p2 KI3` rebuilds one move; `tools/mocap/moves.py` says which stretch of which clip it uses. Timing still comes from `MOVES` and `PACE`, so the recordings stretch to fit.
+- **Where hits land:** `TOUCH` in `rules.js` is how far away the enemy stands when each fist or foot reaches them, one number per blow. A fighter steps in before every blow and arrives as it lands. The real reach is always at least `T.spare` more than that, so the last blow's knock-back can't push them out of range. Measure again after changing a move, then run `node tools/test_last_bus_reach.mjs`, which plays every combo from five distances and four tapping speeds.
+- **Jo's uppercut** follows the recording up to the hit, then carries on straight up with a hop (`rise` in `tools/mocap/moves.py`). The hop is only for show; the rules keep Jo on the ground.
 - **Squash and stretch:** in `update` in `fighters.js`, on a spring: coil, stretch into the blow, squeezed when hit, stretched in flight, flattened on landing. `tx` is front to back, `ty` is height.
 - **Aiming:** `AIM` lists the punches whose arm is pointed at the target automatically, however far the body turns. `contact` in `rules.js` decides how far away the enemy is when a blow lands.
 - **Hit stop:** `s` on each move freezes both fighters. Nobody can hurt you while your own blow freezes you.

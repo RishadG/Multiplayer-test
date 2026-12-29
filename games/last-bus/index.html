@@ -94,7 +94,7 @@ let picker, seen = null, learning = false;
 await Promise.race([Promise.all(['400 20px "LB Title"', '600 16px "LB Text"', '800 16px "LB Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 const game = createGame({
-  id: 'last-bus', version: 11, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
+  id: 'last-bus', version: 12, title: 'Last Bus Home', maxPlayers: 4, orientation: 'landscape', snapDistance: 1.6,
   tagline: 'The Skivers have taken the last bus. Punch your way to the depot.', practice: 'Play solo', soloName: 'Solo',
   lobby(el) { picker = makePicker(el);
     const solo = document.querySelector('[data-solo]'), row = document.createElement('div'), b = document.createElement('button'); row.className = 'two'; solo.before(row); b.type = 'button'; b.id = 'tut'; b.textContent = 'Tutorial'; row.append(b, solo); b.onclick = () => { learning = true; solo.click(); };

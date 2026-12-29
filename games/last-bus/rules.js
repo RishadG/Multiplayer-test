@@ -5,7 +5,7 @@
 export const T = {
   depth: 5.2, view: 6.4,                 // walkable depth; half the width of the shared screen
   depthRun: 1.25,                        // walking up and down, against sideways: faster, because the camera flattens depth
-  stepIn: 1.2, gap: 0.85,                // punches step up to this far towards an enemy, and stop this close
+  stepIn: 1.2, gap: 0.85, spare: .42,                // punches step up to this far towards an enemy, and stop this close
   roll: 8.5, rollTime: 0.36, tapTwice: 0.32,             // dodge roll: speed, length, and how soon the second tap of Jump must come
   stagger: 0.5,                          // how long a light hit keeps an enemy reeling: long enough for the next blow to wind up
   gravity: 22, jump: 8.2, run: 1.6, runAfter: 0.45,      // hold a direction this long to start running
@@ -35,11 +35,11 @@ export const MAX_LEVEL = T.xp.length;
 export const FIGHTERS = [
   { name: 'Jo', style: 'Boxing', about: 'Tight guard, fast hands, one big punch.', heavy: ['JO0', 'JO1', 'JO2', 'JO3'], hp: 100, atk: 10, spd: 3.7, haste: 1, special: 'Rising Upper', sp: 'RISE',
     learn: [['finish', 'Straight Finish', 'A 4th punch sends them flying into their friends'], ['elbow', 'Back Elbow', 'Punch also hits someone sneaking up behind you'], ['fire', 'Hot Shot', 'Push a direction with Special to throw a fireball'], ['slam', 'Meteor Fist', 'Jump, then Heavy: slam the ground'], ['wind', 'Second Wind', 'Every enemy you finish restores health'], ['flurry', 'Speed Bag', 'Your punches come out 20% faster'], ['twin', 'Double Shot', 'Hot Shot throws two fireballs']] },
-  { name: 'Moose', style: 'Wrestling', about: 'Slow and tough. Chops, slams and throws.', heavy: ['MO0', 'MO1', 'MO2', 'MO3'], hp: 115, atk: 11.5, spd: 3.1, haste: 0.88, special: 'Lariat', sp: 'LARIAT',
+  { name: 'Moose', style: 'Karate', about: 'Slow and tough. Heavy kicks, chops and throws.', heavy: ['MO0', 'MO1', 'MO2', 'MO3'], hp: 115, atk: 11.5, spd: 3.1, haste: 0.88, special: 'Lariat', sp: 'LARIAT',
     learn: [['grab', 'Bear Grab', 'Walk into anyone to grab them, dazed or not'], ['pile', 'Pile Driver', 'While holding someone, Jump: slam them for triple XP'], ['tough', 'Thick Skin', "Light hits don't interrupt your attacks"], ['bowl', 'Bowling', 'Thrown enemies hit twice as hard'], ['quake', 'Earthshaker', 'Lariat ends with a shockwave'], ['mail', 'Air Mail', 'Thrown enemies land with a shockwave'], ['feast', 'Big Appetite', 'Food heals you twice as much, and your team a little']] },
   { name: 'Kiko', style: 'Taekwondo', about: 'All kicks. Quick, long reach, light hits.', heavy: ['KI0', 'KI1', 'KI2', 'KI3'], hp: 88, atk: 8.4, spd: 4.4, haste: 1.25, special: 'Cyclone Kick', sp: 'CYCLONE',
     learn: [['chain', 'Quick Six', 'Your combo grows to six hits and ends in a launch'], ['dive', 'Dive Kick', 'Jump, then Heavy: dive, and bounce off whoever you hit'], ['slip', 'Counter Step', 'Attacks straight out of a dodge roll hit 60% harder'], ['air', 'Sky Cyclone', 'Use Cyclone Kick in the air'], ['blur', 'Blur', 'Run 20% faster, and running attacks launch'], ['comet', 'Comet Kick', 'Dive Kick lands with a shockwave'], ['cheap', 'Light Step', 'Cyclone Kick costs half as much']] },
-  { name: 'Vee', style: 'Capoeira', about: 'Spinning kicks hit both sides. Boombox for range.', heavy: ['VE0', 'VE1', 'VE2', 'VE3'], hp: 99, atk: 9, spd: 3.6, haste: 1, special: 'Bass Blast', sp: 'BLAST',
+  { name: 'Vee', style: 'Breakdance', about: 'Spins and floor moves hit both sides. Boombox for range.', heavy: ['VE0', 'VE1', 'VE2', 'VE3'], hp: 99, atk: 9, spd: 3.6, haste: 1, special: 'Bass Blast', sp: 'BLAST',
     learn: [['wave', 'Feedback', 'A 4th hit blasts everyone in front of you'], ['pierce', 'Full Volume', 'Bass Blast goes through everyone and dazes them'], ['heal', 'Good Vibes', 'Bass Blast also heals you and nearby teammates'], ['slam', 'Drop the Beat', 'Jump, then Heavy: slam the ground'], ['cheap', 'Amplifier', 'Bass Blast costs half as much'], ['encore', 'Encore', 'Bass Blast fires both ways'], ['hype', 'Hype', 'Every enemy you finish charges your special']] },
 ];
 export const has = (p, a) => { const i = FIGHTERS[p.look].learn.findIndex(l => l[0] === a); return i >= 0 && p.lvl >= i + 2; };
@@ -125,20 +125,20 @@ export const MOVES = {
   // Heavy moves: which one comes out depends on how many punches came first (none, one, two, three). `daze` dazes at once, `flip` throws them behind you, `one` hits one person.
   JO0: { name: 'Haymaker', tip: 'Knocks them into their friends', dur: .6, next: .46, as: 'heavy', hits: [l(.2, 1.5, { push: 8, up: 3.4, s: .2, reach: 1.6, dz: .75, ram: .9 })], go: [.08, .2, 4] },
   JO1: { name: 'Liver Shot', tip: 'Dazes at once', dur: .48, next: .32, as: 'heavy', hits: [f(.14, 1.2, { kind: 'z', daze: 1, s: .2, reach: 1.4, dz: .7, push: .5 })], go: [0, .12, 3] },
-  JO2: { name: 'Uppercut', tip: 'Launches them. Keep punching', dur: .55, next: .38, as: 'heavy', hits: [l(.18, 1.3, { push: 1.3, up: 7.4, s: .18, reach: 1.4, dz: .8, hy: 2 })], go: [.06, .18, 3] },
+  JO2: { name: 'Uppercut', tip: 'Leaps up and launches them. Keep punching', dur: .68, next: .38, as: 'heavy', hits: [l(.18, 1.3, { push: 1.3, up: 7.4, s: .18, reach: 1.4, dz: .8, hy: 2 })], go: [.06, .18, 3] },
   JO3: { name: 'Dempsey Roll', tip: 'A flurry of hooks, then a knockout blow', dur: .95, next: .78, as: 'heavy', hits: [.1, .24, .38].map(t => f(t, .45, { ...JAB, hard: 1, s: .07, push: .7, reach: 1.5 })).concat(l(.58, 1.5, { push: 8.5, up: 4.2, s: .22, reach: 1.7, dz: .8, ram: 1 })), go: [0, .58, 1.4] },
-  MO0: { name: 'Big Boot', tip: 'Shoves them across the street', dur: .6, next: .46, as: 'heavy', hits: [l(.2, 1.4, { push: 8, up: 3, s: .2, reach: 1.6, dz: .75, ram: .9 })], go: [.08, .2, 3] },
-  MO1: { name: 'Headbutt', tip: 'Dazes at once, ready to grab', dur: .5, next: .34, as: 'heavy', hits: [f(.17, 1.2, { kind: 'z', daze: 1, s: .22, reach: 1.35, dz: .75, push: .3 })], go: [.05, .17, 3] },
-  MO2: { name: 'Suplex', tip: 'Throws them behind you, for double XP', dur: .85, next: .68, as: 'throw', inv: .4, hits: [l(.24, 1.9, { flip: 1, one: 1, push: 5, up: 6.8, s: .16, reach: 1.4, dz: .8, ram: 1.1 })], go: [0, .1, 2] },
-  MO3: { name: 'Dropkick', tip: 'Hits hardest and flies furthest', dur: .85, next: .66, as: 'heavy', hits: [l([.17, .34], 2.1, { reach: 1.5, dz: .85, hy: 1.6, push: 10, up: 3.8, s: .24, ram: 1.4 })], go: [.06, .3, 5] },
+  MO0: { name: 'Front Kick', tip: 'Shoves them across the street', dur: .6, next: .46, as: 'heavy', hits: [l(.2, 1.4, { push: 8, up: 3, s: .2, reach: 1.6, dz: .75, ram: .9 })], go: [.08, .2, 3] },
+  MO1: { name: 'Hammer Fist', tip: 'Dazes at once, ready to grab', dur: .55, next: .36, as: 'heavy', hits: [f(.17, 1.2, { kind: 'z', daze: 1, s: .22, reach: 1.35, dz: .75, push: .3 })], go: [.05, .17, 3] },
+  MO2: { name: 'Roundhouse', tip: 'Launches them. Keep punching', dur: .62, next: .44, as: 'heavy', hits: [l(.2, 1.35, { push: 1.4, up: 7.3, s: .18, reach: 1.6, dz: .85, hy: 2 })], go: [.06, .2, 3] },
+  MO3: { name: 'Stepping Side Kick', tip: 'Hits hardest and flies furthest', dur: .78, next: .62, as: 'heavy', hits: [l(.24, 2.1, { reach: 1.7, dz: .85, hy: 1.6, push: 10, up: 3.8, s: .24, ram: 1.4 })], go: [.04, .24, 4] },
   KI0: { name: 'Side Kick', tip: 'The longest reach of all', dur: .5, next: .36, as: 'heavy', hits: [l(.16, 1.3, { push: 7.5, up: 3, s: .18, reach: 1.95, dz: .7, ram: .8 })], go: [.05, .16, 4] },
   KI1: { name: 'Axe Kick', tip: 'Dazes, and hits people on the ground', dur: .58, next: .4, as: 'heavy', hits: [f(.25, 1.4, { kind: 'z', daze: 1, low: 1, s: .2, reach: 1.45, dz: .75, push: .3 })], go: [0, .2, 2] },
   KI2: { name: 'Rising Kick', tip: 'Launches them. Keep kicking', dur: .55, next: .38, as: 'heavy', hits: [l(.15, 1.2, { push: 1.3, up: 7.4, s: .16, reach: 1.45, dz: .8, hy: 2 })], go: [.05, .15, 3] },
-  KI3: { name: 'Tornado Kick', tip: 'Three spinning kicks, all around you', dur: .9, next: .72, as: 'heavy', hits: [.16, .34].map(t => f(t, .65, { reach: 1.55, back: 1.5, dz: 1, hy: 1.8, hard: 1, s: .07, push: .6 })).concat(l(.54, 1.4, { reach: 1.7, back: 1.5, dz: 1, hy: 1.8, push: 7.5, up: 4.4, s: .2, ram: .8 })), go: [.05, .5, 2.6] },
-  VE0: { name: 'Meia Lua', tip: 'Spinning heel kick, front and back', dur: .62, next: .46, as: 'heavy', hits: [l(.23, 1.3, { reach: 1.65, back: 1.55, dz: 1, push: 6, up: 3.8, s: .18, ram: .6 })], go: [0, .2, 2] },
-  VE1: { name: 'Rasteira', tip: 'Trips everyone around you', dur: .55, next: .36, as: 'heavy', hits: [l(.16, .9, { low: 1, reach: 1.55, back: 1.55, dz: 1.05, push: 1, up: 3, s: .13 })], go: [0, .14, 2] },
-  VE2: { name: 'Au Batido', tip: 'Cartwheel kick that launches them', dur: .68, next: .5, as: 'heavy', hits: [l([.13, .42], 1.3, { reach: 1.15, dz: .8, hy: 2, push: 1.6, up: 7.2, s: .16 })], go: [.04, .44, 4.5] },
-  VE3: { name: 'Helicoptero', tip: 'Handstand spin that clears the crowd', dur: 1.08, next: .88, as: 'heavy', hits: [.22, .4, .58].map(t => f(t, .45, { reach: 1.6, back: 1.6, dz: 1.1, hard: 1, s: .06, push: .4 })).concat(l(.76, 1.3, { reach: 1.8, back: 1.8, dz: 1.2, push: 7, up: 4.6, s: .2, ram: .7 })), go: [0, .1, 2] },
+  KI3: { name: 'Butterfly Kick', tip: 'A flying spin: both legs hit all around you', dur: .9, next: .72, as: 'heavy', hits: [f(.24, 1, { reach: 1.7, back: 1.5, dz: 1, hy: 1.8, hard: 1, s: .09, push: .5 }), l(.46, 1.7, { reach: 1.85, back: 1.5, dz: 1, hy: 1.8, push: 7.5, up: 4.4, s: .2, ram: .8 })], go: [.05, .46, 2.6] },
+  VE0: { name: 'Butterfly Twist', tip: 'A spinning leap that hits front and back', dur: .62, next: .46, as: 'heavy', hits: [l(.23, 1.3, { reach: 1.65, back: 1.55, dz: 1, push: 6, up: 3.8, s: .18, ram: .6 })], go: [0, .2, 2] },
+  VE1: { name: 'Floor Sweep', tip: 'Trips everyone around you', dur: .55, next: .36, as: 'heavy', hits: [l(.16, .9, { low: 1, reach: 1.55, back: 1.55, dz: 1.05, push: 1, up: 3, s: .13 })], go: [0, .14, 2] },
+  VE2: { name: 'Cartwheel Kick', tip: 'Rolls right through and launches them', dur: .68, next: .5, as: 'heavy', hits: [l([.13, .42], 1.3, { reach: 1.55, dz: .8, hy: 2, push: 1.6, up: 7.2, s: .16 })], go: [.04, .44, 4.5] },
+  VE3: { name: 'Handstand Spin', tip: 'Kicks all round her and clears the crowd', dur: 1.08, next: .88, as: 'heavy', hits: [.22, .4, .58].map(t => f(t, .45, { reach: 1.6, back: 1.6, dz: 1.1, hard: 1, s: .06, push: .4 })).concat(l(.76, 1.3, { reach: 1.8, back: 1.8, dz: 1.2, push: 7, up: 4.6, s: .2, ram: .7 })), go: [0, .1, 2] },
   ROLL: { dur: .46, next: .34, inv: .34 },
   ELBOW: { dur: .34, next: .24, hits: [l(.09, 1, { reach: .1, back: 1.4, push: -5, s: .15 })] },
   STOMP: { dur: .4, next: .3, hits: [f(.16, .9, { reach: 1.1, low: 1, s: .07 })] },
@@ -182,7 +182,7 @@ export const MOVES = {
 // A long build-up also earns 20% more damage. The times in MOVES are the bare move; this is added on top. Light attacks stay quick so buttons feel instant, heavy ones wind up, land and hang.
 const PACE = {
   J1: [.02, .03, .1], J2: [.02, .03, .1], J3: [.05, .06, .16], FIN: [.12, .1, .25], ELBOW: [.03, .04, .16], STOMP: [.06, .04, .12], RUSH: [.03, .05, .18],
-  JO0: [.13, .1, .25], JO1: [.12, .1, .25], JO2: [.13, .1, .24], JO3: [.06, .1, .27], MO0: [.16, .1, .25], MO1: [.16, .1, .26], MO2: [.1, .06, .2], MO3: [.16, .06, .27],
+  JO0: [.13, .1, .25], JO1: [.12, .1, .25], JO2: [.13, .1, .24], JO3: [.06, .1, .27], MO0: [.16, .1, .25], MO1: [.16, .1, .26], MO2: [.15, .1, .24], MO3: [.18, .1, .27],
   KI0: [.13, .1, .24], KI1: [.12, .1, .25], KI2: [.13, .1, .23], KI3: [.13, .08, .24], VE0: [.12, .1, .23], VE1: [.12, .08, .19], VE2: [.1, .08, .22], VE3: [.12, .06, .24],
   // the big enemies: this much extra time to get out of the way
   E_SLAP: [.34, .05], E_REACH: [.34, 0], E_CHARGE: [.4, 0], E_LEGS: [.38, .05], B_PUNCH: [.38, 0], B_SWEEP: [.36, 0], B_CHARGE: [.4, 0], R_WHIP: [.36, 0], R_CANE: [.38, 0],
@@ -194,7 +194,7 @@ for (const [k, m] of Object.entries(MOVES)) {
   if (m.hits) m.hits = m.hits.map((h, i) => ({ ...h, t: later(h.t), d: h.d * (wind > .07 && !/^[EBR]_/.test(k) ? 1.2 : 1), s: stop && i === m.hits.length - 1 ? stop : h.s }));
   if (wind || hold) { m.dur += wind + hold; if (m.next) m.next += wind + hold * .4; if (m.go) m.go = [m.go[0] ? m.go[0] + wind : Math.max(0, wind - .02), m.go[1] + wind, m.go[2]]; if (m.inv) m.inv += wind; }
   const first = m.hits?.[0]?.t; m.strike = first !== undefined ? (Array.isArray(first) ? first[0] : first) : RELEASE[k] !== undefined ? RELEASE[k] + wind : 0; m.lunge = Math.max(0, m.strike - .13);
-  const end = m.hits?.at(-1)?.t; m.land = end !== undefined ? (Array.isArray(end) ? end[0] : end) : m.strike;
+  const end = m.hits?.at(-1)?.t; m.land = end !== undefined ? (Array.isArray(end) ? end[0] : end) : m.strike; if (m.hits?.length) m.hitAt = m.hits.map(h => Array.isArray(h.t) ? h.t[0] : h.t);
 }
 export const ACT = Object.keys(MOVES), A = Object.fromEntries(ACT.map((k, i) => [k, i])), M = ACT.map(k => MOVES[k]);
 const CHAIN = [A.J1, A.J2, A.J3], isAir = a => !!M[a].air, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
@@ -310,11 +310,14 @@ function tryBuf(p, s, emit) {
   begin(p, a); aimAssist(p, s); emit('swing', { x: p.x, z: p.z, a, id: p.id });
 }
 export function startRoll(p, dir) { const n = Math.hypot(dir.x, dir.z); p.rollX = n > .3 ? dir.x / n : p.face; p.rollZ = n > .3 ? dir.z / n : 0; if (Math.abs(p.rollX) > .3) p.face = Math.sign(p.rollX); p.rollT = T.rollTime; }
-function begin(e, a) { e.act = a; e.at = 0; e.hitSet = new Map(); e.did = e.boomed = e.aimed = false; e.inv = Math.max(e.inv || 0, M[a].inv || 0); if (e.runT) e.runT = 0; }
-const contact = h => h && h.reach > 1 && !(h.back > .5) && !h.flip && !h.low ? h.reach * .92 : 0;      // how far away someone is when the end of the blow, not the elbow, meets them
-function aimAssist(p, s) {      // lines you up with the person you are clearly aiming at
+function begin(e, a) { e.act = a; e.at = 0; e.hitSet = new Map(); e.did = e.boomed = false; e.aimed = -1; e.inv = Math.max(e.inv || 0, M[a].inv || 0); if (e.runT) e.runT = 0; }
+// How far away someone is when the fist or foot visibly reaches them, measured from each fighter's own animation. Moves that hit all round, and any not listed, stop near the end of their reach.
+const TOUCH = [{ J1: [1.15], J2: [1.23], J3: [1.06], FIN: [1.37], JO0: [1.17], JO1: [1.29], JO2: [1.33], JO3: [1.04, .88, 1.02, 1.15] }, { J1: [1.33], J2: [1.15], J3: [1.42], FIN: [1.55], MO0: [1.41], MO1: [1.3], MO2: [1.35], MO3: [1.25] }, { J1: [1.33], J2: [1.33], J3: [1.24], FIN: [1.33], KI0: [1.49], KI1: [1.38], KI2: [1.02], KI3: [1.47, 1.19] }, { J1: [.98], J2: [1.26], J3: [1.29], FIN: [1.28], VE0: [1.46], VE1: [1.26], VE2: [1.2], VE3: [1.03, .9, .92, .88] }];
+const contact = (p, i = 0) => { const own = TOUCH[p.look]?.[ACT[p.act]], h = M[p.act].hits?.[i]; return own ? own[Math.min(i, own.length - 1)] : h && h.reach > 1 && !(h.back > .5) && !h.flip && !h.low ? h.reach * .92 : 0; };
+const reachOf = (p, h, i) => TOUCH[p.look]?.[ACT[p.act]] ? Math.max(h.reach, contact(p, i) + T.spare) : h.reach;      // always enough left over for the last blow's push
+function aimAssist(p, s, i = 0) {      // lines you up with the person you are clearly aiming at
   let best = null, bd = 9; for (const o of s.mobs) if (up(o)) { const d = (o.x - p.x) * p.face, dz = Math.abs(o.z - p.z); if (d > -.1 && d < 2.5 && dz < 1.15 && d + dz * 2 < bd) { bd = d + dz * 2; best = o; } }
-  const steps = !!M[p.act].go || p.act === A.STOMP; p.lean = best ? clamp((best.z - p.z), -.8, .8) : 0; p.aim = !!best && steps && p.act !== A.RUSH; p.stride = p.aim ? clamp(Math.abs(best.x - p.x) - Math.max(T.gap, contact(M[p.act].hits?.[0])) - (MOBS[best.kind].r - .35), 0, T.stepIn) : 0;
+  const steps = !!M[p.act].go || p.act === A.STOMP; p.lean = best ? clamp((best.z - p.z), -.8, .8) : 0; p.aim = !!best && steps && p.act !== A.RUSH; p.stride = p.aim ? clamp(Math.abs(best.x - p.x) - (contact(p, i) || T.gap) - (MOBS[best.kind].r - .35), 0, T.stepIn) : 0;
 }
 
 // ================= Hitting =================
@@ -328,10 +331,10 @@ function swing(e, s, team, emit) {
       if (e.hitSet.has(i + ':' + o.id) || (h.one && e.hitSet.has('one')) || o.inv > 0 || o.act === A.KO || (o.hp <= 0 && !team)) continue;
       if (o.act === A.DOWN && !h.low) continue; if (o.act === A.RISEUP) continue;
       const d = (o.x - e.x) * e.face, r = o.kind !== undefined ? MOBS[o.kind].r - .35 : 0;
-      if (d < -(h.back || .25) - r || d > h.reach + r || Math.abs(o.z - e.z) > (h.dz || .55) + r || Math.abs(o.y - e.y) > (h.hy || 1.35)) continue;
+      if (d < -(h.back || .25) - r || d > (team ? reachOf(e, h, i) : h.reach) + r || Math.abs(o.z - e.z) > (h.dz || .55) + r || Math.abs(o.y - e.y) > (h.hy || 1.35)) continue;
       if (o.act === A.HELD && !team) continue;
       e.hitSet.set(i + ':' + o.id, 1); if (h.one) e.hitSet.set('one', 1);
-      const hit = h.back > .5 ? { ...h, way: Math.sign(o.x - e.x) || e.face } : h;       // all-round attacks push people away from you
+      const hit = h.back > .5 ? { ...h, i, way: Math.sign(o.x - e.x) || e.face } : { ...h, i };       // all-round attacks push people away from you
       if (team) hurtMob(o, e, e.act === A.RUSH && !has(e, 'blur') && o.kind === BOUNCER ? { ...hit, kind: 'f' } : hit, s, emit, m.as || 'light'); else hurtPlayer(o, e, hit, s, emit);
       if (team && e.act === A.DIVE) { e.vy = 7; e.act = A.JUMP; e.at = 0; e.jumps = 2; }
     }
@@ -346,7 +349,7 @@ function hurtMob(o, p, h, s, emit, as) {
   const kind = MOBS[o.kind], airborne = o.act === A.FLY; if (airborne && o.jug >= 4) return;
   let d = h.d * attack(p) * mode(s).deal * (p.power || 1) * (airborne ? .7 : 1) * (o.act === A.HELD ? 1.4 : 1) * rnd(.94, 1.06); if (airborne) o.jug++;
   o.hp -= d; o.lastBy = p; p.dealt += d; if (h.low && kind.topple) o.poise = 0; if (!h.quiet) { p.stop = Math.max(p.stop, h.s); p.inv = Math.max(p.inv, .1); } if (kind.firm) { o.stop = Math.min(h.s, o.give); o.give -= o.stop; } else o.stop = h.s;      // nobody can hit you while your own blow freezes you
-  if (!h.quiet && o.act !== A.HELD) { const far = contact(h) + kind.r - .35, d = (o.x - p.x) * p.face; if (far > .5 && d > 0 && d < far) { if (kind.firm) p.x -= p.face * Math.min(.3, far - d); else o.x += p.face * Math.min(.6, far - d); } }      // hit from too close: they are knocked out to the end of the fist or foot (big ones shove you back instead)
+  if (!h.quiet && o.act !== A.HELD) { const far = contact(p, h.i) + kind.r - .35, d = (o.x - p.x) * p.face; if (far > .5 && d > 0 && d < far) { if (kind.firm) p.x -= p.face * Math.min(.3, far - d); else o.x += p.face * Math.min(.6, far - d); } }      // hit from too close: they are knocked out to the end of the fist or foot (big ones shove you back instead)
   if (as !== 'special') charge(p, T.spHit); if (p.back > 0) { const b = Math.min(p.back, d * T.winBack); p.back -= b; p.hp = Math.min(p.max, p.hp + b); }
   p.chain++; p.chainT = 2.2; p.best = Math.max(p.best, p.chain);
   const way = h.flip ? -p.face : h.way || p.face, dead = o.hp <= 0; let type = h.kind; if (!kind.firm || dead) o.face = -way;
@@ -455,8 +458,10 @@ function stepPlayer(p, s, dt, emit) {
   if (p.act === A.KO) { p.out -= dt; if (p.out <= 0 && s.tickets > 0 && s.phase === PLAY) { s.tickets--; revive(p, 1, emit); } return; }
   if (body(p, s, dt, emit)) { if (p.hp <= 0) { begin(p, A.KO); p.out = 2.5; emit('ko', { id: p.id, left: s.tickets }); return; } begin(p, A.DOWN); p.at = .3; }
   if (p.act === A.HELD) { const o = p.grabber; if (!o || o.hold !== p || o.hp <= 0) { p.act = 0; p.grabber = null; } else { p.x = o.x + o.face * .75; p.z = o.z + .02; p.y = .35; } return; }
-  if (m.lunge > 0 && !p.aimed && p.at >= m.lunge) { p.aimed = true; if (p.aim) aimAssist(p, s); }      // people move while you wind up, so aim again just before the blow
-  if (p.at >= m.lunge && p.at < m.lunge + .15 && !free(p)) { const k = Math.min(1, dt * 16), a = p.lean * k || 0, b = p.stride * k || 0; p.z += a; p.lean -= a; p.x += p.face * b; p.stride -= b; }
+  // step in before every blow, arriving just as it lands. People move and get knocked back, so aim again shortly before each one
+  { const own = TOUCH[p.look]?.[ACT[p.act]], n = p.act && !free(p) && m.hitAt ? m.hitAt.findIndex((t, i) => t > p.at - 1e-6 && (i === 0 || own)) : -1, step = dt * quick;
+    if (n >= 0) { const left = m.hitAt[n] - p.at; if (left <= .14) { if (p.aimed !== n) { p.aimed = n; if (p.aim) aimAssist(p, s, n); } const k = Math.min(1, step * 1.7 / Math.max(left, step)), a = p.lean * k || 0, b = p.stride * k || 0; p.z += a; p.lean -= a; p.x += p.face * b; p.stride -= b; } }
+    else if (m.strike > 0 && !m.hits?.length && p.at >= m.lunge && p.at < m.lunge + .15 && !free(p)) { const k = Math.min(1, dt * 16), a = p.lean * k || 0, b = p.stride * k || 0; p.z += a; p.lean -= a; p.x += p.face * b; p.stride -= b; } }
   swing(p, s, true, emit);
   if (isAir(p.act) || p.y > 0) {
     if (p.act !== A.CYCLONE) { p.vy -= (p.act === A.SLAM && p.at > .15 ? 60 : T.gravity) * dt; p.y += p.vy * dt; } if (p.act === A.DIVE) p.x += p.vx * dt;

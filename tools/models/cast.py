@@ -2,18 +2,16 @@ from wear import *
 def jo():
     b=Body('male',1.0,.50,1.80,race=(.15,.65,.2),head=.325,hand=1.2,scale={'lowerarm':(1.16,1),'upperarm':(1.14,1),'lowerleg':(1.05,1.07)}); m=Model(b); m.skin=S=0xc07a4c; w=Wear(m); g=b.g; R,NV,Y,WH=0xe5322f,0x26335f,0xffb91f,0xfff4dc
     b.at[TAIL]=0; h=Head(m,S,male=.75,jaw=.5,nose=1.0,lips=.75)
-    # trunks and boots
-    tr=w.pants(0x2c3c80,off=.016,waist=w.hipY+.055,hem=w.kneeY+.125,flare=.030,wide=.012,n=1500,folds=.7); w.legstripe(tr,Y,w=.026,y1=w.hipY+.02,n=300); w.legcuffs(tr,Y,w.kneeY+.139,.011,n=420,ink=.4); w.belt(tr,WH,w.hipY+.052,.026,up=.006,n=360)
-    shoe(m,style='wrestle',col=0xf4efe6,sole=R,toe=None,accent=R,lace=None,top=.25,size=.98)
-    # sleeveless hoodie
-    tp=w.top(R,off=.017,hem=w.hipY+.045,sleeve=.004,neck=(.02,.5),r=.012,n=1700,puff=.012,folds=.6); w.hood(0xd02a2a,n=650)
-    w.patch(tp,0xc02427,np.maximum(np.maximum(np.abs(g.Y-(w.hipY+.155))-.045,np.abs(g.Z)+ (g.Y-w.hipY-.155)*.45-.085),-g.X),.007,n=220); w.patch(tp,WH,np.maximum(np.maximum(np.abs(g.Z)-.0055,-g.X),w.hipY+.05-g.Y),.0035,n=160,ink=.2)
-    w.belt(tp,0xc02427,w.hipY+.066,.016,up=.003,n=380)
-    for z in (1,-1): V,F,N=strand([(.105,w.nb[1]-.03,.036*z),(.135,w.nb[1]-.09,.042*z),(.142,w.nb[1]-.165,.040*z)],.007,.007,(0,1.2,0),nu=5,nv=4,blunt=1); m.put(V,F,WH,N,bone=CHEST,name='cord')
-    sy=b.J['upperarm01.R'][1]; hy=w.hipY
-    for p,r in (([(.02,sy-.125,.15),(.08,sy-.165,.11),(.11,sy-.215,.06)],.012),([(.0,sy-.185,.15),(.06,sy-.225,.12),(.10,sy-.245,.09)],.009),([(-.03,hy+.175,.14),(.03,hy+.135,.14),(.07,hy+.120,.12)],.011),([(-.05,sy-.14,.15),(-.09,sy-.20,.10),(-.10,sy-.27,.05)],.012),([(-.02,hy+.19,.15),(-.08,hy+.155,.11),(-.10,hy+.135,.06)],.011),([(.01,hy+.084,.15),(.02,hy+.105,.15),(.02,hy+.135,.15)],.007),([(-.07,hy+.084,.12),(-.07,hy+.110,.12),(-.06,hy+.145,.12)],.008)): w.mark(tp,R,p,r)
-    cy=w.crY; ky=w.kneeY+.155
-    for p,r in (([(.10,cy+.02,.03),(.10,cy+.055,.07),(.08,cy+.09,.12)],.010),([(.10,cy-.03,.05),(.11,cy-.03,.09),(.09,cy-.01,.13)],.008),([(-.09,cy+.0,.03),(-.10,cy+.01,.08),(-.08,cy+.04,.13)],.011),([(.13,ky,.10),(.13,ky+.05,.10),(.12,ky+.12,.10)],.010),([(-.10,ky,.10),(-.10,ky+.05,.10),(-.10,ky+.13,.10)],.012),([(.06,ky,.20),(.06,ky+.05,.19),(.055,ky+.10,.18)],.009)): w.mark(tr,0x2c3c80,p,r)
+    # satin trunks with a wide waistband, high boots
+    tr=w.pants(0x2c3c80,off=.018,waist=w.hipY+.085,hem=w.kneeY+.105,flare=.040,wide=.014,n=1500,folds=.8); w.legstripe(tr,Y,w=.034,y1=w.hipY+.02,n=320); w.legcuffs(tr,Y,w.kneeY+.119,.012,n=420,ink=.4); w.belt(tr,WH,w.hipY+.062,.036,up=.009,n=460); w.belt(tr,R,w.hipY+.062,.010,up=.0125,n=300,ink=.3)
+    shoe(m,style='wrestle',col=0xf4efe6,sole=R,toe=None,accent=R,lace=None,top=.29,size=.98)
+    # ring jacket: sleeveless red satin, hooded, worn open, gold edges and a gold star on the back
+    hm=w.hipY+.075; o0,o1=.052,.30; tp=w.top(R,off=.021,hem=hm,sleeve=.012,neck=(.0,.5),r=.012,n=2000,puff=.004,folds=.8,open=(o0,o1)); w.hood(0xd02a2a,n=650); sy=b.J['upperarm01.R'][1]; hy=w.hipY
+    edge=o0+o1*np.clip(g.Y-hm,0,1); w.patch(tp,Y,np.maximum(np.abs(np.abs(g.Z)-edge-.013)-.015,.0-g.X),.0075,n=520,ink=.7); w.belt(tp,Y,hm+.016,.015,up=.0065,n=420,ink=.7)
+    a=np.arctan2(g.Z,g.Y-(sy-.13)); rr=np.sqrt(g.Z**2+(g.Y-(sy-.13))**2); k=np.abs(((a/(2*np.pi/5))+.5)%1-.5)*2; w.patch(tp,Y,np.maximum(rr-(.082-.050*k),g.X+.02),.007,n=420,ink=.6)
+    for p,r in (([(-.05,sy-.20,.15),(-.09,sy-.25,.10),(-.10,sy-.31,.05)],.011),([(-.02,hy+.19,.15),(-.08,hy+.155,.11),(-.10,hy+.135,.06)],.010)): w.mark(tp,R,p,r)
+    cy=w.crY; ky=w.kneeY+.135
+    for p,r in (([(.10,cy+.02,.03),(.10,cy+.055,.07),(.08,cy+.09,.12)],.010),([(.10,cy-.03,.05),(.11,cy-.03,.09),(.09,cy-.01,.13)],.008),([(-.09,cy+.0,.03),(-.10,cy+.01,.08),(-.08,cy+.04,.13)],.011),([(.13,ky,.10),(.13,ky+.05,.10),(.12,ky+.12,.10)],.010),([(-.10,ky,.10),(-.10,ky+.05,.10),(-.10,ky+.13,.10)],.012)): w.mark(tr,0x2c3c80,p,r)
     glove(m,Y,WH,1.05)
     # hair: short, thick and swept up out of the headband
     H=0x35202c; gh=h.g; h.shell(H,np.maximum(.170-gh.Y+ss(-.02,.05,gh.X)*.045-ss(.02,.12,-gh.X)*.075,-9),.012,900); q=Hair(h,H)
@@ -32,23 +30,31 @@ def jo():
     return m,dict(iris=0x8a4a1c,brow=0x24141c,browW=13,mean=.34,smile=.6)
 
 def moose():
-    b=Body('male',1.0,.82,1.92,race=(1,0,0),head=.33,hand=1.42,foot=1.2,wide=1.10,leg=1.02,scale={'upperarm':(1.28,.98),'lowerarm':(1.38,.96),'lowerleg':(1.12,1)}); m=Model(b); m.skin=S=0xf0b58c; w=Wear(m); g=b.g; G,D,W,H=0x2f7d52,0x24613f,0xf6efe0,0xc2561f; hy=w.hipY; sy=b.J['upperarm01.R'][1]
+    b=Body('male',1.0,.82,1.92,race=(1,0,0),head=.33,hand=1.42,foot=1.2,wide=1.10,leg=1.02,scale={'upperarm':(1.28,.98),'lowerarm':(1.38,.96),'lowerleg':(1.12,1)}); m=Model(b); m.skin=S=0xf0b58c; w=Wear(m); g=b.g; H=0xc2561f; hy=w.hipY; sy=b.J['upperarm01.R'][1]
     h=Head(m,S,male=1,jaw=1.0,nose=1.35,nosew=1.25,wide=1.07,lips=.4); b.at[TAIL]=h.out([(-.12,.25,0)])[0]
-    vt=w.top(W,off=.007,hem=hy+.075,sleeve=-.012,neck=(.065,.5),r=.010,n=1700,folds=.4)
-    pt=w.pants(G,off=.017,waist=hy+.13,hem=w.ankY+.055,wide=.006,r=.014,n=2100,folds=.6,stack=.009); w.legcuffs(pt,D,w.ankY+.075,.022,n=340)
-    base=smin(vt,pt,.02); bt=sy-.115
+    # karate gi: heavy off-white jacket crossed left over right, sleeves rolled above the elbow, black belt, cropped trousers, bare feet
+    C,E,K=0xf4ecd8,0x2f7d52,0x23202e; cy=w.crY; ky=w.kneeY; hem=ky-.245
+    pt=w.pants(C,off=.024,waist=hy+.09,hem=hem,flare=.020,wide=.010,r=.014,n=1900,folds=.8); w.legcuffs(pt,E,hem+.022,.013,n=360,ink=.5)
+    vy,vk=w.nb[1]-.235,.50; sl=w.Lu+.005; jk=w.top(C,off=.020,hem=cy-.035,sleeve=sl,neck=('vee',vy,vk),r=.011,n=2600,folds=.8,skirt=(.190,.232,.050,-.005)); nc=w.vee(vy,vk)
+    w.patch(jk,E,np.maximum(np.maximum(np.abs(nc+.021)-.021,-.02-g.X),vy-.03-g.Y),.010,n=560,ink=.8)
+    w.patch(jk,E,np.maximum(np.maximum(np.abs(g.Z*.88+(g.Y-vy)*.46)-.019,.0-g.X),np.maximum(g.Y-vy-.006,hy+.09-g.Y)),.009,n=320,ink=.7)
+    w.patch(jk,E,np.maximum(np.maximum(np.abs(g.Z*.88+(hy+.06-vy)*.46+(g.Y-hy-.06)*.25)-.017,.0-g.X),np.maximum(g.Y-hy-.06,cy-.03-g.Y)),.008,n=200,ink=.7,only=w.coat)
+    w.cuffs(jk,C,sl-.020,.026,.012,n=420)
+    bh=hy+.078; w.belt(jk,K,bh,.027,up=.013,n=520)
+    xs=np.linspace(0,.33,90); x0=xs[np.argmax(g.at(jk,np.stack([xs,np.full(90,bh),np.zeros(90)],1))>0)]
+    V,F=lathe([(-.032,0,0,.013,.020),(-.017,0,0,.027,.037),(.017,0,0,.027,.037),(.032,0,0,.013,.020)],9); m.put(V+[x0+.016,bh,0],F[:,[0,1,2]],K,bone=HIPS,name='cord')
+    for z,l in ((1,.0),(-1,.035)): w.hang(K,[(x0+.024,bh-.008,.014*z),(x0+.058,bh-.10,.058*z),(x0+.062,bh-.215-l,.082*z)],.025,.008); w.hang(E,[(x0+.0625,bh-.187-l,.0775*z),(x0+.0635,bh-.200-l,.080*z),(x0+.064,bh-.213-l,.082*z)],.027,.010)
+    # antlers on his back
+    top,G=sy-.005,1.45; q=9.
     for z in (1,-1):
-        w.patch(base,G,np.maximum(np.maximum(np.abs(g.Z-z*(.105-.0*(g.Y-bt)))-.024,hy+.10-g.Y),np.where(g.X>.02,bt-.03-g.Y,-9)),.010,n=420,ink=.8); w.stud(base-.012,0xffcf4a,(.2,bt-.012,.105),r=.019)
-    w.patch(base,G,np.maximum(np.maximum(np.abs(g.Z)-(.150-.20*(g.Y-hy-.10)),np.maximum(hy+.10-g.Y,g.Y-bt)),.03-g.X),.0085,n=420,ink=.9)
-    w.patch(base,D,np.maximum(np.maximum(np.abs(g.Z)-.070,np.maximum(bt-.150-g.Y,g.Y-bt+.045)),.03-g.X),.0135,n=130)
-    w.belt(base,D,hy+.115,.014,up=.0095,n=360)
-    cy=w.crY; ky=w.kneeY
-    for p,r in (([(.12,cy+.03,.03),(.13,cy+.06,.09),(.10,cy+.10,.16)],.012),([(.12,cy-.03,.05),(.13,cy-.04,.11),(.10,cy-.02,.17)],.010),([(-.12,cy,.03),(-.13,cy+.0,.09),(-.10,cy+.04,.15)],.012)): w.mark(pt,G,p,r)
+        for a,b_,r in (((-1,top-.135,0),(-1,top-.105,.030*z),.012),((-1,top-.105,.030*z),(-1,top-.085,.085*z),.013),((-1,top-.085,.085*z),(-1,top-.035,.112*z),.011),((-1,top-.090,.058*z),(-1,top-.040,.066*z),.010),((-1,top-.102,.034*z),(-1,top-.060,.026*z),.009)):
+            A0,B0=[np.array([top+(u[1]-top)*G,u[2]*G]) for u in (a,b_)]; D0=B0-A0; t=np.clip(((g.Y-A0[0])*D0[0]+(g.Z-A0[1])*D0[1])/(D0@D0),0,1); q=np.minimum(q,np.sqrt((g.Y-A0[0]-t*D0[0])**2+(g.Z-A0[1]-t*D0[1])**2)-r*1.2)
+    w.patch(jk,E,np.maximum(q,g.X+.02),.007,n=900,ink=.5)
+    for p,r in (([(.12,cy-.09,.05),(.14,cy-.11,.11),(.10,cy-.09,.17)],.012),([(-.12,cy-.09,.04),(-.13,cy-.12,.09),(-.10,cy-.10,.15)],.012)): w.mark(pt,C,p,r)
     J=b.J['lowerleg01.R']
-    for p,r in (([(J[0]-.05,ky+.01,J[2]+.09),(J[0]+.05,ky+.03,J[2]+.08),(J[0]+.10,ky+.05,J[2])],.010),([(J[0]-.06,ky-.04,J[2]+.09),(J[0]+.03,ky-.05,J[2]+.09),(J[0]+.08,ky-.04,J[2]+.02)],.010),([(J[0]-.06,ky-.10,J[2]+.08),(J[0]-.0,ky-.15,J[2]+.09)],.010)): w.mark(pt,G,p,r)
-    for p,r in (([(.10,sy-.13,.20),(.15,sy-.16,.17),(.18,sy-.19,.13)],.010),([(-.10,sy-.13,.19),(-.14,sy-.20,.15),(-.15,sy-.26,.09)],.013)): w.mark(vt,W,p,r)
+    for p,r in (([(J[0]-.05,ky+.02,J[2]+.10),(J[0]+.05,ky+.04,J[2]+.09),(J[0]+.10,ky+.06,J[2])],.011),([(J[0]-.06,ky-.04,J[2]+.10),(J[0]+.03,ky-.06,J[2]+.10),(J[0]+.08,ky-.05,J[2]+.02)],.011)): w.mark(pt,C,p,r)
+    for p,r in (([(-.10,sy-.17,.19),(-.14,sy-.24,.15),(-.15,sy-.30,.09)],.013),([(.13,hy+.20,.17),(.17,hy+.17,.12),(.18,hy+.15,.07)],.011)): w.mark(jk,C,p,r)
     w.band(b.La-.045,0xd8322a,.030,.007,n=420)
-    shoe(m,style='work',col=0x8a4a26,sole=0x3a2320,toe=0x6e3819,lace=0xf0d9a8,top=.20,size=1.12,wide=1.05)
     h.shell(H,h.line(.250,.150,.070),.012,800); q=Hair(h,H)
     for a,e,l,r in ((0,.66,.060,.052),(.42,.62,.058,.050),(.84,.55,.05,.046)):
         for z in ((1,-1) if a else (1,)): q.add([(a*z,e,.0),(a*z*1.05,e+.22,l),(a*z*1.15,e+.52,l*1.1),(a*z*1.3,e+.85,l*.7)],r,.030)
@@ -65,19 +71,20 @@ def moose():
 def kiko():
     b=Body('female',.72,.42,1.72,race=(.1,0,.9),head=.315,hand=1.16,foot=1.02,leg=1.10,scale={'lowerarm':(1.06,1)}); m=Model(b); m.skin=S=0xf6c69c; w=Wear(m); g=b.g; T,W,K,P,H=0x14b8a6,0xffffff,0x1d1c2c,0xff4f87,0x272b58; hy=w.hipY; sy=b.J['upperarm01.R'][1]; ky=w.kneeY; cy=w.crY
     h=Head(m,S,male=0,jaw=.12,nose=.55,nosew=.8,lips=.9,brow=0,wide=.98); b.at[TAIL]=h.out([(-.135,.275,0)])[0]
-    # white top under a wrapped jacket
-    w.top(W,off=.005,hem=hy+.10,sleeve=.0,neck=(.03,.5),r=.006,n=700,folds=0)
-    vy,vk=w.nb[1]-.145,.52; jk=w.top(T,off=.013,hem=cy+.005,sleeve=b.La*.70,neck=('vee',vy,vk),r=.008,n=2100,folds=.5,skirt=(.135,.168,.045,-.005)); nc=w.vee(vy,vk)
-    w.patch(jk,W,np.maximum(np.maximum(np.abs(nc+.012)-.015,-.01-g.X),vy-.02-g.Y),.007,n=420,ink=.7); w.patch(jk,W,np.maximum(np.maximum(np.abs(g.Z*.9+(g.Y-vy)*.42)-.012,.0-g.X),np.maximum(g.Y-vy-.004,hy+.09-g.Y)),.006,n=240,ink=.6)
-    w.belt(jk,W,cy+.016,.010,up=.004,n=360,ink=.4); w.cuffs(jk,W,b.La*.70-.014,.016,.005,n=320)
-    w.belt(jk,K,hy+.095,.021,up=.010,n=420); k=[g.at(jk,np.stack([np.linspace(0,.25,60),np.full(60,hy+.09),np.zeros(60)],1))]; x0=np.linspace(0,.25,60)[np.argmax(k[0]>0)]
-    V,F=lathe([(-.022,0,0,.010,.016),(-.012,0,0,.020,.028),(.012,0,0,.020,.028),(.022,0,0,.010,.016)],8); m.put(V+[x0+.012,hy+.095,0],F[:,[0,1,2]],K,bone=HIPS,name='cord')
-    for z in (1,-1): w.hang(K,[(x0+.018,hy+.090,.010*z),(x0+.040,hy+.01,.040*z),(x0+.046,hy-.095,.062*z)],.017,.006)
-    pt=w.pants(W,off=.011,waist=hy+.04,hem=w.ankY+.055,flare=.022,wide=.006,r=.010,n=1700,folds=.5,stack=.004); w.legstripe(pt,T,w=.022,y1=cy-.0,n=420)
+    # taekwondo uniform: white V-neck top with a black collar, teal chest protector, black belt, long trousers, bare feet
+    vy,vk=w.nb[1]-.115,.62; jk=w.top(W,off=.013,hem=cy-.015,sleeve=b.La*.74,neck=('vee',vy,vk),r=.008,n=2100,folds=.6,skirt=(.138,.172,.045,-.005)); nc=w.vee(vy,vk)
+    w.patch(jk,K,np.maximum(np.maximum(np.abs(nc+.015)-.018,-.05-g.X),vy-.03-g.Y),.009,n=460,ink=.6); w.cuffs(jk,K,b.La*.74-.012,.010,.005,n=300,ink=.5)
+    pr=w.top(T,off=.031,hem=hy+.118,sleeve=-.018,neck=('scoop',.112,.030),r=.016,n=1500,folds=0); w.belt(pr,W,hy+.134,.010,up=.005,n=340,ink=.5)
+    mid=sy-.150; w.patch(pr,P,np.maximum(np.sqrt((g.Z)**2+(g.Y-mid)**2)-.058,-g.X),.006,n=260,ink=.6); w.patch(pr,W,np.maximum(np.abs(np.sqrt((g.Z)**2+(g.Y-mid)**2)-.066)-.008,-g.X),.007,n=300,ink=.4)
+    for z in (1,-1): w.patch(pr,0x0f8f80,np.maximum(np.maximum(np.abs(np.abs(g.Z)-.118)-.005,.0-g.X),np.maximum(hy+.15-g.Y,g.Y-sy+.03)),.004,n=160,ink=.3)
+    w.patch(pr,W,np.maximum(np.minimum(np.abs(g.Z-(g.Y-mid)*.8)-.010,np.abs(g.Z+(g.Y-mid)*.8)-.010),np.maximum(g.X+.02,np.abs(g.Y-mid)-.10)),.007,n=320,ink=.5)
+    w.belt(jk,K,hy+.088,.021,up=.013,n=440); xs=np.linspace(0,.27,60); x0=xs[np.argmax(g.at(jk,np.stack([xs,np.full(60,hy+.088),np.zeros(60)],1))>0)]
+    V,F=lathe([(-.022,0,0,.010,.016),(-.012,0,0,.020,.028),(.012,0,0,.020,.028),(.022,0,0,.010,.016)],8); m.put(V+[x0+.014,hy+.088,0],F[:,[0,1,2]],K,bone=HIPS,name='cord')
+    for z in (1,-1): w.hang(K,[(x0+.020,hy+.083,.010*z),(x0+.044,hy+.0,.040*z),(x0+.050,hy-.115,.062*z)],.018,.006)
+    pt=w.pants(W,off=.015,waist=hy+.04,hem=w.ankY+.060,flare=.026,wide=.008,r=.010,n=1700,folds=.6,stack=.003); w.legstripe(pt,K,w=.010,y1=cy-.0,n=360)
     J=b.J['lowerleg01.R']
-    for p,r in (([(J[0]-.04,ky+.02,J[2]+.07),(J[0]+.05,ky+.05,J[2]+.05),(J[0]+.08,ky+.06,J[2]-.02)],.008),([(J[0]-.05,ky-.03,J[2]+.07),(J[0]+.03,ky-.05,J[2]+.07),(J[0]+.08,ky-.05,J[2]+.0)],.009),([(J[0]+.05,w.ankY+.07,J[2]),(J[0]+.05,w.ankY+.13,J[2]),(J[0]+.05,w.ankY+.21,J[2])],.009),([(J[0]-.07,w.ankY+.07,J[2]),(J[0]-.07,w.ankY+.14,J[2]),(J[0]-.06,w.ankY+.24,J[2])],.010)): w.mark(pt,W,p,r)
-    for p,r in (([(.05,sy-.17,.13),(.09,sy-.215,.09),(.10,sy-.26,.05)],.009),([(-.02,hy+.125,.12),(.05,hy+.145,.11),(.08,hy+.185,.08)],.008),([(-.06,sy-.15,.12),(-.09,sy-.22,.08),(-.09,sy-.28,.04)],.010),([(.08,cy+.03,.09),(.08,cy+.05,.09),(.08,hy+.05,.08)],.009),([(-.08,cy+.03,.09),(-.10,cy+.05,.08),(-.09,hy+.05,.06)],.010)): w.mark(jk,T,p,r)
-    shoe(m,style='sneaker',col=P,sole=W,toe=W,accent=W,lace=W,top=.125,size=.93)
+    for p,r in (([(J[0]-.04,ky+.02,J[2]+.08),(J[0]+.05,ky+.05,J[2]+.06),(J[0]+.08,ky+.06,J[2]-.02)],.008),([(J[0]-.05,ky-.03,J[2]+.08),(J[0]+.03,ky-.05,J[2]+.08),(J[0]+.08,ky-.05,J[2]+.0)],.009),([(J[0]-.07,w.ankY+.07,J[2]),(J[0]-.07,w.ankY+.14,J[2]),(J[0]-.06,w.ankY+.24,J[2])],.010)): w.mark(pt,W,p,r)
+    w.band(b.La-.050,P,.026,.007,n=360)
     # a high ponytail with a side-swept fringe
     h.shell(H,h.line(.252,.150,.085),.011,900,mat=HAIR); q=Hair(h,H)
     for a,t,e2,l in ((.18,-.05,.10,.034),(-.05,-.34,.04,.036),(-.25,-.66,.06,.036),(.38,.40,.12,.034),(.60,.74,.06,.034),(-.55,-.98,.02,.032)): q.add([(a,1.02,.006),(a*.7+t*.3,.72,l),(a*.2+t*.8,.40,l+.004),(t,e2,l-.012)],.036,.018,nv=8,tip=1.1)
@@ -92,13 +99,20 @@ def vee():
     h=Head(m,S,male=.05,jaw=.22,nose=.65,nosew=1.25,lips=1.3,brow=.05); b.at[TAIL]=h.out([(-.12,.25,0)])[0]
     tp=w.top(T,off=.009,hem=hy+.175,sleeve=.012,neck=('scoop',.092,.034),r=.008,n=1300,folds=.4); w.belt(tp,Y,hy+.188,.014,up=.005,n=340); w.patch(tp,Y,np.abs(w.scoop(.092,.034)+.004)-.009,.004,n=300,ink=.5)
     w.patch(tp,Y,np.maximum(np.maximum(np.abs(np.abs(g.Z)*.8-(g.Y-(sy-.150))-.0)-.009,.02-g.X),np.maximum(np.abs(g.Z)-.075,g.Y-sy+.05)),.0035,n=200,ink=.3)
-    pt=w.pants(W,off=.015,waist=hy+.055,hem=w.ankY+.09,flare=.030,wide=.010,r=.012,n=1900,folds=.7,stack=.005); w.belt(pt,Y,hy+.040,.012,up=.006,n=340); w.legstripe(pt,T,w=.016,y1=cy-.02,n=380); w.legcuffs(pt,Y,w.ankY+.103,.010,n=340,ink=.5)
+    # breakdancer's kit: cropped track jacket worn open, striped sleeves, knee pads and gloves for the floor
+    DK=0x33263c; hm=hy+.150; o0,o1=.060,.26; tk=w.top(T,off=.023,hem=hm,sleeve=b.La*.80,neck=(.005,.45),r=.011,n=2300,folds=.8,puff=.008,open=(o0,o1)); w.belt(tk,Y,hm+.014,.013,up=.006,n=380); w.cuffs(tk,Y,b.La*.80-.014,.013,.006,n=320)
+    edge=o0+o1*np.clip(g.Y-hm,0,1); w.patch(tk,W,np.maximum(np.abs(np.abs(g.Z)-edge-.009)-.010,.0-g.X),.006,n=420,ink=.5)
+    w.armstripe(tk,Y,w=.016,s0=.0,s1=b.La*.80-.03,n=420); w.patch(tk,W,np.maximum(np.maximum(np.abs(g.Y-(sy-.135)-.18*np.abs(g.Z))-.016,g.X+.02),np.abs(g.Z)-.13),.005,n=300,ink=.4); w.patch(tk,Y,np.maximum(np.maximum(np.abs(g.Y-(sy-.175)-.18*np.abs(g.Z))-.012,g.X+.02),np.abs(g.Z)-.13),.005,n=260,ink=.4)
+    m.handcol=DK
+    pt=w.pants(W,off=.019,waist=hy+.055,hem=w.ankY+.09,flare=.036,wide=.014,r=.012,n=1900,folds=.7,stack=.006); w.belt(pt,Y,hy+.040,.012,up=.006,n=340); w.legstripe(pt,T,w=.016,y1=cy-.02,n=380); w.legcuffs(pt,Y,w.ankY+.103,.010,n=340,ink=.5)
+    q=9.; q2=9.
+    for d in 'RL': la,lx=w.leg(d); e=np.sqrt((la/.074)**2+((g.Y-ky-.005)/.078)**2)*.07-.07; q=np.minimum(q,np.maximum(e,.015-lx)); q2=np.minimum(q2,np.maximum(e+.024,.015-lx))
+    w.patch(pt,DK,q,.017,n=460,ink=.8,only=w.eachleg); w.patch(pt,Y,q2,.023,n=240,ink=.5,only=w.eachleg)
     x=np.linspace(0,.25,60); x0=x[np.argmax(g.at(pt,np.stack([x,np.full(60,hy+.03),np.full(60,.09)],1))>0)]
     for d,l in ((0,.17),(.028,.13)): w.hang(Y,[(x0+.010,hy+.036,.080+d),(x0+.032,hy-.03,.090+d),(x0+.036,hy-l,.100+d*1.3)],.008,.008)
     J=b.J['lowerleg01.R']; ay=w.ankY
     for p,r in (([(.09,cy+.02,.03),(.10,cy+.055,.07),(.08,cy+.09,.12)],.009),([(.09,cy-.03,.05),(.10,cy-.04,.09),(.08,cy-.03,.13)],.008),([(-.09,cy+.0,.03),(-.10,cy+.0,.08),(-.08,cy+.03,.13)],.010),([(J[0]-.05,ky+.02,J[2]+.08),(J[0]+.05,ky+.05,J[2]+.06),(J[0]+.09,ky+.06,J[2]-.02)],.010),([(J[0]-.06,ky-.04,J[2]+.08),(J[0]+.03,ky-.07,J[2]+.08),(J[0]+.09,ky-.06,J[2]+.0)],.010),([(J[0]+.06,ay+.12,J[2]+.02),(J[0]+.06,ay+.18,J[2]+.02),(J[0]+.06,ay+.27,J[2]+.02)],.011),([(J[0]-.08,ay+.12,J[2]),(J[0]-.08,ay+.19,J[2]),(J[0]-.07,ay+.29,J[2])],.012)): w.mark(pt,W,p,r)
     for p,r in (([(.04,sy-.15,.13),(.08,sy-.185,.10),(.10,sy-.21,.07)],.008),([(-.05,sy-.13,.13),(-.08,sy-.19,.09),(-.09,sy-.24,.04)],.010)): w.mark(tp,T,p,r)
-    w.band(b.La-.040,Y,.022,.006,n=320); w.band(b.La-.085,T,.010,.006,n=240)
     shoe(m,style='sneaker',col=Y,sole=W,toe=W,accent=T,lace=W,top=.155,size=.95)
     # big loose curls
     h.shell(H,h.line(.248,.150,.075),.022,500); L=[]; rnd=np.random.RandomState(4)
