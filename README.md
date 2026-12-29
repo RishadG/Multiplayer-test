@@ -13,7 +13,7 @@ One device hosts and the others join with a 6-digit code. No server and no build
 ## Files
 
 - `index.html`: Dead Acre. Its systems are described in [GAME.md](GAME.md).
-- `games/short-order/rules.js`: every rule and number in Short Order. Tuning values are in `T` at the top, food in `RECIPES`, the shop in `BLUEPRINTS`, cards in `CARDS`, cookware in `COOKERS`, and what each menu starts with in `MENUS`. All four menus use the same room for now.
+- `games/short-order/rules.js`: every rule and number in Short Order. Tuning values are in `T` at the top, food in `RECIPES`, the shop in `BLUEPRINTS`, cards in `CARDS`, cookware in `COOKERS`, and what each menu starts with in `MENUS`. All four menus use the same room for now. Tips are in `T.tip`: `max` is the largest tip as a share of the bill.
 - `games/short-order/index.html`: Short Order's screen, animation, buttons and sound.
 - `games/short-order/food.js` and `furniture.js`: models for food and for everything you can place. `dishes.js` and `cookware.js`: the food, grill, fryer, oven, rasam pot, rice cooker, mortar and rolling board of the newer menus. `fx.js`: particles such as crumbs, bubbles, steam and smoke.
 - `games/short-order/practice.js`: the practice lesson. `node tools/test_practice.mjs` checks that everyone can finish it.

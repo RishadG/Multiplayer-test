@@ -12,9 +12,10 @@
 :root{--pk-bg:#17393a;--pk-panel:#1f4a49;--pk-line:#3b6a67;--pk-ink:#fff8ea;--pk-muted:#b9d1c8;--pk-main:#e8562f;--pk-accent:#ffc94a;--cream:#fff8ea;--dark:#17393a}
 html,body{font-family:'Baloo 2',system-ui,sans-serif!important}
 canvas{display:block}
-#hud{position:fixed;z-index:8;top:calc(10px + var(--st));left:calc(50% + var(--sl)*.6);transform:translateX(-50%);display:flex;align-items:center;gap:14px;height:40px;padding:0 14px;border-radius:12px;background:var(--cream);color:var(--dark);font-weight:800;font-size:17px;white-space:nowrap;pointer-events:none}
+#hud{position:fixed;z-index:8;top:calc(10px + var(--st));left:calc(50% + 45px + var(--sl)*.5 - var(--sr)*.5);transform:translateX(-50%);display:flex;align-items:center;gap:14px;height:40px;padding:0 14px;border-radius:12px;background:var(--cream);color:var(--dark);font-weight:800;font-size:17px;white-space:nowrap;pointer-events:none}
 #hearts{letter-spacing:1px;color:#e0382b}#hearts i{font-style:normal;color:#d9cdb6}
 #money::before{content:"";display:inline-block;width:14px;height:14px;margin-right:5px;border-radius:50%;background:#f0a91b;box-shadow:inset 0 0 0 3px #ffd768;vertical-align:-1px}
+#tips{font-size:15px;color:#157a50}#tips:empty{display:none}#tips.up{animation:tipUp .5s}@keyframes tipUp{40%{transform:scale(1.35)}}
 #togo{font-size:14px;font-weight:600;color:#54706b}
 #snd{position:fixed;z-index:9;top:calc(56px + var(--st));right:max(10px,var(--sr));display:flex;gap:6px}#snd[hidden]{display:none}#snd button{width:42px;height:42px;padding:0;border:2px solid transparent;border-radius:12px;background:rgba(23,57,58,.86);color:#fff;display:grid;place-items:center;touch-action:manipulation}#snd svg{width:24px;height:24px}#snd .off{color:#ffb0a6}#snd .on{background:#1f9d4d;border-color:#8ff0ae}#snd .ask{opacity:.6}.solo #mic,.solo #spk{display:none}
 #snd .talk,.nm.talk{box-shadow:0 0 0 3px #7dff9c,0 0 0 6px rgba(125,255,156,.4)}
@@ -35,6 +36,8 @@ canvas{display:block}
 .prog{width:44px;height:9px;border-radius:5px;border:2px solid var(--dark);background:var(--cream);overflow:hidden}.prog i{display:block;height:100%;background:#f0a91b}
 .nm{padding:0 6px;border-radius:7px;font-size:11px;font-weight:800;line-height:15px;color:#fff;white-space:nowrap}
 .pay{font-size:20px;font-weight:800;color:#ffd768;text-shadow:0 2px 0 #17393a,0 0 5px #17393a;animation:pay 1.3s ease-out forwards}
+@keyframes payTip{0%{transform:translate(-50%,-60%) scale(.3);opacity:0}14%{transform:translate(-50%,-110%) scale(1.18);opacity:1}24%,72%{transform:translate(-50%,-110%) scale(1);opacity:1}to{transform:translate(-50%,-190%);opacity:0}}
+.tip{padding:2px 10px 4px;border-radius:12px;background:var(--dark);box-shadow:0 2px 0 rgba(0,0,0,.3);font-size:16px;line-height:1.15;font-weight:800;color:#8ff0ae;white-space:nowrap;text-align:center;animation:payTip 2s ease-out both}.tip i{display:block;font-style:normal;font-size:17px;letter-spacing:1px;color:#ffc94a}.tip i u{text-decoration:none;color:rgba(255,255,255,.28)}
 @keyframes pay{to{transform:translate(-50%,-260%);opacity:0}}
 .btn{position:fixed;z-index:8;border:0;border-radius:50%;color:#fff;font:800 13px/1.05 'Baloo 2',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:transform .06s,opacity .15s,background .15s}
 .btn svg{width:32px;height:32px}.btn.down{transform:translateY(4px) scale(.96);box-shadow:0 1px 0 rgba(0,0,0,.3)}
@@ -72,13 +75,14 @@ body.prepping .pk-toast{top:auto;bottom:calc(64px + max(10px,var(--sb)));font-si
 #cards button.mine{border-color:#f0a91b}#cards b{font-size:19px;line-height:1.1}#cards em{font-style:normal;font-size:12px;font-weight:800;color:#8a7f68}#cards .g{color:#157a50}#cards .r{color:#b23a1e}#cards svg{width:44px;height:44px}#cards .v{margin-top:auto;height:18px;display:flex;gap:5px}#cards .v i{width:16px;height:16px;border-radius:50%}
 body.over .pk-toast{display:none}.inv{--inv-main:#ffc94a;--inv-bg:rgba(23,57,58,.9)}
 .pk-banner{background:rgba(23,57,58,.94)!important}
-@media (max-width:700px){#togo{display:none}#hud{gap:10px;padding:0 10px;font-size:15px}}
+@media (max-width:800px){#togo{display:none}}
+@media (max-width:700px){#hud{gap:10px;padding:0 10px;font-size:15px}}
 @media (prefers-reduced-motion:reduce){.bub.hurry,.prog.warn{animation:none}}
 </style>
 </head>
 <body>
 <div id="tags"></div>
-<div id="hud" hidden><span id="hearts" role="img"></span><span id="day"></span><span id="money"></span><span id="togo"></span></div>
+<div id="hud" hidden><span id="hearts" role="img"></span><span id="day"></span><span id="money"></span><span id="tips"></span><span id="togo"></span></div>
 <div id="snd" hidden><button id="mic"></button><button id="spk"></button><button id="mute"></button></div>
 <div id="menus" hidden></div>
 <div id="recipe" hidden></div>
@@ -105,17 +109,17 @@ const $ = id => document.getElementById(id), TAU = Math.PI * 2, calm = matchMedi
 let picker, coach = null, obs = [], obsKey = '';                   // solid things; changes when furniture moves
 
 const game = createGame({
-  id: 'short-order', version: 5, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
+  id: 'short-order', version: 6, title: 'Short Order', maxPlayers: 4, orientation: 'landscape',
   tagline: 'Run a kitchen together: sandwiches, burgers, pizza or rasam. Take orders, cook, plate and serve before anyone loses patience.',
   practice: 'Practice (learn to play)',
   lobby(el) { picker = makePicker(el); }, look: () => picker.value,       // which cat or dog this player is
   sync: {
-    world: { phase: 'u8', food: 'u8', day: 'u8', hearts: 'u8', money: 'u16', left: 'f32', toCome: 'u8', spd: 'f32', rev: 'u8', served: 'u16', reroll: 'u16', researched: 'bool' },
+    world: { phase: 'u8', food: 'u8', day: 'u8', hearts: 'u8', money: 'u16', tips: 'u16', tipsAll: 'u16', left: 'f32', toCome: 'u8', spd: 'f32', rev: 'u8', served: 'u16', reroll: 'u16', researched: 'bool' },
     player: { item: 'u32', n: 'u8', work: 'u8', vote: 'u8', carry: 'u8', dir: 'u8', ready: 'bool' },
     lists: {
       stations: { id: 'u8', kind: 'u8', x: 'u8', z: 'u8', dir: 'u8', item: 'u32', n: 'u8', prog: 'unit' }, tables: { id: 'u8', x: 'u8', z: 'u8', fancy: 'bool', st: 'u8', pat: 'unit', dirty: 'u8' },
       wants: { id: 'u16', t: 'u8', r: 'u8', done: 'bool' }, offers: { id: 'u8', price: 'u8', kept: 'bool', sold: 'bool' }, choices: { id: 'u8' }, cards: { id: 'u8' },
-      guests: { id: 'u16', x: 'pos', z: 'pos', ry: 'angle', look: 'u8', sit: 'bool', eat: 'bool', mad: 'bool', pat: 'unit' },
+      guests: { id: 'u16', x: 'pos', z: 'pos', ry: 'angle', look: 'u8', sit: 'bool', eat: 'bool', mad: 'bool', joy: 'u8', pat: 'unit' },
     },
   },
   state: () => R.newState(FIRST_MENU),
@@ -228,7 +232,7 @@ const SOUNDS = {
   beep: () => tone(1480, 0, 0.09, 0.07, 'square'), burnt: () => { noise(0, 0.9, 0.22, 700, 'lowpass'); tone(200, 0, 0.5, 0.12, 'sawtooth', 70); }, washed: () => { tone(1320, 0, 0.12, 0.08, 'sine'); tone(1980, 0.08, 0.25, 0.07, 'sine'); }, bin: () => noise(0, 0.18, 0.16, 500, 'lowpass'),
   tap: () => tone(420, 0, 0.06, 0.07), sat: () => { tone(1180, 0, 0.35, 0.09, 'sine'); tone(1570, 0.09, 0.4, 0.07, 'sine'); },
   order: () => { tone(660, 0, 0.1); tone(880, 0.08, 0.14); }, serve: () => { tone(660, 0, 0.1); tone(880, 0.07, 0.1); tone(1320, 0.14, 0.22); }, chopped: () => { tone(520, 0, 0.08); tone(780, 0.06, 0.12); },
-  paid: () => { tone(1320, 0, 0.09, 0.08, 'square'); tone(1760, 0.07, 0.25, 0.06, 'square'); }, mad: () => { tone(240, 0, 0.22, 0.14, 'sawtooth', 150); tone(180, 0.2, 0.32, 0.14, 'sawtooth', 100); },
+  paid: () => { tone(1320, 0, 0.09, 0.08, 'square'); tone(1760, 0.07, 0.25, 0.06, 'square'); }, star0: () => tone(1047, 0, 0.16, 0.08, 'sine'), star1: () => tone(1319, 0, 0.18, 0.08, 'sine'), star2: () => { tone(1568, 0, 0.35, 0.09, 'sine'); tone(2093, 0.05, 0.4, 0.05, 'sine'); }, mad: () => { tone(240, 0, 0.22, 0.14, 'sawtooth', 150); tone(180, 0.2, 0.32, 0.14, 'sawtooth', 100); },
   bought: () => { tone(1320, 0, 0.08, 0.07, 'square'); tone(880, 0.07, 0.12, 0.1); }, sold: () => { tone(880, 0, 0.09, 0.08); tone(1320, 0.07, 0.16, 0.07, 'square'); }, reroll: () => [500, 700, 600, 900].forEach((f, i) => tone(f, i * 0.05, 0.06)), lift: () => tone(260, 0, 0.12, 0.13, 'triangle', 420), drop: () => { tone(150, 0, 0.12, 0.2, 'square', 60); noise(0, 0.1, 0.15, 500, 'lowpass'); }, turn: () => tone(600, 0, 0.05, 0.08), say: () => { tone(300, 0, 0.1, 0.1); tone(240, 0.1, 0.15, 0.1); }, open: () => [659, 784, 988].forEach((f, i) => tone(f, i * 0.1, 0.22, 0.1, 'sine')), researched: () => [784, 988, 1319].forEach((f, i) => tone(f, i * 0.07, 0.25, 0.09, 'sine')), card: () => [523, 784].forEach((f, i) => tone(f, i * 0.1, 0.3)),
   dayend: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.25)), upgrade: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.2)), over: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.2, 0.35)),
 };
@@ -338,8 +342,9 @@ const tags = new Map();
 function tag(key, x, y, z, html, cls = 'bub') {
   let t = tags.get(key); if (!t) { const el = document.createElement('div'); el.className = 'tag'; el.innerHTML = '<div></div>'; $('tags').append(el); tags.set(key, t = { el, in: el.firstChild, html: null, cls: '' }); }
   if (t.html !== html) { t.html = html; t.in.innerHTML = html; } if (t.cls !== cls) { t.cls = cls; t.in.className = cls; }
-  V3.set(x, y, z).project(camera); const bub = cls.startsWith('bub'); let px = Math.round((V3.x * 0.5 + 0.5) * innerWidth), py = Math.max(bub ? (y < 1.45 ? 102 : 72) : cls.startsWith('prog') ? 64 : -99, Math.round((0.5 - V3.y * 0.5) * innerHeight));      // never under the top bar
+  V3.set(x, y, z).project(camera); const bub = cls.startsWith('bub'); let px = Math.round((V3.x * 0.5 + 0.5) * innerWidth), py = Math.max(bub ? (y < 1.45 ? 102 : 72) : cls.startsWith('prog') ? 64 : cls === 'tip' ? 108 : -99, Math.round((0.5 - V3.y * 0.5) * innerHeight));      // never under the top bar
   if (bub || cls.startsWith('prog')) { py = Math.min(py, innerHeight - 12); px = Math.max(38 + view.l, Math.min(innerWidth - view.r - (py > innerHeight - 214 ? 142 : 38), px)); if (px > innerWidth - view.r - 185) py = Math.max(py, bub ? 168 : 116); }      // orders, patience and cooking wait at the edge when their spot is out of view
+  if (cls === 'tip' && px > innerWidth - view.r - 185) py = Math.max(py, 164);
   if (px !== t.px || py !== t.py) { t.px = px; t.py = py; t.el.style.transform = `translate(${px}px,${py}px)`; } t.seen = true; return t;
 }
 function dropTag(key) { const t = tags.get(key); if (t) { t.el.remove(); tags.delete(key); } }
@@ -355,7 +360,7 @@ function stepFlyers(dt) {
   }
 }
 const HOT = R.TOASTIE | R.BAKED | R.PATTY | R.FRIES | R.RASAM | R.RICE;
-let paidN = 0, warnId = -1, warnT = 0;
+let tipTold = false, paidN = 0, warnId = -1, warnT = 0;
 function effect({ k, id, v }) {
   const kind = game.state.stations.find(b => b.id === id)?.kind; sound(k === 'pick' || k === 'put' || k === 'add' ? '' : k === 'press' && !R.PRESSES[kind] ? 'sizzle' : k); const c = id >= 0 ? R.targetPos(id, game.state) : null, view = stationViews.get(id); if (id >= 0 && !c) return;
   if (k === 'chopped') { FX.pop(c.x, TOP + 0.3, c.z); if (view) view.hit = 1.4; }
@@ -368,7 +373,15 @@ function effect({ k, id, v }) {
   if (k === 'splash') { const [a, b] = v === R.WATER ? ['#7fd0ea', '#d9f4fc'] : v === R.GROUND ? ['#c96a22', '#e8a05a'] : v === R.PEPPER ? ['#2a201b', '#6b5548'] : v === R.LEMON ? ['#ffe23d', '#fff6a6'] : ['#ffffff', '#efe6da']; FX.burst(c.x, TOP + 0.42, c.z, [a, b], 14, FX.DROP, 1.4, 0.05); FX.pop(c.x, TOP + 0.45, c.z, a, 0.6); }
   if (k === 'toasted') FX.toasted(c.x, c.z);
   if (k === 'burnt') { if (view?.press) view.press.fire = 1.6; if (view?.cook) view.cook.mem.fire = 1.6; FX.burnt(c.x, c.z); }
-  if (k === 'paid') { const key = 'pay' + paidN++; const t = tag(key, c.x, 1.7, c.z, `+${+v || 0}`, 'pay'); t.keep = true; setTimeout(() => dropTag(key), 1300); }
+  if (k === 'paid') {                         // the bill first, then the tip with the group's stars
+    const [pay, tip, stars] = v, label = (y, html, cls, ms) => { const key = 'pay' + paidN++; tag(key, c.x, y, c.z, html, cls).keep = true; setTimeout(() => dropTag(key), ms); }; label(1.7, `+${+pay || 0}`, 'pay', 1300);
+    setTimeout(() => {
+      if (!game.role) return; label(1.75, `<i>${'★'.repeat(stars)}<u>${'★'.repeat(3 - stars)}</u></i>${tip > 0 ? `+${+tip} tip` : 'No tip'}`, 'tip', 2000);
+      for (let n = 0; n < stars; n++) setTimeout(() => sound('star' + n), n * 110);
+      if (tip > 0) { FX.burst(c.x, TOP + 0.3, c.z, ['#ffc94a', '#ffe27a', '#f0a91b'], 5 + stars * 6, FX.DROP, 1.4 + stars * 0.3, 0.06); if (stars === 3) FX.pop(c.x, TOP + 0.5, c.z, '#ffc94a', 1.1); const e = $('tips'); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); }
+      if (!tipTold && !game.solo && game.state.phase === R.DAY) { tipTold = true; setTimeout(() => { if (game.role) game.toast('Quick service earns bigger tips. Keep tables clean, take orders and serve fast.', 5000); }, 2000); }
+    }, 420);
+  }
   if (k === 'mad') { shake = calm ? 0 : 0.35; game.toast('A customer gave up and left. You lost a heart.', 2600); try { navigator.vibrate?.([60, 40, 60]); } catch {} }
   if (k === 'drop') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; FX.steam(c.x + Math.sin(a) * 0.4, 0.08, c.z + Math.cos(a) * 0.4, '#e9dcc0', 0.6, 0.26, { vx: Math.sin(a) * 1.3, vz: Math.cos(a) * 1.3, vy: 0.15, drag: 4, life: 0.5 }); } }
   if (k === 'lift') FX.pop(c.x, 0.6, c.z, '#ffffff', 0.7);
@@ -454,6 +467,7 @@ function draw(dt, api) {
   guestViews.sync(s.guests, dt);
   for (const g of s.guests) {
     if (g.mad) tag('g' + g.id, g.x, 1.55, g.z, '😠', 'bub');
+    else if (g.joy) tag('g' + g.id, g.x, 1.55, g.z, ['😐', '🙂', '😊', '😍'][g.joy - 1], 'bub');
     else if (g.pat > 0 && g.z > -0.6) bar(tag('g' + g.id, g.x, 1.5, g.z, `<div class="bar"><i></i></div>`, 'bub' + (g.pat < 0.25 ? ' hurry' : '')), g.pat);
   }
   // what I'm facing
@@ -490,17 +504,17 @@ let hudKey = '', pickKey = '';
 function text(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
 function hud(api) {
   const s = api.state, key = `${s.hearts}`;
-  if (key !== hudKey) { hudKey = key; $('hearts').innerHTML = '♥'.repeat(s.hearts) + (s.hearts < 3 ? `<i>${'♥'.repeat(3 - s.hearts)}</i>` : ''); $('hearts').setAttribute('aria-label', `${s.hearts} hearts left`); }
-  text('day', `Day ${s.day}`); text('money', `${s.money}`); text('togo', s.phase === R.DAY ? (s.toCome ? `${s.toCome} to come` : 'Last customers') : s.phase === R.PREP ? 'Getting ready' : '');
+  if (key !== hudKey) { hudKey = key; $('hearts').innerHTML = s.hearts > 3 ? `♥ ×${s.hearts}` : '♥'.repeat(s.hearts) + (s.hearts < 3 ? `<i>${'♥'.repeat(3 - s.hearts)}</i>` : ''); $('hearts').setAttribute('aria-label', `${s.hearts} hearts left`); }
+  text('day', `Day ${s.day}`); text('money', `${s.money}`); text('tips', s.phase !== R.LOBBY && (s.tips || s.phase === R.DAY) ? `Tips ${s.tips}` : ''); text('togo', s.phase === R.DAY ? (s.toCome ? `${s.toCome} to come` : 'Last customers') : s.phase === R.PREP ? 'Getting ready' : '');
   document.body.classList.toggle('playing', s.phase === R.DAY || s.phase === R.PREP); document.body.classList.toggle('prepping', s.phase === R.PREP); prepBar(s, api); document.body.classList.toggle('over', s.phase === R.OVER); document.body.classList.toggle('closed', s.phase === R.LOBBY || s.phase === R.OVER);
   const fresh = R.freshDish(s), hint = $('recipe'); hint.hidden = !(s.phase === R.DAY && fresh >= 0);
   if (fresh >= 0 && hint.dish !== fresh) { hint.dish = fresh; hint.innerHTML = `<b>${s.day > 1 ? 'New: ' : ''}${R.RECIPES[fresh].name}:</b> ${R.RECIPES[fresh].how}`; }
   api.banner(s.phase === R.LOBBY ? { title: api.isHost ? 'What are you cooking?' : 'Waiting for the host', text: api.isHost ? `Share code ${api.code} (1 to 4 players), pick a menu, then open. You have three hearts.` : `The host picks the menu. Now: ${R.MENUS[s.food].name.toLowerCase()}.`, button: api.isHost && 'Open the restaurant', onClick: () => R.startRun(api.state, api.players, FIRST_DAY) }
-    : s.phase === R.OVER ? { title: `Closed on day ${s.day}`, text: `${s.served} dish${s.served === 1 ? '' : 'es'} served, ${s.money} coins earned.${api.isHost ? '' : '\nWaiting for the host to start again.'}`, button: api.isHost && 'Play again', onClick: () => R.startRun(api.state, api.players, FIRST_DAY) } : null);
+    : s.phase === R.OVER ? { title: `Closed on day ${s.day}`, text: `${s.served} dish${s.served === 1 ? '' : 'es'} served, ${s.tipsAll} coins in tips, ${s.money} coins left.${api.isHost ? '' : '\nWaiting for the host to start again.'}`, button: api.isHost && 'Play again', onClick: () => R.startRun(api.state, api.players, FIRST_DAY) } : null);
   menus(s, api);
   const show = s.phase === R.CARD; $('pick').hidden = !show; if (!show) { pickKey = ''; return; }
   const me = api.me, list = [...api.players.values()];
-  $('pick').children[0].textContent = `Day ${s.day} done! Choose a card`;
+  $('pick').children[0].textContent = `Day ${s.day} done! ${s.tips ? `${s.tips} in tips. ` : ''}Choose a card`;
   text2($('pick').children[1], `${me?.vote ? 'Most votes wins' : 'It stays for the whole run. Tap to vote'} · ${Math.ceil(s.left)}s`);
   const pk = JSON.stringify([s.choices, list.map(p => [p.id, p.vote])]); if (pk === pickKey) return; pickKey = pk;
   $('cards').replaceChildren(...s.choices.map((o, i) => {
@@ -526,7 +540,7 @@ $('openShop').onclick = () => openShop(true); $('shop').querySelector('.x').oncl
 $('go').onclick = () => { sound('tap'); game.act('ready', !game.me.ready); }; $('again').onclick = () => game.act('shop', { w: 'reroll' }); $('sell').onclick = () => game.act('shop', { w: 'sell' });
 function prepBar(s, api) {
   const on = s.phase === R.PREP, me = api.me, list = [...api.players.values()], yes = list.filter(p => p.ready).length; $('prep').hidden = !on; if (!on) { $('shop').hidden = true; return; }
-  if (shopDay !== s.day) { shopDay = s.day; const fresh = R.RECIPES[R.freshDish(s)]; game.toast(`${fresh ? `New dish: ${fresh.name}. ` : ''}Spend your coins and move anything you like, then press Ready.`, 6000); }
+  if (shopDay !== s.day) { shopDay = s.day; const fresh = R.RECIPES[R.freshDish(s)]; game.toast(`${s.day > 1 && s.tips ? `Yesterday's tips: ${s.tips}. ` : ''}${fresh ? `New dish: ${fresh.name}. ` : ''}Spend your coins and move anything you like, then press Ready.`, 6000); }
   const key = `${me?.ready}|${yes}|${list.length}|${Math.ceil(s.left)}`, go = $('go'); if (go.key !== key) { go.key = key; go.classList.toggle('on', !!me?.ready); go.innerHTML = `${me?.ready ? 'Ready!' : `Start day ${s.day}`}<small>${s.left > 0 ? `Starting in ${Math.ceil(s.left)}s` : list.length > 1 ? `${yes} of ${list.length} ready` : 'when you are ready'}</small>`; }
   if ($('shop').hidden) return;
   const sk = JSON.stringify([s.offers, s.money, s.reroll, me?.carry, s.cards]); if (sk === shopKey) return; shopKey = sk;

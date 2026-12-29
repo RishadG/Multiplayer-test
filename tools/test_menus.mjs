@@ -42,6 +42,14 @@ for (let food = 0; food < 4; food++) for (let n = 1; n <= 4; n++) for (let run =
     for (const o of s.offers) if (R.BLUEPRINTS[o.id].on && !R.BLUEPRINTS[o.id].on.includes(food)) fail('shop sells for another menu', R.BLUEPRINTS[o.id].name);
   }
 }
+// tips: faster service is never worth less, slow service gets nothing, and what customers pay really arrives
+{
+  const at = v => ({ wait: { queue: v, order: v, food: v * 2, n: 2 } }); let was = -1; for (let v = 0; v <= 1.0001; v += 0.05) { const t = R.tipShare(R.service(at(v))); if (t < was) fail('tip went down with better service', v); was = t; }
+  if (R.tipShare(R.service(at(0.2))) !== 0 || Math.abs(was - R.T.tip.max) > 1e-9 || R.starsOf(1) !== 3 || R.starsOf(0.1) !== 0 || Math.abs(R.T.tip.queue + R.T.tip.order + R.T.tip.food - 1) > 1e-9) fail('tip limits');
+  const run = left => { const s = R.newState(0), P = team(1), p = P.get(0), seen = []; R.startRun(s, P); s.toCome = 1; s.arrive = [0]; const e = (k, id, v) => { if (k === 'paid') seen.push(v); }, t = () => s.tables.find(t => t.st !== R.FREE), use = () => { const q = s.parties[0]; q.pat = q.max * left; p.x = t().x + 0.5; p.z = t().z + 1.5; R.grab(p, t().id + R.TABLE, s, e); };
+    for (let i = 0; i < 1500 && t()?.st !== R.ORDER; i++) R.step(s, P, dt, e); use(); p.item = R.RECIPES[s.wants[0].r].parts | R.PLATE; use(); for (let i = 0; i < 600 && !seen.length; i++) R.step(s, P, dt, e); if (s.money !== seen[0][0] + seen[0][1] || s.tips !== seen[0][1]) fail('money and tips do not add up', s.money, s.tips, seen[0]); return seen[0]; };
+  const quick = run(1), slow = run(0.1); if (quick[0] !== slow[0] || quick[1] <= slow[1] || slow[1] !== 0 || quick[2] !== 3) fail('quick and slow service', quick, slow);
+}
 // pressing anything anywhere never breaks the game
 for (let run = 0; run < 400; run++) {
   const s = R.newState(run % 4), P = team(2); R.startRun(s, P, 1 + run % 7, run % 4); s.hearts = 99; for (const p of P.values()) R.ready(p, true, s, none);

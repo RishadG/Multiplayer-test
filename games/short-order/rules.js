@@ -13,6 +13,7 @@ export const T = {
   patDay: 0.035, patMin: 0.6,                 // patience shrinks by 3.5% a day, down to 60%
   servedBonus: 0.3,                           // patience given back when one of several dishes arrives
   eat: 5,
+  tip: { queue: 0.15, order: 0.25, food: 0.6, from: 0.45, full: 0.95, max: 0.5, stars: [0.55, 0.72, 0.86] },   // service is judged on the wait for a table, to order and for food (shares add up to 1). Below `from` there's no tip, at `full` it's `max` of the bill. stars: service needed for 1, 2 and 3 stars
   parties: 3.6, partiesDay: 1.0, partiesLate: 0.05,   // parties on a day: start, added per day, and extra growth later on…
   perPlayer: 0.25,                            // …times 1 + this for every extra player
   dayS: 60, dayPlus: 5, dayMax: 110,          // seconds over which a day's customers arrive
@@ -192,7 +193,7 @@ export const freshDish = s => RECIPES.findIndex(r => r.on.includes(s.food) && r.
 const partsOf = (s, day) => menu(s, day).reduce((a, i) => a | RECIPES[i].parts, 0);
 
 // ================= A run =================
-export const newState = (food = 0) => ({ food, phase: LOBBY, day: 1, hearts: T.hearts, money: 0, left: 0, toCome: 0, spd: T.speed, rev: 0, practice: 0, served: 0, lost: 0, reroll: T.reroll, plateN: 0, knifeN: 0, shoesN: 0,
+export const newState = (food = 0) => ({ food, phase: LOBBY, day: 1, hearts: T.hearts, money: 0, tips: 0, tipsAll: 0, left: 0, toCome: 0, spd: T.speed, rev: 0, practice: 0, served: 0, lost: 0, reroll: T.reroll, plateN: 0, knifeN: 0, shoesN: 0,
   stations: SPOTS.map(([x, z], id) => ({ id, kind: startKind(food, id), x, z, dir: 2, item: 0, n: 0, prog: 0 })),
   tables: START_TABLES.slice(0, 3).map(([x, z], id) => ({ id, x, z, fancy: false, st: FREE, pat: 0, dirty: 0 })),
   wants: [], guests: [], offers: [], choices: [], cards: [],
@@ -221,7 +222,7 @@ export const crowd = (s, day = s.day) => (T.parties + T.partiesDay * (day - 1) +
 export const partiesOn = (s, players, day = s.day) => Math.max(2, Math.round(crowd(s, day) * (1 + T.perPlayer * (players - 1))));
 function startDay(s, players) {
   const list = [...players.values()], n = partiesOn(s, list.length), len = Math.min(T.dayMax, T.dayS + T.dayPlus * (s.day - 1)), rush = cardAdd(s, 'rush');
-  Object.assign(s, { phase: DAY, wants: [], guests: [], parties: [], endT: 0, clock: 0, researched: false, toCome: n, spd: T.speed * (1 + 0.1 * s.shoesN), pairFrom: Math.max(1, T.pairDay - (list.length - 1)) });   // bigger teams see groups sooner
+  Object.assign(s, { phase: DAY, wants: [], guests: [], parties: [], endT: 0, clock: 0, researched: false, toCome: n, tips: 0, spd: T.speed * (1 + 0.1 * s.shoesN), pairFrom: Math.max(1, T.pairDay - (list.length - 1)) });   // bigger teams see groups sooner
   s.arrive = Array.from({ length: n }, (_, i) => rush && i % 2 ? len * (0.42 + 0.16 * Math.random()) : 2 + len * (i + Math.random() * 0.5) / n).sort((a, b) => a - b);
   clean(s); s.stations.find(b => b.kind === RACK).n = T.plates + Math.max(0, list.length - 2) + 2 * s.plateN;
   for (const p of list) Object.assign(p, { item: 0, n: 0, work: 0, vote: 0, ready: false });
@@ -463,14 +464,15 @@ function pickDish(s) {                        // a dish that is new today comes 
   const list = menu(s).flatMap(i => RECIPES[i].from === s.day ? [i, i] : [i]); return list[Math.floor(Math.random() * list.length)];
 }
 function takeOrder(s, t, emit) {
-  const party = s.parties.find(x => x.table === t.id && x.st === 'seated'); if (!party) return;
+  const party = s.parties.find(x => x.table === t.id && x.st === 'seated'); if (!party) return; (party.wait ||= {}).order = party.pat / party.max;
   for (const d of party.dishes) for (let k = d; k > 0; k--) s.wants.push({ id: s.nextId = s.nextId % 65535 + 1, t: t.id, r: pickDish(s), done: false });
   t.st = FOOD; const mine = s.wants.filter(w => w.t === t.id);
   party.max = party.pat = patience(s, 'food') * Math.max(...mine.map(w => RECIPES[w.r].slow)) * (1 + 0.2 * (mine.length - 1)); emit('order', t.id + TABLE);
 }
 function serve(s, t, w, p, emit) {
   const party = s.parties.find(x => x.table === t.id && x.st === 'seated'); w.done = true; p.item = p.n = 0; s.served++;
-  party.bill += (RECIPES[w.r].price + 6 * party.pat / party.max) * cardMul(s, 'pay') * (t.fancy ? 1.5 : 1);
+  const q = party.wait ||= {}; q.food = (q.food || 0) + party.pat / party.max; q.n = (q.n || 0) + 1;
+  party.bill += RECIPES[w.r].price * cardMul(s, 'pay') * (t.fancy ? 1.5 : 1);
   party.pat = Math.min(party.max, party.pat + party.max * T.servedBonus); emit('serve', t.id + TABLE);
   if (s.wants.every(x => x.t !== t.id || x.done)) { t.st = EAT; party.eat = T.eat * cardMul(s, 'eat'); }
 }
@@ -480,7 +482,7 @@ function spawnParty(s) {
   const d = s.day, two = Math.random() < pairChance(s), twice = Math.min(T.doubleMax, d >= T.doubleDay ? 0.12 + 0.05 * (d - T.doubleDay) : 0) + cardAdd(s, 'doubles');
   const party = { members: [], table: -1, st: 'queue', bill: 0, eat: 0, dishes: [] }; party.max = party.pat = patience(s, 'queue');
   for (let i = 0; i < (two ? 2 : 1); i++) {
-    const g = { id: s.nextId = s.nextId % 65535 + 1, x: W + 1.15 + i * 0.7, z: -2.2, ry: 0, look: Math.floor(Math.random() * 64), sit: false, eat: false, mad: false, pat: 0, path: [] };
+    const g = { id: s.nextId = s.nextId % 65535 + 1, x: W + 1.15 + i * 0.7, z: -2.2, ry: 0, look: Math.floor(Math.random() * 64), sit: false, eat: false, mad: false, joy: 0, pat: 0, path: [] };
     party.members.push(g); s.guests.push(g); party.dishes.push(Math.random() < twice ? 2 : 1);
   }
   s.parties.push(party); s.toCome--;
@@ -494,13 +496,18 @@ function walk(g, dt) {
   }
   return true;
 }
+// How well a group was looked after, from 0 to 1: the share of patience they had left while waiting for a table, to order and for each dish.
+export const service = party => { const w = party.wait || {}, t = T.tip; return t.queue * (w.queue ?? 1) + t.order * (w.order ?? 1) + t.food * (w.n ? w.food / w.n : 1); };
+export const tipShare = v => T.tip.max * Math.max(0, Math.min(1, (v - T.tip.from) / (T.tip.full - T.tip.from)));
+export const starsOf = v => T.tip.stars.filter(x => v >= x).length;
 function leave(s, party, mad, emit) {
   const t = s.tables.find(t => t.id === party.table);
   if (t) { const plates = s.wants.filter(w => w.t === t.id && w.done).length; s.wants = s.wants.filter(w => w.t !== t.id); t.dirty = plates; t.st = plates ? CLEAR : FREE; t.pat = 0; }
   party.members.forEach((g, i) => { Object.assign(g, { sit: false, eat: false, mad, pat: 0 }); g.path = t ? [...route(s, t, i ? 1 : -1).slice(0, -1).reverse(), [W + 1.9, 4.5], [W + 1.9, 11]] : [[W + 1.9, g.z], [W + 1.9, 11]]; });
   party.st = 'gone';
   if (mad) { s.hearts--; s.lost++; emit('mad', t ? t.id + TABLE : -2); }
-  else { const pay = Math.round(party.bill); s.money = Math.min(65000, s.money + pay); emit('paid', t.id + TABLE, pay); }
+  else { const pay = Math.round(party.bill), v = service(party), stars = starsOf(v), tip = Math.round(party.bill * tipShare(v)); s.money = Math.min(65000, s.money + pay + tip); s.tips += tip; s.tipsAll += tip;
+    for (const g of party.members) g.joy = stars + 1; party.glad = 2.2; emit('paid', t.id + TABLE, [pay, tip, stars]); }
 }
 
 // ================= Machines =================
@@ -556,13 +563,14 @@ export function step(s, players, dt, emit) {
   if (queue.length && queue[0].members.every(g => g.z > 0)) {            // the first in line takes a free, clean table
     const free = s.tables.filter(t => t.st === FREE);
     if (free.length) {
-      const t = free.find(t => t.fancy) || free[s.practice ? 0 : Math.floor(Math.random() * free.length)], party = queue.shift(); t.st = COMING; t.pat = 0; Object.assign(party, { st: 'walk', table: t.id });
+      const t = free.find(t => t.fancy) || free[s.practice ? 0 : Math.floor(Math.random() * free.length)], party = queue.shift(); party.wait = { queue: party.pat / party.max }; t.st = COMING; t.pat = 0; Object.assign(party, { st: 'walk', table: t.id });
       party.members.forEach((g, i) => { g.pat = 0; g.path = [[W + 1.15, 4.5], ...route(s, t, i ? 1 : -1)]; });
     }
   }
   queue.forEach((party, i) => party.members.forEach((g, k) => { const q = spot(i); g.path = [[q.x + k * 0.7, q.z]]; }));
   for (const party of [...s.parties]) {
     let there = true; for (const g of party.members) if (!walk(g, dt)) there = false;
+    if (party.glad > 0 && (party.glad -= dt) <= 0) for (const g of party.members) g.joy = 0;       // the face goes after a moment
     if (party.st === 'gone') { if (there) { s.guests = s.guests.filter(g => !party.members.includes(g)); s.parties.splice(s.parties.indexOf(party), 1); } continue; }
     if (party.st === 'queue') { party.pat -= wait; party.members[0].pat = Math.max(0.004, party.pat / party.max); for (const g of party.members) if (!g.path.length) g.ry = -Math.PI / 2; }
     else {

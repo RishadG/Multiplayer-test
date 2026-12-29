@@ -24,25 +24,29 @@ async def main():
                 await host.click(f"#menus button:nth-child({i + 1})")
                 check(f"{name}: the guest sees the host's choice and the new kitchen", await soon(nivi, f"() => game.state.food === {i} && document.querySelector('#menus button:nth-child({i + 1})').getAttribute('aria-checked') === 'true' && game.state.stations.some(b => b.kind === rules.{STEPS[i][0][0]})"))
                 await host.click(".pk-banner button"); check(f"{name}: opens, and explains the first dish", await soon(nivi, "() => game.state.phase === 1 && document.querySelector('#menus').hidden && !document.querySelector('#recipe').hidden") , await nivi.inner_text("#recipe"))
-                await host.evaluate("() => { const s = game.state; s.toCome = 1; s.arrive = [0] }")
+                await host.evaluate("() => { const s = game.state; s.toCome = 2; s.arrive = [0, 1e9] }")
                 await host.wait_for_function("() => game.state.tables.some(t => t.st === rules.ORDER)", timeout=30000)
                 async def stand(kind):
                     xy = await host.evaluate("""k => { const s = game.state, p = [...game.players.values()].find(p => p.name === 'Nivi'), b = k === 'TABLE' ? s.tables.find(t => t.st === rules.ORDER || t.st === rules.FOOD) : s.stations.find(b => b.kind === rules[k]); const up = b.z > 7 ? -.95 : .95;
                       p.x = b.x + .5; p.z = b.z + .5 + up; p.ry = up > 0 ? Math.PI : 0; for (const q of s.parties) q.pat = q.max; return [p.x, p.z, p.ry] }""", kind)
                     await nivi.evaluate("([x, z, ry]) => { Object.assign(game.me, { x, z, ry }) }", xy); await asyncio.sleep(.3)
                 async def press(k): await nivi.keyboard.press("Space" if k == " " else k); await asyncio.sleep(.35)
-                await stand("TABLE"); await press(" "); check(f"{name}: the guest takes the order", await soon(nivi, "() => game.state.wants.length === 1"))
+                await stand("TABLE"); await soon(nivi, "() => document.querySelector('#grab span').textContent === 'Take order'", 6000); await press(" "); check(f"{name}: the guest takes the order", await soon(nivi, "() => game.state.wants.length === 1"))
                 labels = []
                 for kind, k in STEPS[i]:
                     await stand(kind)
                     if k == "cook": await host.wait_for_function(f"() => rules.cooked(game.state.stations.find(b => b.kind === rules.{kind}))", timeout=30000); await asyncio.sleep(.2); continue
+                    sel = "#work" if k == "e" else "#grab"; before = await nivi.evaluate("() => game.me.item + '|' + game.me.work")
+                    if not await soon(nivi, f"() => !document.querySelector('{sel}').classList.contains('idle')", 6000): check(f"{name}: the button works at {kind}", False, str(labels)); break
                     labels.append(await nivi.inner_text("#work span" if k == "e" else "#grab span")); await press(k)
+                    if not await soon(nivi, f"() => game.me.item + '|' + game.me.work !== '{before}'", 6000): check(f"{name}: pressing {labels[-1]} does something", False, kind); break
                     if k == "e":
                         if kind in ("MORTAR", "ROLLER"): await asyncio.sleep(.5); await nivi.screenshot(path=f"/tmp/m_{kind}.png")
                         await nivi.wait_for_function("() => !game.me.work", timeout=15000)
                 await soon(nivi, "() => rules.recipeOf(game.me.item) >= 0", 3000); got = await nivi.evaluate("() => rules.RECIPES[rules.recipeOf(game.me.item)]?.name")
                 check(f"{name}: the guest cooked the first dish", got == {1: "Burger", 2: "Margherita", 3: "Rasam and rice"}[i], f"{got} · {' > '.join(labels)}")
                 await stand("TABLE"); await nivi.screenshot(path=f"/tmp/m_dish{i}.png"); await press(" "); check(f"{name}: and served it", await soon(host, "() => game.state.served === 1"))
+                check(f"{name}: the guest sees the tip and the stars", await soon(nivi, "() => /★/.test(document.querySelector('.tip')?.textContent || '') && /tip/i.test(document.querySelector('.tip').textContent) && game.state.tips > 0 && document.querySelector('#tips').textContent === 'Tips ' + game.state.tips && game.state.guests.some(g => g.joy === 4)"), await nivi.evaluate("() => document.querySelector('.tip')?.textContent")); await asyncio.sleep(.3); await nivi.screenshot(path=f"/tmp/m_tip{i}.png")
                 await host.evaluate("() => { game.state.hearts = 0 }"); check(f"{name}: after closing, the menus are back", await soon(host, "() => game.state.phase === 3 && !document.querySelector('#menus').hidden"))
             # shop of the last menu
             await host.evaluate("() => { rules.startRun(game.state, game.players, 5); game.state.money = 500 }"); await soon(nivi, "() => game.state.phase === 4"); await host.click("#openShop"); await asyncio.sleep(1.2)

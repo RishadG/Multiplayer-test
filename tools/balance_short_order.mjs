@@ -160,7 +160,7 @@ function shopping(s, p, bought) {            // spend the coins; one bot does it
 }
 function play(n) {
   const s = R.newState(food), PL = new Map(), bots = []; for (let i = 0; i < n; i++) { const p = { id: i, slot: i }; PL.set(i, p); bots.push(p); R.resetPlayer(p); p.next = 0; }
-  R.startRun(s, PL); let t = 0, obs = R.obstacles(s), rev = s.rev, idle = 0, burnt = 0, earned = 0, m0 = 0; const dt = 1 / 30, emit = () => {}, why = {}, bought = {}, coins = [];
+  R.startRun(s, PL); let t = 0, obs = R.obstacles(s), rev = s.rev, idle = 0, burnt = 0, bill = 0, tips = 0, stars = [0, 0, 0, 0], m0 = 0; const dt = 1 / 30, emit = () => {}, why = {}, bought = {}, coins = [];
   while (s.phase !== R.OVER && t < 5400) {
     if (s.phase === R.CARD) { for (const b of bots) if (!b.vote) R.vote(b, 1 + Math.floor(Math.random() * s.choices.length), s); R.step(s, PL, 1, emit); continue; }
     if (s.phase === R.PREP) { coins.push(s.money - m0); shopping(s, bots[0], bought); m0 = s.money; for (const b of bots) { b.task = null; { let x = 1 + b.slot, z = 2; while (!R.isFree(s, x, z)) { if (++x > 14) { x = 0; z++; } } Object.assign(b, { x: x + 0.5, z: z + 0.5 }); } R.ready(b, true, s, (k, i, v) => { throw new Error(v); }); } R.step(s, PL, dt, emit); continue; }
@@ -174,14 +174,14 @@ function play(n) {
       for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const v = f[(j + c) * GW + i + a]; if (v >= 0 && (v < b)) { b = v; to = [(i + a + .5) / C, (j + c + .5) / C]; } }
       if (to) { const d = Math.hypot(to[0] - p.x, to[1] - p.z) || 1; p.x += (to[0] - p.x) / d * s.spd * dt; p.z += (to[1] - p.z) / d * s.spd * dt; collide(p, 0.3, obs); }
     }
-    const before = new Map(s.tables.map(x => [x.id, x.st])); R.step(s, PL, dt, (k, id) => { if (k === 'burnt') burnt++; if (k === 'mad') { const w = id < 0 ? 'queue' : before.get(id - 100) === R.ORDER ? 'order' : 'food'; why[w] = (why[w] || 0) + 1; } });
+    const before = new Map(s.tables.map(x => [x.id, x.st])); R.step(s, PL, dt, (k, id, v) => { if (k === 'burnt') burnt++; if (k === 'paid') { bill += v[0]; tips += v[1]; stars[v[2]]++; } if (k === 'mad') { const w = id < 0 ? 'queue' : before.get(id - 100) === R.ORDER ? 'order' : 'food'; why[w] = (why[w] || 0) + 1; } });
   }
-  return { day: s.day, t, idle: idle / t / n, burnt, why, served: s.served, coins, bought };
+  return { day: s.day, t, idle: idle / t / n, burnt, why, served: s.served, coins, bought, bill, tips, stars };
 }
 const med = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (const n of counts) {
   const L = Array.from({ length: runs }, () => play(n)), w = {}, b = {}; for (const r of L) { for (const k in r.why) w[k] = (w[k] || 0) + r.why[k]; for (const k in r.bought) b[k] = (b[k] || 0) + r.bought[k]; }
   const d = L.map(r => r.day).sort((a, b) => a - b), c = [0, 2, 4, 6, 9].map(i => { const v = L.map(r => r.coins[i]).filter(x => x !== undefined); return v.length ? med(v) : '-'; });
-  console.log(`${R.MENUS[food].name}, ${skill} ${n}p: reached day ${med([...d])} (${d[Math.floor(runs * .2)]}-${d[Math.floor(runs * .8)]}), ${(med(L.map(r => r.t)) / 60).toFixed(1)} min, served ${med(L.map(r => r.served))}, idle ${Math.round(100 * med(L.map(r => r.idle)))}%, coins on days 1/3/5/7/10: ${c.join('/')}, left because of`, w);
+  console.log(`${R.MENUS[food].name}, ${skill} ${n}p: reached day ${med([...d])} (${d[Math.floor(runs * .2)]}-${d[Math.floor(runs * .8)]}), ${(med(L.map(r => r.t)) / 60).toFixed(1)} min, served ${med(L.map(r => r.served))}, idle ${Math.round(100 * med(L.map(r => r.idle)))}%, coins on days 1/3/5/7/10: ${c.join('/')}, left because of`, w, `· tips ${Math.round(100 * L.reduce((n, r) => n + r.tips, 0) / L.reduce((n, r) => n + r.bill, 0))}% of the bill, groups giving 0/1/2/3 stars: ${[0, 1, 2, 3].map(i => Math.round(100 * L.reduce((n, r) => n + r.stars[i], 0) / L.reduce((n, r) => n + r.stars[0] + r.stars[1] + r.stars[2] + r.stars[3], 0)) + '%').join(' ')}`);
   if (process.env.SHOP) console.log('   bought per run:', Object.entries(b).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / runs).toFixed(1)}`).join(', '));
 }
